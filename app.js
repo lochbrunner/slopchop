@@ -1,0 +1,1895 @@
+/* ==========================================================================
+   Chop Product Page — Interactive Code Showcase, Benchmarks & Docs Hub
+   Zero-dependency Vanilla JavaScript
+   ========================================================================== */
+
+(() => {
+  "use strict";
+
+  /* ---------- Chop Syntax Highlighter ---------- */
+  const KEYWORDS = new Set([
+    "if", "else", "for", "in", "while", "match", "return", "break", "continue",
+    "async", "await", "set", "default", "require", "type", "true", "false",
+    "stdout", "assert", "heap"
+  ]);
+
+  const TYPES = new Set([
+    "i8", "i16", "i32", "i64", "u8", "u16", "u32", "u64", "f32", "f64",
+    "isize", "usize", "bool", "string", "void", "any", "Send", "ThreadScope",
+    "Body", "Vector", "Dict", "Box", "Channel"
+  ]);
+
+  function escapeHtml(s) {
+    return s
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+  }
+
+  function renderInlineCode(text) {
+    return escapeHtml(text).replace(/`([^`]+)`/g, "<code>$1</code>");
+  }
+
+  function highlightChop(src) {
+    const tokenRe =
+      /(\/\/[^\n]*)|((?:s)?"(?:\\.|[^"\\])*")|(\$[A-Za-z_][A-Za-z0-9_]*)|(\b\d+(?:\.\d+)?\b)|(\b[A-Za-z_][A-Za-z0-9_]*\b)|(:=|:\+|<-|=>|->|\.\.|~)/g;
+    let out = "";
+    let last = 0;
+    let m;
+    while ((m = tokenRe.exec(src)) !== null) {
+      if (m.index > last) {
+        out += escapeHtml(src.slice(last, m.index));
+      }
+      const [full, comment, str, meta, num, ident, op] = m;
+      if (comment) {
+        out += `<span class="com">${escapeHtml(comment)}</span>`;
+      } else if (str) {
+        out += `<span class="str">${escapeHtml(str)}</span>`;
+      } else if (meta) {
+        out += `<span class="kw">${escapeHtml(meta)}</span>`;
+      } else if (num) {
+        out += `<span class="num">${escapeHtml(num)}</span>`;
+      } else if (ident) {
+        if (KEYWORDS.has(ident)) {
+          out += `<span class="kw">${escapeHtml(ident)}</span>`;
+        } else if (TYPES.has(ident)) {
+          out += `<span class="ty">${escapeHtml(ident)}</span>`;
+        } else {
+          out += escapeHtml(ident);
+        }
+      } else if (op) {
+        out += `<span class="op">${escapeHtml(op)}</span>`;
+      } else {
+        out += escapeHtml(full);
+      }
+      last = tokenRe.lastIndex;
+    }
+    if (last < src.length) {
+      out += escapeHtml(src.slice(last));
+    }
+    return out;
+  }
+
+  /* ---------- Interactive Hero Code Examples ---------- */
+  const EXAMPLES = {
+    threads: {
+      filename: "parallel_sum.ch",
+      caption: "Lexical thread.Scope() + zero-GC AtomicI64",
+      hasSafetyToggle: true,
+      safeCode: `thread := $import std/sync/thread.ch
+atomic := $import std/sync/atomic.ch
+
+// Deterministic atomic refcount — statically Send, zero GC
+total := atomic.AtomicI64(0)
+
+{
+    s := thread.Scope()
+    for i in 1..5 {
+        s.spawn_with({ n :+ i, acc :+ total.clone() }, p => {
+            p.acc.fetch_add(p.n * 10)
+        })
+    }
+} // s.~ deterministically joins all 4 OS threads here
+
+stdout s"parallel sum = \${total.load()}"`,
+      safeOutput: "parallel sum = 100",
+      safeMeta: "cchop -O2 · 4 OS threads · 0 GC pauses",
+      unsafeCode: `thread := $import std/sync/thread.ch
+
+// Thread-local mutable heap cell — statically !Send
+total := heap(0)
+
+thread.scope(s => {
+    s.spawn(() => {
+        total <- total + 10
+    })
+})`,
+      unsafeOutput:
+        "parallel_sum.ch:7:13: error[E0503]: cannot send closure capturing mutable heap cell 'total' across thread boundary",
+      unsafeMeta: "Rejected at compile time in Rust & self-hosted specializers"
+    },
+    ownership: {
+      filename: "raii_ownership.ch",
+      caption: "Deterministic destructors (~), scope.defer & borrowed views",
+      hasSafetyToggle: false,
+      safeCode: `scope := $import std/core/scope.ch
+
+type Handle := { name: string }
+
+open_handle := name => {
+    name :+ name
+    ~ :+ () => stdout s"closed \${name}"
+}
+
+{
+    items := $Vector(Handle)()
+    items.push(open_handle("db-pool"))
+    _d := scope.defer { stdout "flushed buffers" }
+
+    // Borrowed container lookup — checked at compile time
+    match items.get(0) {
+        hit: { some: Handle } => stdout s"active: \${hit.some.name}"
+        miss: { none: true }  => stdout "empty"
+    }
+} // LIFO cleanup: _d.~ runs, then items.~ closes "db-pool"`,
+      safeOutput: `active: db-pool
+flushed buffers
+closed db-pool`,
+      safeMeta: "LIFO deterministic drops · zero tracing GC"
+    },
+    async: {
+      filename: "server.ch",
+      caption: "Event-driven poll(2) tasks + blocking thread offload",
+      hasSafetyToggle: false,
+      safeCode: `runtime := $import std/async/runtime.ch
+tasks   := $import std/async/tasks.ch
+timers  := $import std/async/timers.ch
+
+total := runtime.run(tasks.scope(async s => {
+    // Offload CPU work to an OS thread without starving timers
+    compute := s.spawn(async {
+        await runtime.spawn_blocking_with(21, n => n * 2)
+    })
+
+    tick := s.spawn(async {
+        await timers.sleep_ms(10)
+        100
+    })
+
+    (await compute) + (await tick)
+}))
+
+stdout s"result = \${total}"`,
+      safeOutput: "result = 142",
+      safeMeta: "Cooperative poll(2) loop + thread_host.wait_any"
+    },
+    ffi: {
+      filename: "native_ffi.ch",
+      caption: "Zero-GC C-ABI calls & reflection-driven struct layout",
+      hasSafetyToggle: false,
+      safeCode: `ffi := $import std/sys/ffi.ch
+
+// Open current process symbols & libm with RAII cleanup
+libc := ffi.self()
+libm := ffi.open("libm.so.6")
+assert(libc.ok && libm.ok, "failed to load C libraries")
+
+c_strlen := libc.fn("strlen", "usize", "cstr")
+c_hypot  := libm.fn("hypot", "f64", "f64", "f64")
+
+// Compute exact C ABI offsets & alignment via reflection
+Record := ffi.Struct({
+    tag   :+ "u8"
+    count :+ "i32"
+    score :+ "f64"
+})
+
+stdout s"strlen=\${c_strlen("chop")} hypot=\${c_hypot(3.0, 4.0)} sizeof=\${Record.size}"`,
+      safeOutput: "strlen=4 hypot=5 sizeof=16",
+      safeMeta: "Direct libffi calls · deterministic dlclose on ~"
+    },
+    agents: {
+      filename: "swarm_session.ch",
+      caption: "Multi-agent AST-indexed RAM swarm shared with your IDE",
+      hasSafetyToggle: false,
+      safeCode: `// 1. Start one shared RAM swarm daemon (HTTP MCP + LSP)
+//    $ ./chop mcp.ch -- --listen 127.0.0.1:7331 --entry src/server.ch
+//    $ ./chop lsp.ch -- --connect http://127.0.0.1:7331
+
+swarm := $import std/dev/swarm.ch
+
+// 2. Each agent edits an isolated copy-on-write AST overlay:
+//    chop_claim  { file: "src/server.ch", target: "Router.handle" }
+//    chop_patch  { op: "replace", target: "#42", code: "..." }
+//    chop_check  {}                  // LlmReporter + [#id] AST handles
+//    chop_eval   { code: "mod.health()" }
+//    chop_merge  { message: "Add streaming health endpoint" }
+
+// 3. Atomic semantic merge replays disjoint AST patches onto trunk,
+//    verifies types + Send across the whole graph, then flushes to disk.`,
+      safeOutput: `trunk rev 4 -> 5 · merged 2 disjoint AST ops (worker-1, worker-2)
+type-check: 0 errors · Send check: clean · LSP clients notified`,
+      safeMeta: "20 MCP tools · AST-addressed patches · zero line-diff conflicts"
+    },
+    build: {
+      filename: "build.ch",
+      caption: "Build configuration as Chop code + direct GitHub imports",
+      hasSafetyToggle: false,
+      safeCode: `importer := $import std/dev/importer.ch
+
+// Fetch pinned modules directly from GitHub — no package manager needed
+set import := importer.ChainImporter(
+    importer.FileImporter(["."]),
+    importer.CachedImporter(
+        importer.GitHubImporter({ ref :+ "main" }),
+        importer.default_cache_dir()
+    )
+)
+
+// Inside your program:
+//   json := $import github:lochbrunner/chop-compiler-vibe@main/std/text/json.ch
+
+build("app.ch", out = "dist/app", opt = 2)`,
+      safeOutput: "built dist/app (cached .chm/.chs IR + split LLVM object units)",
+      safeMeta: "Programmable Importer · content-addressed caching"
+    }
+  };
+
+  /* ---------- Agent-First Swarm Workflow Inspector (#agents) ---------- */
+  const AGENT_WORKFLOW = [
+    {
+      num: "Step 01",
+      tool: "chop_claim",
+      title: "Claim AST sub-trees",
+      desc: "Acquire advisory TTL leases on a file or symbol path. Peer agents see claims inline in chop_outline and humans see them live on IDE hover.",
+      consoleTitle: "worker-1 · Advisory AST Claim",
+      consoleMeta: "std/dev/swarm.ch · visible in LSP hover",
+      req: `{
+  "tool": "chop_claim",
+  "arguments": {
+    "file": "src/router.ch",
+    "target": "Router.handle",
+    "ttl_sec": 300
+  }
+}`,
+      res: `claim acquired: src/router.ch :: Router.handle
+holder: worker-1 · ttl: 300s · trunk_rev: 12
+// Peer chop_outline & VS Code LSP hover now show:
+//   [#18] handle :+ (req) => ...  [claimed: worker-1, 299s]`,
+      cli: "./chop mcp.ch -- --listen 127.0.0.1:7331 --entry src/router.ch"
+    },
+    {
+      num: "Step 02",
+      tool: "chop_patch",
+      title: "Patch by AST handle, not lines",
+      desc: "Edit inside an isolated copy-on-write RAM overlay using stable [#id] handles or semantic cross-file chop_rename — never brittle whitespace diffs.",
+      consoleTitle: "worker-1 · Copy-on-Write Overlay",
+      consoleMeta: "std/dev/patch.ch · isolated per agent",
+      req: `{
+  "tool": "chop_patch",
+  "arguments": {
+    "file": "src/router.ch",
+    "op": "replace",
+    "target": "#18",
+    "code": "handle :+ req => http.json(200, { ok :+ true, path :+ req.path })"
+  }
+}`,
+      res: `patched [#18] in private overlay (base_rev: 12)
+syntax: valid · formatted with std/dev/fmt.ch
+peers unaffected · Shared Trunk still at rev 12`,
+      cli: "./chop mcp.ch -- --connect http://127.0.0.1:7331 --agent worker-1"
+    },
+    {
+      num: "Step 03",
+      tool: "chop_check · chop_eval",
+      title: "Verify & evaluate in RAM",
+      desc: "Run the full Chop specializer against uncommitted RAM buffers for LlmReporter diagnostics with [#id] handles, then execute live expressions with chop_eval.",
+      consoleTitle: "worker-1 · Instant RAM Check & Eval",
+      consoleMeta: "LlmReporter · zero disk writes",
+      req: `{
+  "tool": "chop_eval",
+  "arguments": {
+    "module_file": "src/router.ch",
+    "code": "mod.Router().handle({ path :+ \"/health\" }).status"
+  }
+}`,
+      res: `chop_check: 0 errors (ownership + types + Send verified in 4.2 ms)
+chop_eval => 200
+// On error, LlmReporter returns exact [#id] handle + inferred types`,
+      cli: "./chop mcp.ch -- --entry src/router.ch"
+    },
+    {
+      num: "Step 04",
+      tool: "chop_merge · chop_flush",
+      title: "Atomic semantic merge to trunk",
+      desc: "Auto-rebase disjoint AST edits from multiple workers onto Shared Trunk, gate promotion through full-project type-checking, and flush to .ch or native LLVM.",
+      consoleTitle: "orchestrator · Atomic Trunk Promotion",
+      consoleMeta: "rev 12 -> 13 · verified before flush",
+      req: `{
+  "tool": "chop_merge",
+  "arguments": {
+    "message": "Implement JSON health route in Router.handle"
+  }
+}`,
+      res: `merged worker-1 overlay -> Shared Trunk rev 13
+rebased cleanly against worker-2 edit in src/metrics.ch
+full-project check: PASS · claims released · ready for chop_flush(format="native")`,
+      cli: "./chop lsp.ch -- --connect http://127.0.0.1:7331"
+    }
+  ];
+
+  /* ---------- Compilation Pipeline Inspector ---------- */
+  const PIPELINE_STAGES = [
+    {
+      stage: "Stage 01",
+      name: "Parse & Modules",
+      time: "19 ms parse",
+      title: "Fast single-pass parser & programmable $import resolution",
+      desc: "Resolves local files, embedded std/ modules, and direct github:owner/repo@ref/path.ch imports through composable Importer hooks with content-addressed .chm AST caching.",
+      file: "chop/parser.ch · chop/module.ch"
+    },
+    {
+      stage: "Stage 02",
+      name: "Specializer",
+      time: "2.31 s self-host",
+      title: "Compile-time ownership, borrowing, Send & comptime evaluation",
+      desc: "Verifies single-owner move semantics, lexical borrows, structural interfaces, and strict thread-boundary Send safety before a single machine instruction is generated.",
+      file: "chop/specializer.ch · core/src/specializer.rs"
+    },
+    {
+      stage: "Stage 03",
+      name: "Compact IR & Hybrid VM",
+      time: "0.011 s warm",
+      title: "Zero-marshal Tier-0 interpretation with live Tier-1 .so tier-up",
+      desc: "Starts instantly on native %ChopVal values and compiles hot modules or multithreaded code to cached PIC shared libraries mid-run — up to 43.8× faster warm execution.",
+      file: "chop/hybrid_vm.ch · chop/simplifier.ch"
+    },
+    {
+      stage: "Stage 04",
+      name: "LLVM Native Binary",
+      time: "6.1 s warm link",
+      title: "Parallel split LLVM IR units linked against a no_std runtime",
+      desc: "Emits byte-for-byte identical LLVM IR across Stage 0 (Rust), Stage 1 (Chop), and Stage 2 (self-compiled Chop), split into 48-function cached units and linked with zero GC.",
+      file: "chop/llvm_emit.ch · cchop/runtime.rs"
+    }
+  ];
+
+  /* ---------- Measured Benchmarks (from docs/performance.md) ---------- */
+  const BENCHMARKS = {
+    hybrid: {
+      footnote: "Stage 1 self-hosted chop/ichop.ch on 2-core Linux x86_64 VM · docs/performance.md",
+      rows: [
+        {
+          name: "<code>fib(24)</code> — recursive calls + live tier-up",
+          stat: "<strong>43.8×</strong> faster",
+          bars: [
+            { label: "legacy VM", val: "0.480s", pct: 100, cls: "is-muted" },
+            { label: "hybrid warm", val: "0.011s", pct: 2.8, cls: "is-accent" }
+          ]
+        },
+        {
+          name: "<code>stream.ch</code> — 262 KB stream + checksum",
+          stat: "<strong>24.6×</strong> faster",
+          bars: [
+            { label: "legacy VM", val: "2.654s", pct: 100, cls: "is-muted" },
+            { label: "hybrid warm", val: "0.108s", pct: 4.5, cls: "is-accent" }
+          ]
+        },
+        {
+          name: "<code>json.ch</code> — 150× RFC 8259 parse &amp; query",
+          stat: "<strong>11.4×</strong> faster",
+          bars: [
+            { label: "legacy VM", val: "1.935s", pct: 100, cls: "is-muted" },
+            { label: "hybrid warm", val: "0.170s", pct: 8.8, cls: "is-accent" }
+          ]
+        },
+        {
+          name: "<code>dict_churn.ch</code> — RAII hash map churn",
+          stat: "<strong>11.2×</strong> faster",
+          bars: [
+            { label: "legacy VM", val: "0.536s", pct: 100, cls: "is-muted" },
+            { label: "hybrid warm", val: "0.048s", pct: 9.0, cls: "is-accent" }
+          ]
+        }
+      ]
+    },
+    compiler: {
+      footnote: "Compiling the full self-hosted compiler chop/cchop.ch (10.9 MB LLVM IR) · Stage 0 == Stage 1 == Stage 2 identical",
+      rows: [
+        {
+          name: "Stage 1 Chop <code>cchop</code> — cold build (empty cache)",
+          stat: "24.3s total (incl. runtime.o)",
+          bars: [
+            { label: "cold total", val: "24.3s", pct: 100, cls: "is-muted" },
+            { label: "warm link", val: "6.1s", pct: 25.1, cls: "is-accent" }
+          ]
+        },
+        {
+          name: "Stage 0 Rust <code>cchop</code> — bootstrap baseline",
+          stat: "2.0s warm · 1.8s IR emit",
+          bars: [
+            { label: "cold total", val: "13.1s", pct: 53.9, cls: "is-muted" },
+            { label: "warm link", val: "2.0s", pct: 8.2, cls: "is-ink" }
+          ]
+        },
+        {
+          name: "Stage 1 Front-end + LLVM IR emit (<code>--emit-llvm</code>)",
+          stat: "<strong>-32%</strong> after 40-byte ChopObj",
+          bars: [
+            { label: "before opt", val: "6.79s", pct: 28.0, cls: "is-muted" },
+            { label: "current", val: "4.64s", pct: 19.1, cls: "is-accent" }
+          ]
+        },
+        {
+          name: "Full milestone suite (<code>ichop</code>, 217+ tests)",
+          stat: "<strong>10.19s</strong> eager warm",
+          bars: [
+            { label: "legacy", val: "13.32s", pct: 54.8, cls: "is-muted" },
+            { label: "hybrid", val: "10.19s", pct: 41.9, cls: "is-accent" }
+          ]
+        }
+      ]
+    }
+  };
+
+  /* ---------- API Reference Documentation ---------- */
+  const API_DOCS = {
+    thread: {
+      label: "sync/thread",
+      tag: "OS",
+      path: "std/sync/thread.ch",
+      importLine: "thread := $import std/sync/thread.ch",
+      summary: "Native OS threads with deterministic RAII auto-join, structured scopes, and balanced parallel range helpers.",
+      symbols: [
+        {
+          fn: "spawn",
+          params: "(f: Send)",
+          ret: "-> Thread",
+          desc: "Spawns an OS thread running <code>f()</code>. Returns an owning <code>Thread</code> with <code>.join()</code>, <code>.is_done()</code>, <code>.id()</code>, and RAII <code>~</code> auto-join."
+        },
+        {
+          fn: "spawn_with",
+          params: "(arg: Send, f: Send)",
+          ret: "-> Thread",
+          desc: "Moves owned <code>Send</code> value <code>arg</code> (such as a cloned sync handle or record) into a new OS thread running <code>f(arg)</code>."
+        },
+        {
+          fn: "Scope",
+          params: "()",
+          ret: "-> ThreadScope (!Send)",
+          desc: "Creates a lexical RAII scope (<code>.spawn</code>, <code>.spawn_with</code>, <code>.join_all</code>). All remaining workers are deterministically joined when leaving scope."
+        },
+        {
+          fn: "parallel_for_with",
+          params: "(start, end, threads, shared: Send, chunk_fn: Send)",
+          ret: "-> void",
+          desc: "Partitions <code>[start, end)</code> across worker threads, cloning <code>shared</code> for each worker and invoking <code>chunk_fn(lo, hi, ctx)</code>."
+        },
+        {
+          fn: "available_parallelism",
+          params: "() · current_id() · sleep_ms(ms) · yield_now()",
+          ret: "-> num | void",
+          desc: "Hardware concurrency probe, unique OS thread identifier, millisecond sleep, and scheduler yield."
+        }
+      ],
+      example: `thread := $import std/sync/thread.ch
+atomic := $import std/sync/atomic.ch
+
+acc := atomic.AtomicI64(0)
+thread.parallel_for_with(0, 1000, 4, acc.clone(), (lo, hi, sum) => {
+    local := heap(0)
+    for i in lo..hi { local <- local + i }
+    sum.fetch_add(local + 0)
+})
+stdout acc.load() // 499500`
+    },
+    mutex: {
+      label: "sync/mutex",
+      tag: "RAII",
+      path: "std/sync/mutex.ch",
+      importLine: "mutex := $import std/sync/mutex.ch",
+      summary: "Data-owning OS locks whose handles are Send (cloneable with atomic refcounts) and whose lock guards are statically !Send.",
+      symbols: [
+        {
+          fn: "Mutex",
+          params: "(init: Send)",
+          ret: "-> Mutex",
+          desc: "Constructs a data-owning mutex protecting <code>init</code>. Share across threads via <code>.clone()</code>; payload drops deterministically when the last clone exits."
+        },
+        {
+          fn: "m.lock",
+          params: "() · m.try_lock()",
+          ret: "-> MutexGuard (!Send)",
+          desc: "Acquires the lock and returns an RAII guard with <code>.get()</code>, <code>.set(v)</code>, and <code>.unlock()</code>. Automatically unlocks on scope exit or worker trap."
+        },
+        {
+          fn: "m.with_lock",
+          params: "(g => ...) · m.update(v => ...) · m.try_update(v => ...)",
+          ret: "-> any | { ok, value }",
+          desc: "Scoped lock helpers that guarantee unlock via <code>scope.defer</code> without holding a guard across surrounding statements."
+        },
+        {
+          fn: "RwLock",
+          params: "(init: Send)",
+          ret: "-> RwLock",
+          desc: "Reader-writer lock with concurrent <code>.read(g => ...)</code> / <code>.read_guard()</code> and exclusive <code>.write(g => ...)</code> / <code>.update(v => ...)</code>."
+        }
+      ],
+      example: `mutex  := $import std/sync/mutex.ch
+thread := $import std/sync/thread.ch
+
+counter := mutex.Mutex(0)
+{
+    s := thread.Scope()
+    for _ in 0..4 {
+        s.spawn_with(counter.clone(), lk => lk.update(x => x + 1))
+    }
+}
+stdout counter.get() // 4`
+    },
+    channel: {
+      label: "sync/channel",
+      tag: "MPMC",
+      path: "std/sync/channel.ch",
+      importLine: "channel := $import std/sync/channel.ch",
+      summary: "Bounded multi-producer, multi-consumer blocking channels with deterministic closure and zero value loss.",
+      symbols: [
+        {
+          fn: "make",
+          params: "(cap) · bounded(cap)",
+          ret: "-> { sender, receiver }",
+          desc: "Allocates a bounded MPMC ring buffer of capacity <code>cap >= 1</code>. Both ends are statically <code>Send</code> and cloneable."
+        },
+        {
+          fn: "tx.send",
+          params: "(v: Send) · tx.try_send(v: Send)",
+          ret: "-> { sent } | { full } | { closed }",
+          desc: "Moves <code>v</code> into the channel. If full or closed, returns <code>v</code> back inside <code>{ full :+ v }</code> / <code>{ closed :+ v }</code>."
+        },
+        {
+          fn: "rx.recv",
+          params: "() · rx.try_recv()",
+          ret: "-> { some } | { empty } | { none }",
+          desc: "Blocks until a message arrives or all senders drop (returning <code>{ none :+ true }</code>)."
+        },
+        {
+          fn: "tx.close",
+          params: "() · rx.close()",
+          ret: "-> void",
+          desc: "Closes the channel immediately and wakes all blocked senders and receivers."
+        }
+      ],
+      example: `channel := $import std/sync/channel.ch
+thread  := $import std/sync/thread.ch
+
+ch := channel.make(4)
+tx := ch.sender
+rx := ch.receiver
+
+t := thread.spawn_with(tx, s => { s.send("ping") })
+match rx.recv() {
+    m: { some: any } => stdout m.some // ping
+    _: { none: true } => {}
+}
+t.join()`
+    },
+    async: {
+      label: "async/runtime",
+      tag: "I/O",
+      path: "std/async/runtime.ch",
+      importLine: "runtime := $import std/async/runtime.ch",
+      summary: "Single-threaded cooperative async runtime combining OS poll(2) socket readiness, timers, and blocking OS thread offload.",
+      symbols: [
+        {
+          fn: "run",
+          params: "(future)",
+          ret: "-> T",
+          desc: "Drives a future to completion, parking cleanly on OS <code>poll(2)</code>, active timers, or <code>thread_host.wait_any</code> when idle."
+        },
+        {
+          fn: "spawn_blocking",
+          params: "(f: Send) · spawn_blocking_with(arg: Send, f: Send)",
+          ret: "-> Future<T>",
+          desc: "Runs blocking or CPU-heavy <code>Send</code> work on an OS thread and yields an awaitable future with RAII join on cancellation."
+        },
+        {
+          fn: "tasks.scope",
+          params: "(async s => ...)",
+          ret: "-> Future<T>",
+          desc: "From <code>std/async/tasks.ch</code>: spawns concurrent child tasks via <code>s.spawn(fut)</code> with automatic cancellation on scope exit."
+        },
+        {
+          fn: "yield_now",
+          params: "() · wait_readable(h) · wait_writable(h)",
+          ret: "-> Future",
+          desc: "Cooperative yield and event-driven socket readiness futures used by <code>std/net/tcp.ch</code> and <code>std/net/http.ch</code>."
+        }
+      ],
+      example: `runtime := $import std/async/runtime.ch
+timers  := $import std/async/timers.ch
+
+ans := runtime.run(async {
+    await timers.sleep_ms(10)
+    await runtime.spawn_blocking_with(21, x => x * 2)
+})
+stdout ans // 42`
+    },
+    http: {
+      label: "net/http",
+      tag: "HTTP",
+      path: "std/net/http.ch",
+      importLine: "http := $import std/net/http.ch",
+      summary: "Pure-Chop sync and async HTTP/1.1 client and server with chunked encoding, query parsing, JSON responses, and static files.",
+      symbols: [
+        {
+          fn: "get",
+          params: "(url) · post(url, body, ct) · request(opts)",
+          ret: "-> Response",
+          desc: "Blocking HTTP/1.1 client calls (plus <code>get_async</code>, <code>post_async</code>, <code>request_async</code> returning futures)."
+        },
+        {
+          fn: "Server",
+          params: "(host, port)",
+          ret: "-> HttpServer",
+          desc: "RAII HTTP/1.1 server with <code>.serve(handler)</code>, <code>.serve_async(handler)</code>, <code>.port()</code>, and <code>.stop()</code>."
+        },
+        {
+          fn: "json",
+          params: "(status, val) · text(status, s) · serve_static(root, path)",
+          ret: "-> Response",
+          desc: "Response builders with reflection-driven JSON serialization and path-traversal-safe static file serving."
+        }
+      ],
+      example: `runtime := $import std/async/runtime.ch
+http    := $import std/net/http.ch
+
+srv := http.Server("127.0.0.1", 8080)
+assert(srv.ok, srv.error.message)
+
+runtime.run(srv.serve_async(req => async {
+    http.json(200, { path :+ req.path, ok :+ true })
+}))`
+    },
+    ffi: {
+      label: "sys/ffi",
+      tag: "C-ABI",
+      path: "std/sys/ffi.ch",
+      importLine: "ffi := $import std/sys/ffi.ch",
+      summary: "Zero-GC RAII Foreign Function Interface for calling C libraries, passing Chop callbacks to C, and laying out C structs.",
+      symbols: [
+        {
+          fn: "open",
+          params: "(path) · self()",
+          ret: "-> Library",
+          desc: "Loads a shared library via <code>dlopen</code> (or current process symbols via <code>self()</code>) and closes it deterministically via <code>~</code>."
+        },
+        {
+          fn: "lib.fn",
+          params: "(name, ret_type, ..arg_types)",
+          ret: "-> CFunc",
+          desc: "Prepares a typed C-ABI callable supporting <code>void</code>, <code>bool</code>, <code>i8..u64</code>, <code>f32</code>, <code>f64</code>, <code>ptr</code>, and <code>cstr</code>."
+        },
+        {
+          fn: "Buffer",
+          params: "(size) · Callback(ret, args_csv, fn)",
+          ret: "-> RAII Handle",
+          desc: "Zero-GC C memory buffers with typed reads/writes, and executable <code>libffi</code> C function pointers invoking Chop closures."
+        },
+        {
+          fn: "Struct",
+          params: "({ field :+ \"type\", ... })",
+          ret: "-> Layout",
+          desc: "Reflection-driven C struct layout calculator returning exact <code>size</code>, <code>align</code>, and per-field byte offsets."
+        }
+      ],
+      example: `ffi := $import std/sys/ffi.ch
+
+libm := ffi.open("libm.so.6")
+assert(libm.ok, libm.error.message)
+
+pow := libm.fn("pow", "f64", "f64", "f64")
+stdout pow(2.0, 10.0) // 1024`
+    },
+    importer: {
+      label: "dev/importer",
+      tag: "BUILD",
+      path: "std/dev/importer.ch",
+      importLine: "importer := $import std/dev/importer.ch",
+      summary: "Composable compile-time module importers for local workspaces, direct GitHub imports, and content-addressed IR caching.",
+      symbols: [
+        {
+          fn: "FileImporter",
+          params: "(roots)",
+          ret: "-> Importer",
+          desc: "Resolves relative and root-based <code>.ch</code> imports from local filesystem directories."
+        },
+        {
+          fn: "GitHubImporter",
+          params: "(opts)",
+          ret: "-> Importer",
+          desc: "Resolves <code>github:owner/repo[@ref]/path.ch</code> directly from GitHub without an external package manager."
+        },
+        {
+          fn: "CachedImporter",
+          params: "(inner, cache_dir) · ChainImporter(a, b)",
+          ret: "-> Importer",
+          desc: "Caches fetched source and IR on disk and composes fallback importer chains inside <code>build.ch</code>."
+        }
+      ],
+      example: `importer := $import std/dev/importer.ch
+
+set import := importer.ChainImporter(
+    importer.FileImporter(["."]),
+    importer.CachedImporter(
+        importer.GitHubImporter({ ref :+ "main" }),
+        importer.default_cache_dir()
+    )
+)
+build("src/main.ch", out = "dist/main", opt = 2)`
+    },
+    scope: {
+      label: "core/scope",
+      tag: "CORE",
+      path: "std/core/scope.ch",
+      importLine: "scope := $import std/core/scope.ch",
+      summary: "Minimal lexical RAII utilities built directly on Chop's deterministic destructor protocol (~).",
+      symbols: [
+        {
+          fn: "defer",
+          params: "{ ... }",
+          ret: "-> ScopeGuard",
+          desc: "Returns an owning guard object whose <code>~</code> destructor executes the deferred body in LIFO order when the binding exits scope."
+        },
+        {
+          fn: "$Vector(T)()",
+          params: "· $Dict(K, V)() · $Box(I)(val)",
+          ret: "-> Owning Container",
+          desc: "Built-in typed generic factories with deterministic element cleanup and compile-time checked borrowed views."
+        }
+      ],
+      example: `scope := $import std/core/scope.ch
+
+run_job := () => {
+    _cleanup := scope.defer { stdout "2. deferred cleanup" }
+    stdout "1. work"
+}
+run_job()`
+    },
+    swarm: {
+      label: "dev/swarm",
+      tag: "MCP",
+      path: "std/dev/swarm.ch",
+      importLine: "swarm := $import std/dev/swarm.ch",
+      summary: "Multi-agent RAM workspace powering chop mcp.ch and chop lsp.ch with per-agent overlays, advisory AST claims, and atomic semantic merges.",
+      symbols: [
+        {
+          fn: "chop_claim",
+          params: "(file, target?, ttl_sec?) · chop_release(...)",
+          ret: "-> Claim",
+          desc: "Acquires or releases advisory AST-node leases on files or symbol paths, rendered inline in <code>chop_outline</code> and connected LSP hovers."
+        },
+        {
+          fn: "chop_patch",
+          params: "(file, op, target, code) · chop_rename(symbol, new_name)",
+          ret: "-> OverlayDiff",
+          desc: "Applies AST-addressed edits and semantic cross-file renames inside the calling agent’s isolated copy-on-write RAM overlay."
+        },
+        {
+          fn: "chop_check",
+          params: "(file?) · chop_eval(code, module_file?)",
+          ret: "-> LlmDiagnostics | Value",
+          desc: "Type- and ownership-checks uncommitted RAM buffers with <code>LlmReporter</code> <code>[#id]</code> handles, or evaluates expressions live in memory."
+        },
+        {
+          fn: "chop_merge",
+          params: "(message) · chop_flush(format?)",
+          ret: "-> TrunkRev",
+          desc: "Auto-rebases disjoint AST edits onto Shared Trunk, gates promotion through full-project verification, and flushes to <code>chop</code>, <code>llvm</code>, or <code>native</code>."
+        }
+      ],
+      example: `// Start one shared RAM swarm daemon for agents + VS Code LSP:
+//   $ ./chop mcp.ch -- --listen 127.0.0.1:7331 --entry app.ch
+//   $ ./chop mcp.ch -- --connect http://127.0.0.1:7331 --agent worker-1
+//   $ ./chop lsp.ch -- --connect http://127.0.0.1:7331`
+    }
+  };
+
+  /* ---------- Standard Library Directory ---------- */
+  const STD_MODULES = [
+    { group: "sync", name: "thread.ch", apiKey: "thread", desc: "OS threads (spawn, spawn_with), lexical Scope(), scope, and parallel_for." },
+    { group: "sync", name: "atomic.ch", desc: "Lock-free zero-GC RAII AtomicI64 and AtomicBool with CAS and swap." },
+    { group: "sync", name: "mutex.ch", apiKey: "mutex", desc: "Data-owning RAII Mutex and RwLock with compile-time !Send lock guards." },
+    { group: "sync", name: "channel.ch", apiKey: "channel", desc: "Bounded thread-safe MPMC channels preserving ownership on full/closed." },
+    { group: "sync", name: "pool.ch", desc: "Reusable RAII worker thread pool with deterministic drain and join." },
+    { group: "core", name: "scope.ch", apiKey: "scope", desc: "Lexical RAII scope guard (scope.defer { ... }) with LIFO cleanup." },
+    { group: "core", name: "bytes.ch", desc: "Growable RAII ByteBuffer with little-endian integer and float encoding." },
+    { group: "core", name: "hash.ch", desc: "Deterministic 128-bit content hashing for strings and byte buffers." },
+    { group: "async", name: "runtime.ch", apiKey: "async", desc: "Cooperative async scheduler with OS poll(2) socket waits and spawn_blocking." },
+    { group: "async", name: "tasks.ch", apiKey: "async", desc: "Structured concurrency task scopes (tasks.scope) with reverse-order cancellation." },
+    { group: "async", name: "timers.ch", desc: "Monotonic and deterministic virtual-clock timers (sleep_ms, now_ms)." },
+    { group: "net", name: "tcp.ch", desc: "RAII synchronous and async TCP client and server sockets." },
+    { group: "net", name: "http.ch", apiKey: "http", desc: "Pure-Chop sync & async HTTP/1.1 client, server, headers, URLs, and static files." },
+    { group: "sys", name: "ffi.ch", apiKey: "ffi", desc: "Zero-GC C-ABI FFI: dlopen, prepared calls, libffi callbacks, reflection Struct." },
+    { group: "sys", name: "cli.ch", desc: "Reflection-driven CLI option parser (App, Runner) with automatic --help." },
+    { group: "sys", name: "fs.ch", desc: "Filesystem helpers: read_text, write_text, mkdir_all, canonicalize, env_var." },
+    { group: "collections", name: "generic.ch", desc: "Generic owning $Vector(T)() and $Dict(K, V)() with borrowed element access." },
+    { group: "text", name: "json.ch", desc: "RFC 8259 JSON parser and reflection-driven serializer." },
+    { group: "dev", name: "swarm.ch", apiKey: "swarm", desc: "Multi-agent RAM trunk, private overlays, advisory AST claims, and atomic semantic merges." },
+    { group: "dev", name: "workspace.ch", apiKey: "swarm", desc: "In-memory AST-indexed workspace backing chop mcp.ch and chop lsp.ch." },
+    { group: "dev", name: "importer.ch", apiKey: "importer", desc: "Composable compile-time importers: FileImporter, GitHubImporter, CachedImporter." },
+    { group: "dev", name: "fmt.ch", desc: "Lossless, comment-preserving, idempotent Chop code formatter." },
+    { group: "dev", name: "test.ch", desc: "Pure-Chop test suites (Suite, describe, test, --filter) and diffing assertions." }
+  ];
+
+  /* ---------- Clipboard Helper ---------- */
+  async function copyText(text, btn, defaultLabel) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+      }
+      btn.classList.add("is-copied");
+      btn.textContent = "Copied";
+      clearTimeout(btn._copyTimer);
+      btn._copyTimer = setTimeout(() => {
+        btn.classList.remove("is-copied");
+        btn.textContent = defaultLabel;
+      }, 1600);
+    } catch (_) {
+      btn.textContent = "Copied";
+      setTimeout(() => (btn.textContent = defaultLabel), 1200);
+    }
+  }
+
+  const prefersReducedMotion = () =>
+    window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function animateSwap(el) {
+    if (!el || prefersReducedMotion()) return;
+    el.classList.remove("is-swapping");
+    void el.offsetWidth;
+    el.classList.add("is-swapping");
+  }
+
+  /* ---------- Sticky Frosted Nav Scroll State, Progress Bar & Mobile Drawer ---------- */
+  function initNav() {
+    const header = document.getElementById("site-header");
+    const progress = document.getElementById("scroll-progress");
+    const toggle = document.getElementById("nav-toggle");
+    const drawer = document.getElementById("mobile-drawer");
+
+    let ticking = false;
+    const updateScroll = () => {
+      ticking = false;
+      const y = window.scrollY;
+      header.classList.toggle("is-scrolled", y > 8);
+      if (progress) {
+        const docH = document.documentElement.scrollHeight - window.innerHeight;
+        const ratio = docH > 0 ? Math.min(1, Math.max(0, y / docH)) : 0;
+        progress.style.transform = `scaleX(${ratio.toFixed(4)})`;
+      }
+    };
+
+    const onScroll = () => {
+      if (!ticking) {
+        ticking = true;
+        requestAnimationFrame(updateScroll);
+      }
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
+    updateScroll();
+
+    if (toggle && drawer) {
+      toggle.addEventListener("click", () => {
+        const open = drawer.classList.toggle("is-open");
+        toggle.setAttribute("aria-expanded", String(open));
+      });
+      drawer.querySelectorAll("a").forEach((a) => {
+        a.addEventListener("click", () => {
+          drawer.classList.remove("is-open");
+          toggle.setAttribute("aria-expanded", "false");
+        });
+      });
+    }
+  }
+
+  let playgroundApi = null;
+
+  /* ---------- Hero Code Showcase ---------- */
+  function initCodeShowcase() {
+    const tabs = document.querySelectorAll("[data-example-tab]");
+    const stageEl = document.querySelector(".code-stage");
+    const outputEl = document.querySelector(".showcase-output");
+    const codeEl = document.getElementById("showcase-code");
+    const fileEl = document.getElementById("showcase-filename");
+    const capEl = document.getElementById("showcase-caption");
+    const outLabel = document.getElementById("showcase-output-label");
+    const outText = document.getElementById("showcase-output-text");
+    const outMeta = document.getElementById("showcase-output-meta");
+    const safetyBtn = document.getElementById("safety-toggle-btn");
+    const tryLiveBtn = document.getElementById("showcase-playground-btn");
+    const copyBtn = document.getElementById("showcase-copy-btn");
+
+    const HERO_TO_PLAYGROUND = {
+      threads: "send-safety",
+      agents: "modules",
+      ownership: "scope-defer",
+      async: "async-tasks",
+      ffi: "reflection-jsonify",
+      build: "modules"
+    };
+
+    let activeKey = "threads";
+    let showUnsafe = false;
+
+    function render(animate) {
+      const ex = EXAMPLES[activeKey];
+      const isErr = ex.hasSafetyToggle && showUnsafe;
+      const src = isErr ? ex.unsafeCode : ex.safeCode;
+
+      fileEl.textContent = ex.filename;
+      capEl.textContent = isErr
+        ? "Attempting to capture a thread-local heap cell"
+        : ex.caption;
+      codeEl.innerHTML = highlightChop(src);
+
+      outLabel.textContent = isErr ? "compile error" : "stdout";
+      outLabel.classList.toggle("is-err", isErr);
+      outText.textContent = isErr ? ex.unsafeOutput : ex.safeOutput;
+      outText.classList.toggle("is-err", isErr);
+      outMeta.textContent = isErr ? ex.unsafeMeta : ex.safeMeta;
+
+      safetyBtn.classList.toggle("is-visible", Boolean(ex.hasSafetyToggle));
+      safetyBtn.classList.toggle("is-error-mode", isErr);
+      safetyBtn.textContent = isErr
+        ? "Show safe Send"
+        : "Check !Send";
+
+      tabs.forEach((btn) => {
+        const active = btn.dataset.exampleTab === activeKey;
+        btn.classList.toggle("is-active", active);
+        btn.setAttribute("aria-selected", String(active));
+      });
+
+      if (animate) {
+        animateSwap(stageEl);
+        animateSwap(outputEl);
+      }
+    }
+
+    tabs.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        activeKey = btn.dataset.exampleTab;
+        showUnsafe = false;
+        render(true);
+      });
+    });
+
+    safetyBtn.addEventListener("click", () => {
+      showUnsafe = !showUnsafe;
+      render(true);
+    });
+
+    if (tryLiveBtn) {
+      tryLiveBtn.addEventListener("click", () => {
+        const targetId = HERO_TO_PLAYGROUND[activeKey] || "scope-defer";
+        if (playgroundApi) {
+          playgroundApi.openExample(targetId);
+        }
+        const pgSection = document.getElementById("playground");
+        if (pgSection) {
+          pgSection.scrollIntoView({
+            behavior: prefersReducedMotion() ? "auto" : "smooth",
+            block: "start"
+          });
+        }
+      });
+    }
+
+    copyBtn.addEventListener("click", () => {
+      const ex = EXAMPLES[activeKey];
+      const src = ex.hasSafetyToggle && showUnsafe ? ex.unsafeCode : ex.safeCode;
+      copyText(src, copyBtn, "Copy");
+    });
+
+    render(false);
+  }
+
+  /* ---------- Interactive Pipeline Inspector ---------- */
+  function initPipeline() {
+    const stepsWrap = document.getElementById("pipeline-steps");
+    const detailWrap = document.querySelector(".pipe-detail");
+    const detailTitle = document.getElementById("pipe-detail-title");
+    const detailDesc = document.getElementById("pipe-detail-desc");
+    const detailFile = document.getElementById("pipe-detail-file");
+    let activeIdx = 0;
+
+    function render(animate) {
+      stepsWrap.innerHTML = PIPELINE_STAGES.map(
+        (s, idx) => `
+          <button
+            type="button"
+            class="pipe-step ${idx === activeIdx ? "is-active" : ""}"
+            data-pipe-idx="${idx}"
+            aria-pressed="${idx === activeIdx}"
+          >
+            <span class="pipe-stage">${s.stage}</span>
+            <span class="pipe-name">${s.name}</span>
+            <span class="pipe-time">${s.time}</span>
+          </button>
+        `
+      ).join("");
+
+      const cur = PIPELINE_STAGES[activeIdx];
+      detailTitle.textContent = cur.title;
+      detailDesc.textContent = cur.desc;
+      detailFile.textContent = cur.file;
+
+      if (animate) {
+        animateSwap(detailWrap);
+      }
+
+      stepsWrap.querySelectorAll("[data-pipe-idx]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          activeIdx = Number(btn.dataset.pipeIdx);
+          render(true);
+        });
+      });
+    }
+
+    render(false);
+  }
+
+  /* ---------- Benchmarks Tabs & Viewport-Triggered Bars ---------- */
+  function initBenchmarks() {
+    const sectionEl = document.getElementById("benchmarks");
+    const btns = document.querySelectorAll("[data-bench-tab]");
+    const listEl = document.getElementById("bench-list");
+    const footEl = document.getElementById("bench-footnote");
+    let current = "hybrid";
+    let barsVisible = !("IntersectionObserver" in window);
+
+    function fillBars() {
+      requestAnimationFrame(() => {
+        listEl.querySelectorAll(".bar-fill").forEach((el) => {
+          el.style.width = el.dataset.targetWidth;
+        });
+      });
+    }
+
+    function render(animate) {
+      const data = BENCHMARKS[current];
+      btns.forEach((b) => {
+        const active = b.dataset.benchTab === current;
+        b.classList.toggle("is-active", active);
+        b.setAttribute("aria-selected", String(active));
+      });
+
+      listEl.innerHTML = data.rows
+        .map(
+          (row) => `
+          <div class="bench-row">
+            <div class="bench-row-head">
+              <div class="bench-name">${row.name}</div>
+              <div class="bench-stat">${row.stat}</div>
+            </div>
+            <div class="bench-bars">
+              ${row.bars
+                .map(
+                  (bar) => `
+                <div class="bar-track">
+                  <span class="bar-label">${bar.label}</span>
+                  <div class="bar-rail">
+                    <div class="bar-fill ${bar.cls}" data-target-width="${bar.pct}%"></div>
+                  </div>
+                  <span class="bar-val">${bar.val}</span>
+                </div>
+              `
+                )
+                .join("")}
+            </div>
+          </div>
+        `
+        )
+        .join("");
+
+      footEl.textContent = data.footnote;
+      if (animate) {
+        animateSwap(listEl);
+      }
+      if (barsVisible) {
+        fillBars();
+      }
+    }
+
+    if ("IntersectionObserver" in window && sectionEl) {
+      const bio = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((e) => {
+            if (e.isIntersecting) {
+              barsVisible = true;
+              fillBars();
+              bio.unobserve(sectionEl);
+            }
+          });
+        },
+        { threshold: 0.15 }
+      );
+      bio.observe(sectionEl);
+    }
+
+    btns.forEach((b) => {
+      b.addEventListener("click", () => {
+        current = b.dataset.benchTab;
+        barsVisible = true;
+        render(true);
+      });
+    });
+
+    render(false);
+  }
+
+  /* ---------- Unified Docs Hub (Getting Started · API Reference · Standard Library) ---------- */
+  function initDocsHub() {
+    const docTabs = document.querySelectorAll("[data-docs-tab]");
+    const docPanels = document.querySelectorAll("[data-docs-panel]");
+    let activeDocsTab = "getting-started";
+
+    function setDocsTab(tabName, animate) {
+      activeDocsTab = tabName;
+      docTabs.forEach((b) => {
+        const active = b.dataset.docsTab === tabName;
+        b.classList.toggle("is-active", active);
+        b.setAttribute("aria-selected", String(active));
+      });
+      docPanels.forEach((p) => {
+        const isAct = p.dataset.docsPanel === tabName;
+        p.classList.toggle("is-active", isAct);
+        if (isAct && animate) {
+          animateSwap(p);
+        }
+      });
+    }
+
+    docTabs.forEach((b) => {
+      b.addEventListener("click", () => setDocsTab(b.dataset.docsTab, true));
+    });
+
+    document.querySelectorAll("[data-open-docs]").forEach((link) => {
+      link.addEventListener("click", () => {
+        setDocsTab(link.dataset.openDocs, true);
+      });
+    });
+
+    document.querySelectorAll("[data-copy-code]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        copyText(btn.dataset.copyCode, btn, "Copy");
+      });
+    });
+
+    const gsHello = document.getElementById("gs-hello-code");
+    if (gsHello) {
+      gsHello.innerHTML = highlightChop(`// hello.ch
+scope := $import std/core/scope.ch
+
+greet := name => {
+    _done := scope.defer { stdout "done." }
+    stdout s"Hello from \${name}!"
+}
+
+greet("Chop")`);
+    }
+
+    // API Reference Browser
+    const apiNav = document.getElementById("api-nav");
+    const apiContent = document.querySelector(".api-content");
+    const apiTitle = document.getElementById("api-mod-title");
+    const apiSummary = document.getElementById("api-mod-summary");
+    const apiImportBtn = document.getElementById("api-import-copy");
+    const apiSymbols = document.getElementById("api-symbols");
+    const apiExampleCode = document.getElementById("api-example-code");
+    const apiExampleCopy = document.getElementById("api-example-copy");
+    let activeApiKey = "thread";
+
+    function renderApi(animate) {
+      const keys = Object.keys(API_DOCS);
+      apiNav.innerHTML = keys
+        .map((k) => {
+          const d = API_DOCS[k];
+          return `
+            <button
+              type="button"
+              class="api-nav-btn ${k === activeApiKey ? "is-active" : ""}"
+              data-api-key="${k}"
+              aria-pressed="${k === activeApiKey}"
+            >
+              <span>${d.label}</span>
+              <span class="api-nav-tag">${d.tag}</span>
+            </button>
+          `;
+        })
+        .join("");
+
+      const cur = API_DOCS[activeApiKey];
+      apiTitle.textContent = cur.path;
+      apiSummary.textContent = cur.summary;
+      apiImportBtn.dataset.imp = cur.importLine;
+
+      apiSymbols.innerHTML = cur.symbols
+        .map(
+          (s) => `
+          <div class="api-sym">
+            <div class="api-sig-row">
+              <span class="api-sig"><span class="sig-fn">${escapeHtml(s.fn)}</span>${escapeHtml(s.params)}</span>
+              <span class="api-ret">${escapeHtml(s.ret)}</span>
+            </div>
+            <p class="api-sym-desc">${s.desc}</p>
+          </div>
+        `
+        )
+        .join("");
+
+      apiExampleCode.innerHTML = highlightChop(cur.example);
+      apiExampleCopy.dataset.ex = cur.example;
+
+      if (animate) {
+        animateSwap(apiContent);
+      }
+
+      apiNav.querySelectorAll("[data-api-key]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          activeApiKey = btn.dataset.apiKey;
+          renderApi(true);
+        });
+      });
+    }
+
+    apiImportBtn.addEventListener("click", () => {
+      copyText(apiImportBtn.dataset.imp, apiImportBtn, "Copy $import");
+    });
+
+    apiExampleCopy.addEventListener("click", () => {
+      copyText(apiExampleCopy.dataset.ex, apiExampleCopy, "Copy");
+    });
+
+    // Standard Library Filter
+    const filters = document.querySelectorAll("[data-std-filter]");
+    const stdList = document.getElementById("std-list");
+    let activeGroup = "all";
+
+    function renderStd(animate) {
+      filters.forEach((btn) => {
+        const active = btn.dataset.stdFilter === activeGroup;
+        btn.classList.toggle("is-active", active);
+        btn.setAttribute("aria-pressed", String(active));
+      });
+
+      const items =
+        activeGroup === "all"
+          ? STD_MODULES
+          : STD_MODULES.filter((m) => m.group === activeGroup);
+
+      stdList.innerHTML = items
+        .map((m) => {
+          const alias = m.name.replace(/\.ch$/, "");
+          const importLine = `${alias} := $import std/${m.group}/${m.name}`;
+          const apiBtn = m.apiKey
+            ? `<button type="button" class="std-copy" data-jump-api="${m.apiKey}">API docs</button>`
+            : "";
+          return `
+            <div class="std-item">
+              <div class="std-path">std/<span class="std-group">${m.group}</span>/${m.name}</div>
+              <div class="std-desc">${m.desc}</div>
+              <div style="display:flex;gap:6px;align-items:center;">
+                ${apiBtn}
+                <button
+                  type="button"
+                  class="std-copy"
+                  data-import="${escapeHtml(importLine)}"
+                  aria-label="Copy import for std/${m.group}/${m.name}"
+                >Copy $import</button>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+
+      if (animate) {
+        animateSwap(stdList);
+      }
+
+      stdList.querySelectorAll("[data-import]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          copyText(btn.dataset.import, btn, "Copy $import");
+        });
+      });
+
+      stdList.querySelectorAll("[data-jump-api]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          activeApiKey = btn.dataset.jumpApi;
+          renderApi(false);
+          setDocsTab("api", true);
+        });
+      });
+    }
+
+    filters.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        activeGroup = btn.dataset.stdFilter;
+        renderStd(true);
+      });
+    });
+
+    setDocsTab(activeDocsTab, false);
+    renderApi(false);
+    renderStd(false);
+  }
+
+  /* ---------- Gentle Metric Count-Up ---------- */
+  function animateCount(el) {
+    const target = Number(el.dataset.countTo);
+    const decimals = Number(el.dataset.decimals || 0);
+    if (!Number.isFinite(target) || prefersReducedMotion()) return;
+    const duration = 640;
+    const start = performance.now();
+    const tick = (now) => {
+      const t = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - t, 4);
+      el.textContent = (target * eased).toFixed(decimals);
+      if (t < 1) {
+        requestAnimationFrame(tick);
+      } else {
+        el.textContent = target.toFixed(decimals);
+      }
+    };
+    requestAnimationFrame(tick);
+  }
+
+  /* ---------- Live WebAssembly Chop Playground ---------- */
+  function initPlayground() {
+    const filterEl = document.getElementById("pg-filter");
+    const listEl = document.getElementById("pg-list");
+    const titleEl = document.getElementById("pg-title");
+    const sourceTagEl = document.getElementById("pg-source-tag");
+    const summaryEl = document.getElementById("pg-summary");
+    const resetBtn = document.getElementById("pg-reset-btn");
+    const runBtn = document.getElementById("pg-run-btn");
+    const fileTabsEl = document.getElementById("pg-file-tabs");
+    const gutterEl = document.getElementById("pg-gutter");
+    const highlightEl = document.getElementById("pg-highlight");
+    const textareaEl = document.getElementById("pg-textarea");
+    const statusEl = document.getElementById("pg-status");
+    const wasmBadgeEl = document.getElementById("pg-wasm-badge");
+    const outCopyBtn = document.getElementById("pg-out-copy");
+    const outBodyEl = document.getElementById("pg-out-body");
+    const highlightsEl = document.getElementById("pg-highlights");
+    if (!listEl || !textareaEl || !runBtn) return;
+
+    const isMac = /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent || "");
+    const kbdEl = runBtn.querySelector(".pg-kbd");
+    if (kbdEl) kbdEl.textContent = isMac ? "⌘+Enter" : "Ctrl+Enter";
+
+    const EXTRA_EXAMPLES = [
+      {
+        id: "send-safety",
+        group: "Memory & Effects",
+        milestone: "M28",
+        title: "Compile-Time Send Check",
+        summary:
+          "Chop statically rejects capturing a thread-local `heap` cell across a `thread.scope` boundary before execution begins.",
+        source_path: "milestones/28/send_error.ch",
+        main_file: "main.ch",
+        files: [
+          {
+            name: "main.ch",
+            content: `thread := $import std/sync/thread.ch
+
+// Thread-local mutable heap cell — statically !Send
+total := heap(0)
+
+thread.scope(s => {
+    s.spawn(() => {
+        total <- total + 10
+    })
+})
+`
+          }
+        ],
+        highlights: [
+          "The specializer checks `Send` safety statically — running live right here inside WebAssembly.",
+          "Edit the code (for example, delete the `thread.scope` block and `stdout total + 10`) then press `Ctrl+Enter` to watch it compile and run."
+        ]
+      }
+    ];
+
+    const FALLBACK_GROUPS = ["Memory & Effects", "Fundamentals"];
+    const FALLBACK_EXAMPLES = [
+      {
+        id: "scope-defer",
+        group: "Memory & Effects",
+        milestone: "M15",
+        title: "Scope Guards & defer",
+        summary:
+          "Schedule arbitrary scope-exit cleanup using `std/core/scope.ch`'s 3-line library `defer` — no special syntax required.",
+        source_path: "milestones/15/defer.ch",
+        main_file: "main.ch",
+        files: [
+          {
+            name: "main.ch",
+            content: `scope := $import std/core/scope.ch
+
+factory := (arg: i32) => {
+    ~ :+ () => stdout arg
+}
+
+run := () => {
+    _first := scope.defer { stdout "defer-1" }
+    obj := factory(10)
+    _second := scope.defer { stdout "defer-2" }
+    stdout "body"
+    return 42
+}
+
+stdout run()
+`
+          }
+        ],
+        highlights: [
+          "`defer(code: Body) :+ { ~ :+ () => code }` leverages Chop's `Body` parameter and deterministic `~` destructors.",
+          "Serve `site/` over HTTP (`python3 -m http.server -d site 8080`) to enable live WebAssembly execution."
+        ]
+      },
+      ...EXTRA_EXAMPLES
+    ];
+
+    let wasmMod = null;
+    let groups = [];
+    let examples = [];
+    let activeId = "scope-defer";
+    let activeFile = "main.ch";
+    let buffers = Object.create(null);
+    let filterQuery = "";
+    let lastOutputText = "";
+
+    function getActiveExample() {
+      return examples.find((e) => e.id === activeId) || examples[0] || null;
+    }
+
+    function syncScroll() {
+      highlightEl.scrollTop = textareaEl.scrollTop;
+      highlightEl.scrollLeft = textareaEl.scrollLeft;
+      gutterEl.scrollTop = textareaEl.scrollTop;
+    }
+
+    function syncEditorVisuals(val) {
+      highlightEl.innerHTML = highlightChop(val + "\n");
+      const lineCount = Math.max(1, val.split("\n").length);
+      let nums = "";
+      for (let i = 1; i <= lineCount; i++) {
+        nums += i + "\n";
+      }
+      gutterEl.textContent = nums;
+      syncScroll();
+    }
+
+    function renderSidebar() {
+      const q = filterQuery.trim().toLowerCase();
+      let html = "";
+      let shown = 0;
+
+      groups.forEach((group) => {
+        const items = examples.filter((ex) => {
+          if (ex.group !== group) return false;
+          if (!q) return true;
+          return (
+            ex.title.toLowerCase().includes(q) ||
+            ex.milestone.toLowerCase().includes(q) ||
+            ex.group.toLowerCase().includes(q) ||
+            ex.summary.toLowerCase().includes(q)
+          );
+        });
+        if (!items.length) return;
+        html += `<div class="pg-group-label">${escapeHtml(group)}</div>`;
+        items.forEach((ex) => {
+          shown++;
+          const active = ex.id === activeId;
+          html += `
+            <button
+              type="button"
+              role="option"
+              class="pg-ex-btn ${active ? "is-active" : ""}"
+              data-pg-id="${escapeHtml(ex.id)}"
+              aria-selected="${active}"
+            >
+              <span class="pg-ex-title">${escapeHtml(ex.title)}</span>
+              <span class="pg-ex-ms">${escapeHtml(ex.milestone)}</span>
+            </button>
+          `;
+        });
+      });
+
+      if (!shown) {
+        html = `<div class="pg-empty-filter">No examples matching &ldquo;${escapeHtml(filterQuery)}&rdquo;.</div>`;
+      }
+
+      listEl.innerHTML = html;
+      listEl.querySelectorAll("[data-pg-id]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          selectExample(btn.dataset.pgId, true, true);
+        });
+      });
+    }
+
+    function renderFileTabs(ex) {
+      fileTabsEl.innerHTML = ex.files
+        .map((f) => {
+          const active = f.name === activeFile;
+          return `
+            <button
+              type="button"
+              role="tab"
+              class="pg-file-tab ${active ? "is-active" : ""}"
+              data-pg-file="${escapeHtml(f.name)}"
+              aria-selected="${active}"
+            >${escapeHtml(f.name)}</button>
+          `;
+        })
+        .join("");
+
+      fileTabsEl.querySelectorAll("[data-pg-file]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          activeFile = btn.dataset.pgFile;
+          renderFileTabs(ex);
+          const content = buffers[activeFile] ?? "";
+          textareaEl.value = content;
+          textareaEl.scrollTop = 0;
+          textareaEl.scrollLeft = 0;
+          syncEditorVisuals(content);
+        });
+      });
+    }
+
+    function renderHighlights(ex) {
+      if (!ex.highlights || !ex.highlights.length) {
+        highlightsEl.style.display = "none";
+        return;
+      }
+      highlightsEl.style.display = "";
+      highlightsEl.innerHTML = ex.highlights
+        .map(
+          (h) => `
+          <div class="pg-hl-item">
+            <span class="pg-hl-dot" aria-hidden="true">&mdash;</span>
+            <span>${renderInlineCode(h)}</span>
+          </div>
+        `
+        )
+        .join("");
+    }
+
+    function setOutput(kind, badgeText, bodyText, isEmpty, animate) {
+      statusEl.className =
+        kind === "ok"
+          ? "pg-status"
+          : kind === "err"
+          ? "pg-status is-err"
+          : "pg-status is-loading";
+      statusEl.textContent = badgeText;
+
+      outBodyEl.className =
+        "pg-out-body" +
+        (kind === "err" ? " is-err" : "") +
+        (isEmpty ? " is-empty" : "");
+      outBodyEl.textContent = bodyText;
+      lastOutputText = isEmpty ? "" : bodyText;
+
+      if (animate) {
+        animateSwap(outBodyEl);
+      }
+    }
+
+    function runCurrent(animate) {
+      const ex = getActiveExample();
+      if (!ex) return;
+      if (!wasmMod) {
+        setOutput(
+          "loading",
+          "WASM offline",
+          "Serve site/ over HTTP (for example: python3 -m http.server -d site 8080) to execute Chop live in WebAssembly.",
+          true,
+          animate
+        );
+        return;
+      }
+
+      const mainSrc = buffers[ex.main_file] ?? "";
+      const extras = Object.create(null);
+      Object.keys(buffers).forEach((name) => {
+        if (name !== ex.main_file) {
+          extras[name] = buffers[name];
+        }
+      });
+
+      try {
+        const raw = wasmMod.chop_run_json(mainSrc, JSON.stringify(extras));
+        const res = JSON.parse(raw);
+        const ms = Number.isFinite(res.elapsed_ms)
+          ? res.elapsed_ms < 10
+            ? res.elapsed_ms.toFixed(2)
+            : res.elapsed_ms.toFixed(1)
+          : "0.0";
+
+        if (res.ok) {
+          const combined = [res.stdout, res.stderr].filter(Boolean).join("\n");
+          if (combined.length > 0) {
+            setOutput("ok", `OK · ${ms} ms`, combined, false, animate);
+          } else {
+            setOutput("ok", `OK · ${ms} ms`, "(program completed with no stdout)", true, animate);
+          }
+        } else {
+          const parts = [];
+          if (res.stdout) parts.push(res.stdout.trimEnd());
+          if (res.stderr) parts.push(res.stderr.trimEnd());
+          if (res.error) parts.push(res.error);
+          const msg = parts.join("\n") || `Exited with status ${res.exit_code}`;
+          const tag = res.error
+            ? `ERROR · ${ms} ms`
+            : `EXIT ${res.exit_code} · ${ms} ms`;
+          setOutput("err", tag, msg, false, animate);
+        }
+      } catch (err) {
+        setOutput(
+          "err",
+          "WASM ERROR",
+          String(err && err.message ? err.message : err),
+          false,
+          animate
+        );
+      }
+    }
+
+    function selectExample(id, shouldRun, animate) {
+      const found = examples.find((e) => e.id === id) || examples[0];
+      if (!found) return;
+      activeId = found.id;
+      activeFile = found.main_file;
+      buffers = Object.create(null);
+      found.files.forEach((f) => {
+        buffers[f.name] = f.content;
+      });
+
+      titleEl.textContent = found.title;
+      sourceTagEl.textContent = `${found.milestone} · ${found.source_path}`;
+      summaryEl.innerHTML = renderInlineCode(found.summary);
+
+      renderSidebar();
+      const activeBtn = listEl.querySelector(".pg-ex-btn.is-active");
+      if (activeBtn && listEl.clientHeight > 0) {
+        const top = activeBtn.offsetTop;
+        const bot = top + activeBtn.offsetHeight;
+        if (top < listEl.scrollTop + 12 || bot > listEl.scrollTop + listEl.clientHeight - 12) {
+          listEl.scrollTop = Math.max(
+            0,
+            top - listEl.clientHeight / 2 + activeBtn.offsetHeight / 2
+          );
+        }
+      }
+      renderFileTabs(found);
+      renderHighlights(found);
+
+      const content = buffers[activeFile] ?? "";
+      textareaEl.value = content;
+      textareaEl.scrollTop = 0;
+      textareaEl.scrollLeft = 0;
+      syncEditorVisuals(content);
+
+      if (shouldRun) {
+        runCurrent(animate);
+      }
+    }
+
+    textareaEl.addEventListener("input", () => {
+      buffers[activeFile] = textareaEl.value;
+      syncEditorVisuals(textareaEl.value);
+    });
+
+    textareaEl.addEventListener("scroll", syncScroll);
+
+    textareaEl.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+        e.preventDefault();
+        runCurrent(true);
+        return;
+      }
+      if (e.key === "Tab") {
+        e.preventDefault();
+        const start = textareaEl.selectionStart;
+        const end = textareaEl.selectionEnd;
+        const val = textareaEl.value;
+        const next = val.slice(0, start) + "    " + val.slice(end);
+        textareaEl.value = next;
+        textareaEl.selectionStart = textareaEl.selectionEnd = start + 4;
+        buffers[activeFile] = next;
+        syncEditorVisuals(next);
+      }
+    });
+
+    if (filterEl) {
+      filterEl.addEventListener("input", () => {
+        filterQuery = filterEl.value;
+        renderSidebar();
+      });
+    }
+
+    runBtn.addEventListener("click", () => runCurrent(true));
+
+    if (resetBtn) {
+      resetBtn.addEventListener("click", () => {
+        selectExample(activeId, true, true);
+      });
+    }
+
+    if (outCopyBtn) {
+      outCopyBtn.addEventListener("click", () => {
+        if (!lastOutputText) return;
+        copyText(lastOutputText, outCopyBtn, "Copy output");
+      });
+    }
+
+    playgroundApi = {
+      openExample(id) {
+        if (filterEl && filterQuery) {
+          filterQuery = "";
+          filterEl.value = "";
+        }
+        selectExample(id, true, true);
+      }
+    };
+
+    // Load the real chop_wasm WebAssembly module dynamically (or from inline bundle)
+    (async () => {
+      try {
+        let mod;
+        if (typeof window.__CHOP_EMBEDDED_WASM__ === "function") {
+          mod = await window.__CHOP_EMBEDDED_WASM__();
+        } else {
+          mod = await import("./wasm/chop_wasm.js");
+          await mod.default();
+        }
+        wasmMod = mod;
+
+        const payload = JSON.parse(mod.chop_examples_json());
+        groups = payload.groups || [];
+        examples = (payload.examples || []).concat(EXTRA_EXAMPLES);
+
+        if (filterEl) {
+          filterEl.placeholder = `Filter ${examples.length} examples...`;
+        }
+        if (wasmBadgeEl) {
+          wasmBadgeEl.textContent = "chop_wasm · real compiler + stdlib";
+        }
+        runBtn.disabled = false;
+
+        const defaultId = examples.some((e) => e.id === "scope-defer")
+          ? "scope-defer"
+          : examples[0]
+          ? examples[0].id
+          : null;
+        if (defaultId) {
+          selectExample(defaultId, true, false);
+        }
+      } catch (_) {
+        groups = FALLBACK_GROUPS;
+        examples = FALLBACK_EXAMPLES;
+        runBtn.disabled = false;
+        if (wasmBadgeEl) {
+          wasmBadgeEl.textContent = "serve via HTTP for WASM";
+        }
+        selectExample("scope-defer", true, false);
+      }
+    })();
+  }
+
+  /* ---------- Agent-First Swarm Inspector (#agents) ---------- */
+  function initAgentSwarm() {
+    const stepsEl = document.getElementById("agent-steps");
+    const paneEl = document.getElementById("agent-console-pane");
+    const titleEl = document.getElementById("agent-console-title");
+    const metaEl = document.getElementById("agent-console-meta");
+    const reqEl = document.getElementById("agent-req-code");
+    const resEl = document.getElementById("agent-res-code");
+    const cliEl = document.getElementById("agent-cli-cmd");
+    const cliCopyBtn = document.getElementById("agent-cli-copy");
+    if (!stepsEl || !reqEl || !resEl) return;
+
+    let activeIdx = 0;
+
+    function render(animate) {
+      stepsEl.innerHTML = AGENT_WORKFLOW.map(
+        (s, idx) => `
+          <button
+            type="button"
+            role="tab"
+            class="agent-step ${idx === activeIdx ? "is-active" : ""}"
+            data-agent-idx="${idx}"
+            aria-selected="${idx === activeIdx}"
+          >
+            <div class="agent-step-head">
+              <span class="agent-step-num">${escapeHtml(s.num)}</span>
+              <span class="agent-step-tool">${escapeHtml(s.tool)}</span>
+            </div>
+            <div class="agent-step-title">${escapeHtml(s.title)}</div>
+            <div class="agent-step-desc">${escapeHtml(s.desc)}</div>
+          </button>
+        `
+      ).join("");
+
+      const cur = AGENT_WORKFLOW[activeIdx];
+      titleEl.textContent = cur.consoleTitle;
+      metaEl.textContent = cur.consoleMeta;
+      reqEl.innerHTML = highlightChop(cur.req);
+      resEl.innerHTML = highlightChop(cur.res);
+      if (cliEl) {
+        cliEl.innerHTML = `<span class="prompt">$</span> ${escapeHtml(cur.cli)}`;
+      }
+      if (cliCopyBtn) {
+        cliCopyBtn.dataset.copyCode = cur.cli;
+      }
+
+      if (animate) {
+        animateSwap(paneEl);
+      }
+
+      stepsEl.querySelectorAll("[data-agent-idx]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          activeIdx = Number(btn.dataset.agentIdx);
+          render(true);
+        });
+      });
+    }
+
+    render(false);
+  }
+
+  /* ---------- Gentle Scroll Reveal ---------- */
+  function initReveals() {
+    const nodes = document.querySelectorAll(".reveal");
+    if (!("IntersectionObserver" in window)) {
+      nodes.forEach((n) => n.classList.add("is-visible"));
+      return;
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((e) => {
+          if (e.isIntersecting) {
+            e.target.classList.add("is-visible");
+            e.target.querySelectorAll("[data-count-to]").forEach(animateCount);
+            io.unobserve(e.target);
+          }
+        });
+      },
+      { threshold: 0.08, rootMargin: "0px 0px -30px 0px" }
+    );
+    nodes.forEach((n) => io.observe(n));
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    initNav();
+    initCodeShowcase();
+    initPlayground();
+    initAgentSwarm();
+    initPipeline();
+    initBenchmarks();
+    initDocsHub();
+    initReveals();
+  });
+})();
