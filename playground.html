@@ -82,149 +82,87 @@
     </nav>
   </div>
 
-  <main id="top">
-    <section class="subhero">
-      <div class="container">
-        <span class="eyebrow">Full Interactive Playground</span>
-        <h1 class="subhero-title">Write and run Chop in WebAssembly<span class="accent-period">.</span></h1>
-        <p class="subhero-lead">
-          All 19 milestone examples, multi-file <code>$import</code> tabs, and compile-time
-          <code>Send</code> diagnostics — powered by the real Chop compiler and standard library.
-        </p>
+  <!-- Full-Space Workspace: Left-Attached Minimal White Sidebar + Separated Centered Editor/Output -->
+  <div class="app-shell">
+    <aside class="app-sidebar" aria-label="Playground examples">
+      <div class="app-sidebar-head">
+        <div>
+          <span class="app-sidebar-kicker">WebAssembly IDE</span>
+          <h1 class="app-sidebar-title">Examples</h1>
+        </div>
+        <input
+          id="pg-filter"
+          type="search"
+          class="pg-search"
+          placeholder="Filter 19 examples..."
+          aria-label="Filter playground examples"
+        />
       </div>
-    </section>
+      <div id="pg-list" class="app-sidebar-scroll" role="listbox" aria-label="Example programs"></div>
+    </aside>
 
-    <section id="playground" class="subpage-section" aria-label="Full Chop WebAssembly playground">
-      <div class="container">
-        <div class="pg-shell">
-          <aside class="pg-sidebar" aria-label="Playground examples">
-            <div class="pg-sidebar-inner">
-              <div class="pg-search-wrap">
-                <input
-                  id="pg-filter"
-                  type="search"
-                  class="pg-search"
-                  placeholder="Filter 19 examples..."
-                  aria-label="Filter playground examples"
-                />
+    <main id="playground" class="app-main" aria-label="Full Chop WebAssembly playground">
+      <div class="pg-workspace">
+        <div class="pg-board">
+          <div class="pg-head">
+            <div class="pg-head-copy">
+              <div class="pg-title-row">
+                <h2 id="pg-title" class="pg-title">Loading examples...</h2>
+                <span id="pg-source-tag" class="pg-source-tag"></span>
               </div>
-              <div id="pg-list" class="pg-list" role="listbox" aria-label="Example programs"></div>
+              <p id="pg-summary" class="pg-summary"></p>
             </div>
-          </aside>
+            <div class="pg-actions">
+              <button id="pg-reset-btn" type="button" class="icon-btn">Reset</button>
+              <button id="pg-run-btn" type="button" class="pg-run-btn" disabled>
+                <span>Run</span>
+                <span class="pg-kbd">Ctrl+Enter</span>
+              </button>
+            </div>
+          </div>
 
-          <div class="pg-main">
-            <div class="pg-head">
-              <div class="pg-head-copy">
-                <div class="pg-title-row">
-                  <h2 id="pg-title" class="pg-title">Loading examples...</h2>
-                  <span id="pg-source-tag" class="pg-source-tag"></span>
+          <div class="pg-files-bar">
+            <div id="pg-file-tabs" class="pg-file-tabs" role="tablist" aria-label="Workspace files"></div>
+            <span class="pg-editor-hint">Tab: 4 spaces · Ctrl/⌘+Enter: run</span>
+          </div>
+
+          <div class="pg-split">
+            <div class="pg-split-editor">
+              <div class="pg-editor-wrap">
+                <div id="pg-gutter" class="pg-gutter" aria-hidden="true">1</div>
+                <div class="pg-editor-stack">
+                  <pre id="pg-highlight" class="pg-code-layer" aria-hidden="true"></pre>
+                  <textarea
+                    id="pg-textarea"
+                    class="pg-textarea"
+                    spellcheck="false"
+                    autocomplete="off"
+                    autocapitalize="off"
+                    autocorrect="off"
+                    aria-label="Chop source code editor"
+                  ></textarea>
                 </div>
-                <p id="pg-summary" class="pg-summary"></p>
-              </div>
-              <div class="pg-actions">
-                <button id="pg-reset-btn" type="button" class="icon-btn">Reset</button>
-                <button id="pg-run-btn" type="button" class="pg-run-btn" disabled>
-                  <span>Run</span>
-                  <span class="pg-kbd">Ctrl+Enter</span>
-                </button>
               </div>
             </div>
 
-            <div class="pg-files-bar">
-              <div id="pg-file-tabs" class="pg-file-tabs" role="tablist" aria-label="Workspace files"></div>
-              <span class="pg-editor-hint">Tab: 4 spaces · Ctrl/⌘+Enter: run</span>
-            </div>
-
-            <div class="pg-editor-wrap">
-              <div id="pg-gutter" class="pg-gutter" aria-hidden="true">1</div>
-              <div class="pg-editor-stack">
-                <pre id="pg-highlight" class="pg-code-layer" aria-hidden="true"></pre>
-                <textarea
-                  id="pg-textarea"
-                  class="pg-textarea"
-                  spellcheck="false"
-                  autocomplete="off"
-                  autocapitalize="off"
-                  autocorrect="off"
-                  aria-label="Chop source code editor"
-                ></textarea>
-              </div>
-            </div>
-
-            <div class="pg-output">
-              <div class="pg-out-bar">
-                <div class="pg-out-status-wrap">
-                  <span id="pg-status" class="pg-status is-loading">Loading WASM</span>
-                  <span id="pg-wasm-badge" class="pg-wasm-badge">chop_wasm · in-memory</span>
+            <div class="pg-split-output">
+              <div class="pg-output">
+                <div class="pg-out-bar">
+                  <div class="pg-out-status-wrap">
+                    <span id="pg-status" class="pg-status is-loading">Loading WASM</span>
+                    <span id="pg-wasm-badge" class="pg-wasm-badge">chop_wasm</span>
+                  </div>
+                  <button id="pg-out-copy" type="button" class="icon-btn">Copy output</button>
                 </div>
-                <button id="pg-out-copy" type="button" class="icon-btn">Copy output</button>
+                <pre id="pg-out-body" class="pg-out-body is-empty" aria-live="polite">Initializing Chop WebAssembly runtime...</pre>
               </div>
-              <pre id="pg-out-body" class="pg-out-body is-empty" aria-live="polite">Initializing Chop WebAssembly runtime...</pre>
+              <div id="pg-highlights" class="pg-highlights"></div>
             </div>
-
-            <div id="pg-highlights" class="pg-highlights"></div>
           </div>
         </div>
       </div>
-    </section>
-  </main>
-
-  <!-- Quiet Minimal Footer -->
-  <footer class="site-footer">
-    <div class="container">
-      <div class="footer-inner">
-        <div class="footer-brand">
-          <a href="./index.html" class="brand">
-            <svg class="brand-mark" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path d="M4 5.5L13.5 3L10.5 21L4 18.5V5.5Z" fill="#0F1115" />
-              <path d="M15.2 5.2L20 7.2V16.8L12.8 19.6L15.2 5.2Z" fill="#D44A26" />
-            </svg>
-            <span>Chop</span>
-          </a>
-          <p>
-            Humanity&rsquo;s last coding language — built for humans to read and AI agents
-            to command as first-class citizens, with zero GC and a self-hosted LLVM compiler.
-          </p>
-        </div>
-
-        <div class="footer-cols">
-          <div class="footer-col">
-            <h3>Explore</h3>
-            <ul>
-              <li><a href="./index.html">Overview</a></li>
-              <li><a href="./playground.html">Full Playground</a></li>
-              <li><a href="./agents.html">For Agents (MCP)</a></li>
-              <li><a href="./index.html#benchmarks">Benchmarks</a></li>
-            </ul>
-          </div>
-
-          <div class="footer-col">
-            <h3>Documentation</h3>
-            <ul>
-              <li><a href="./docs.html#getting-started">Getting Started</a></li>
-              <li><a href="./docs.html#api">API Reference</a></li>
-              <li><a href="./docs.html#stdlib">Standard Library</a></li>
-              <li><a href="./docs.html#architecture">Compiler Pipeline</a></li>
-            </ul>
-          </div>
-
-          <div class="footer-col">
-            <h3>Project</h3>
-            <ul>
-              <li><a href="https://github.com/lochbrunner/slopchop" target="_blank" rel="noopener noreferrer">GitHub Repository</a></li>
-              <li><a href="./playground.html?ex=send-safety">Live !Send Demo</a></li>
-              <li><a href="./agents.html#mcp-catalog">20 MCP Tools</a></li>
-            </ul>
-          </div>
-        </div>
-      </div>
-
-      <div class="footer-bottom">
-        <span>Chop — Humanity&rsquo;s Last Coding Language</span>
-        <span>Zero GC · Agent-Native MCP · Self-Hosted LLVM</span>
-      </div>
-    </div>
-  </footer>
+    </main>
+  </div>
 
   <script src="./app.js" defer></script>
 </body>

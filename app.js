@@ -1154,63 +1154,68 @@ run_job()`
     render(false);
   }
 
-  /* ---------- Unified Docs Hub (Getting Started · API Reference · Standard Library) ---------- */
+  /* ---------- Docs Nested Sidebar & Content Views (docs.html) ---------- */
   function initDocsHub() {
-    const docTabs = document.querySelectorAll("[data-docs-tab]");
+    const treeEl = document.getElementById("docs-tree");
     const docPanels = document.querySelectorAll("[data-docs-panel]");
-    const apiNav = document.getElementById("api-nav");
     const stdList = document.getElementById("std-list");
-    if (!docTabs.length || !apiNav || !stdList) return;
+    if (!treeEl || !docPanels.length || !stdList) return;
 
-    const validTabs = new Set(["getting-started", "api", "stdlib"]);
-    function tabFromUrl() {
-      const hash = (window.location.hash || "").replace(/^#/, "");
-      if (validTabs.has(hash)) return hash;
-      const qp = new URLSearchParams(window.location.search).get("tab");
-      if (qp && validTabs.has(qp)) return qp;
-      return "getting-started";
-    }
+    const GS_STEPS = [
+      { id: "gs-step-1", label: "01 Build Toolchain" },
+      { id: "gs-step-2", label: "02 First Program" },
+      { id: "gs-step-3", label: "03 Run & Compile" },
+      { id: "gs-step-4", label: "04 Tooling & MCP" }
+    ];
 
-    let activeDocsTab = tabFromUrl();
+    const STD_DOMAINS = [
+      { id: "all", label: "All Modules", tag: String(STD_MODULES.length) },
+      { id: "sync", label: "sync/", tag: "OS" },
+      { id: "core", label: "core/", tag: "RAII" },
+      { id: "async", label: "async/", tag: "I/O" },
+      { id: "net", label: "net/", tag: "HTTP" },
+      { id: "sys", label: "sys/", tag: "FFI" },
+      { id: "collections", label: "collections/", tag: "GEN" },
+      { id: "text", label: "text/", tag: "JSON" },
+      { id: "dev", label: "dev/", tag: "MCP" }
+    ];
 
-    function setDocsTab(tabName, animate) {
-      if (!validTabs.has(tabName)) return;
-      activeDocsTab = tabName;
-      docTabs.forEach((b) => {
-        const active = b.dataset.docsTab === tabName;
-        b.classList.toggle("is-active", active);
-        b.setAttribute("aria-selected", String(active));
-      });
-      docPanels.forEach((p) => {
-        const isAct = p.dataset.docsPanel === tabName;
-        p.classList.toggle("is-active", isAct);
-        if (isAct && animate) {
-          animateSwap(p);
-        }
-      });
-    }
+    const validPanels = new Set(["getting-started", "api", "stdlib", "architecture"]);
+    const apiKeys = Object.keys(API_DOCS);
+    const openGroups = {
+      "getting-started": true,
+      api: true,
+      stdlib: true
+    };
 
-    docTabs.forEach((b) => {
-      b.addEventListener("click", () => {
-        setDocsTab(b.dataset.docsTab, true);
-        if (history.replaceState) {
-          history.replaceState(null, "", `#${b.dataset.docsTab}`);
-        }
-      });
-    });
+    let activePanel = "getting-started";
+    let activeGsStep = "gs-step-1";
+    let activeApiKey = "thread";
+    let activeStdGroup = "all";
 
-    window.addEventListener("hashchange", () => {
-      const next = tabFromUrl();
-      if (next !== activeDocsTab) {
-        setDocsTab(next, true);
+    function applyUrlState() {
+      const raw = (window.location.hash || "").replace(/^#/, "");
+      if (raw.startsWith("api/")) {
+        const mod = raw.slice(4);
+        activePanel = "api";
+        if (API_DOCS[mod]) activeApiKey = mod;
+        return;
       }
-    });
-
-    document.querySelectorAll("[data-open-docs]").forEach((link) => {
-      link.addEventListener("click", () => {
-        setDocsTab(link.dataset.openDocs, true);
-      });
-    });
+      if (raw.startsWith("stdlib/")) {
+        const grp = raw.slice(7);
+        activePanel = "stdlib";
+        if (STD_DOMAINS.some((d) => d.id === grp)) activeStdGroup = grp;
+        return;
+      }
+      if (validPanels.has(raw)) {
+        activePanel = raw;
+        return;
+      }
+      const qp = new URLSearchParams(window.location.search).get("tab");
+      if (qp && validPanels.has(qp)) {
+        activePanel = qp;
+      }
+    }
 
     const gsHello = document.getElementById("gs-hello-code");
     if (gsHello) {
@@ -1225,7 +1230,6 @@ greet := name => {
 greet("Chop")`);
     }
 
-    // API Reference Browser
     const apiContent = document.querySelector(".api-content");
     const apiTitle = document.getElementById("api-mod-title");
     const apiSummary = document.getElementById("api-mod-summary");
@@ -1233,28 +1237,169 @@ greet("Chop")`);
     const apiSymbols = document.getElementById("api-symbols");
     const apiExampleCode = document.getElementById("api-example-code");
     const apiExampleCopy = document.getElementById("api-example-copy");
-    let activeApiKey = "thread";
+    const stdViewTitle = document.getElementById("std-view-title");
 
-    function renderApi(animate) {
-      const keys = Object.keys(API_DOCS);
-      apiNav.innerHTML = keys
+    function renderTree() {
+      const gsItemsHtml = GS_STEPS.map(
+        (s) => `
+          <button
+            type="button"
+            class="app-tree-child ${activePanel === "getting-started" && activeGsStep === s.id ? "is-active" : ""}"
+            data-tree-gs="${s.id}"
+          >
+            <span>${escapeHtml(s.label)}</span>
+          </button>
+        `
+      ).join("");
+
+      const apiItemsHtml = apiKeys
         .map((k) => {
           const d = API_DOCS[k];
+          const active = activePanel === "api" && activeApiKey === k;
           return `
             <button
               type="button"
-              class="api-nav-btn ${k === activeApiKey ? "is-active" : ""}"
-              data-api-key="${k}"
-              aria-pressed="${k === activeApiKey}"
+              class="app-tree-child is-mono ${active ? "is-active" : ""}"
+              data-tree-api="${k}"
             >
-              <span>${d.label}</span>
-              <span class="api-nav-tag">${d.tag}</span>
+              <span>${escapeHtml(d.label)}</span>
+              <span class="app-tree-tag">${escapeHtml(d.tag)}</span>
             </button>
           `;
         })
         .join("");
 
+      const stdItemsHtml = STD_DOMAINS.map((d) => {
+        const active = activePanel === "stdlib" && activeStdGroup === d.id;
+        return `
+          <button
+            type="button"
+            class="app-tree-child ${d.id !== "all" ? "is-mono" : ""} ${active ? "is-active" : ""}"
+            data-tree-std="${d.id}"
+          >
+            <span>${escapeHtml(d.label)}</span>
+            <span class="app-tree-tag">${escapeHtml(d.tag)}</span>
+          </button>
+        `;
+      }).join("");
+
+      treeEl.innerHTML = `
+        <div class="app-tree-group ${openGroups["getting-started"] ? "is-open" : ""}">
+          <button
+            type="button"
+            class="app-tree-root ${activePanel === "getting-started" ? "is-active" : ""}"
+            data-tree-root="getting-started"
+            aria-expanded="${openGroups["getting-started"]}"
+          >
+            <span>Getting Started</span>
+            <span class="app-tree-caret" aria-hidden="true">&rsaquo;</span>
+          </button>
+          <div class="app-tree-children">${gsItemsHtml}</div>
+        </div>
+
+        <div class="app-tree-group ${openGroups.api ? "is-open" : ""}">
+          <button
+            type="button"
+            class="app-tree-root ${activePanel === "api" ? "is-active" : ""}"
+            data-tree-root="api"
+            aria-expanded="${openGroups.api}"
+          >
+            <span>API Reference</span>
+            <span class="app-tree-caret" aria-hidden="true">&rsaquo;</span>
+          </button>
+          <div class="app-tree-children">${apiItemsHtml}</div>
+        </div>
+
+        <div class="app-tree-group ${openGroups.stdlib ? "is-open" : ""}">
+          <button
+            type="button"
+            class="app-tree-root ${activePanel === "stdlib" ? "is-active" : ""}"
+            data-tree-root="stdlib"
+            aria-expanded="${openGroups.stdlib}"
+          >
+            <span>Standard Library</span>
+            <span class="app-tree-caret" aria-hidden="true">&rsaquo;</span>
+          </button>
+          <div class="app-tree-children">${stdItemsHtml}</div>
+        </div>
+
+        <div class="app-tree-group">
+          <button
+            type="button"
+            class="app-tree-root ${activePanel === "architecture" ? "is-active" : ""}"
+            data-tree-root="architecture"
+          >
+            <span>Compiler Pipeline</span>
+            <span class="app-tree-tag">LLVM</span>
+          </button>
+        </div>
+      `;
+
+      treeEl.querySelectorAll("[data-tree-root]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const panel = btn.dataset.treeRoot;
+          if (panel in openGroups) {
+            if (activePanel === panel) {
+              openGroups[panel] = !openGroups[panel];
+            } else {
+              openGroups[panel] = true;
+            }
+          }
+          setPanel(panel, true, `#${panel}`);
+        });
+      });
+
+      treeEl.querySelectorAll("[data-tree-gs]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          activeGsStep = btn.dataset.treeGs;
+          setPanel("getting-started", false, "#getting-started");
+          const target = document.getElementById(activeGsStep);
+          if (target) {
+            const top = target.getBoundingClientRect().top + window.scrollY - 84;
+            window.scrollTo({ top: Math.max(0, top), behavior: prefersReducedMotion() ? "auto" : "smooth" });
+          }
+        });
+      });
+
+      treeEl.querySelectorAll("[data-tree-api]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          activeApiKey = btn.dataset.treeApi;
+          openGroups.api = true;
+          renderApi(true);
+          setPanel("api", false, `#api/${activeApiKey}`);
+          window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
+        });
+      });
+
+      treeEl.querySelectorAll("[data-tree-std]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          activeStdGroup = btn.dataset.treeStd;
+          openGroups.stdlib = true;
+          renderStd(true);
+          const hash = activeStdGroup === "all" ? "#stdlib" : `#stdlib/${activeStdGroup}`;
+          setPanel("stdlib", false, hash);
+          window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
+        });
+      });
+    }
+
+    function setPanel(panelName, animate, hashStr) {
+      if (!validPanels.has(panelName)) return;
+      activePanel = panelName;
+      docPanels.forEach((p) => {
+        const isAct = p.dataset.docsPanel === panelName;
+        p.classList.toggle("is-active", isAct);
+        if (isAct && animate) animateSwap(p);
+      });
+      renderTree();
+      if (hashStr && history.replaceState) {
+        history.replaceState(null, "", hashStr);
+      }
+    }
+
+    function renderApi(animate) {
       const cur = API_DOCS[activeApiKey];
+      if (!cur || !apiTitle) return;
       apiTitle.textContent = cur.path;
       apiSummary.textContent = cur.summary;
       apiImportBtn.dataset.imp = cur.importLine;
@@ -1276,41 +1421,32 @@ greet("Chop")`);
       apiExampleCode.innerHTML = highlightChop(cur.example);
       apiExampleCopy.dataset.ex = cur.example;
 
-      if (animate) {
-        animateSwap(apiContent);
-      }
+      if (animate) animateSwap(apiContent);
+    }
 
-      apiNav.querySelectorAll("[data-api-key]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          activeApiKey = btn.dataset.apiKey;
-          renderApi(true);
-        });
+    if (apiImportBtn) {
+      apiImportBtn.addEventListener("click", () => {
+        copyText(apiImportBtn.dataset.imp, apiImportBtn, "Copy $import");
+      });
+    }
+    if (apiExampleCopy) {
+      apiExampleCopy.addEventListener("click", () => {
+        copyText(apiExampleCopy.dataset.ex, apiExampleCopy, "Copy");
       });
     }
 
-    apiImportBtn.addEventListener("click", () => {
-      copyText(apiImportBtn.dataset.imp, apiImportBtn, "Copy $import");
-    });
-
-    apiExampleCopy.addEventListener("click", () => {
-      copyText(apiExampleCopy.dataset.ex, apiExampleCopy, "Copy");
-    });
-
-    // Standard Library Filter
-    const filters = document.querySelectorAll("[data-std-filter]");
-    let activeGroup = "all";
-
     function renderStd(animate) {
-      filters.forEach((btn) => {
-        const active = btn.dataset.stdFilter === activeGroup;
-        btn.classList.toggle("is-active", active);
-        btn.setAttribute("aria-pressed", String(active));
-      });
-
       const items =
-        activeGroup === "all"
+        activeStdGroup === "all"
           ? STD_MODULES
-          : STD_MODULES.filter((m) => m.group === activeGroup);
+          : STD_MODULES.filter((m) => m.group === activeStdGroup);
+
+      if (stdViewTitle) {
+        stdViewTitle.innerHTML =
+          activeStdGroup === "all"
+            ? `Pure-Chop standard library<span class="accent-period">.</span>`
+            : `std/${escapeHtml(activeStdGroup)}/<span class="accent-period">.</span>`;
+      }
 
       stdList.innerHTML = items
         .map((m) => {
@@ -1337,9 +1473,7 @@ greet("Chop")`);
         })
         .join("");
 
-      if (animate) {
-        animateSwap(stdList);
-      }
+      if (animate) animateSwap(stdList);
 
       stdList.querySelectorAll("[data-import]").forEach((btn) => {
         btn.addEventListener("click", () => {
@@ -1350,22 +1484,35 @@ greet("Chop")`);
       stdList.querySelectorAll("[data-jump-api]").forEach((btn) => {
         btn.addEventListener("click", () => {
           activeApiKey = btn.dataset.jumpApi;
+          openGroups.api = true;
           renderApi(false);
-          setDocsTab("api", true);
+          setPanel("api", true, `#api/${activeApiKey}`);
+          window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
         });
       });
     }
 
-    filters.forEach((btn) => {
-      btn.addEventListener("click", () => {
-        activeGroup = btn.dataset.stdFilter;
-        renderStd(true);
+    document.querySelectorAll("[data-open-docs]").forEach((link) => {
+      link.addEventListener("click", (e) => {
+        e.preventDefault();
+        const target = link.dataset.openDocs;
+        if (target in openGroups) openGroups[target] = true;
+        setPanel(target, true, `#${target}`);
+        window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
       });
     });
 
-    setDocsTab(activeDocsTab, false);
+    window.addEventListener("hashchange", () => {
+      applyUrlState();
+      renderApi(false);
+      renderStd(false);
+      setPanel(activePanel, true);
+    });
+
+    applyUrlState();
     renderApi(false);
     renderStd(false);
+    setPanel(activePanel, false);
   }
 
   /* ---------- Gentle Metric Count-Up ---------- */
@@ -1539,31 +1686,316 @@ stdout run()
     }
   }
 
-  /* ---------- Curated 5-Example Demo Carousel (Main Page) ---------- */
-  function initDemoCarousel() {
-    const pillsEl = document.getElementById("dc-pills");
-    const prevBtn = document.getElementById("dc-prev");
-    const nextBtn = document.getElementById("dc-next");
-    const countEl = document.getElementById("dc-count");
-    const titleEl = document.getElementById("dc-title");
-    const sourceTagEl = document.getElementById("dc-source-tag");
-    const summaryEl = document.getElementById("dc-summary");
-    const resetBtn = document.getElementById("dc-reset-btn");
-    const runBtn = document.getElementById("dc-run-btn");
-    const gutterEl = document.getElementById("dc-gutter");
-    const highlightEl = document.getElementById("dc-highlight");
-    const textareaEl = document.getElementById("dc-textarea");
-    const statusEl = document.getElementById("dc-status");
-    const outBodyEl = document.getElementById("dc-out-body");
-    const fullLinkEl = document.getElementById("dc-full-link");
-    if (!pillsEl || !textareaEl || !runBtn) return;
+  /* ---------- Modern White-Canvas Architectural Hero Animation (index.html) ---------- */
+  function initHeroAmbient() {
+    const canvas = document.getElementById("hero-ambient");
+    const heroEl = document.querySelector(".hero");
+    if (!canvas || !heroEl) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
 
+    const STEP = 48;
+    const DIRS = [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1]
+    ];
+
+    let w = 0;
+    let h = 0;
+    let cols = 0;
+    let rows = 0;
+    let offsetX = 0;
+    let offsetY = 0;
+    let running = true;
+    let rafId = null;
+    let pointer = { x: -9999, y: -9999, active: false };
+
+    const pulses = [];
+    const rings = [];
+
+    function spawnPulse(gx, gy, accent) {
+      const dir = DIRS[Math.floor(Math.random() * DIRS.length)];
+      const isAccent = accent !== undefined ? accent : Math.random() < 0.42;
+      pulses.push({
+        gx: gx !== undefined ? gx : Math.floor(Math.random() * Math.max(1, cols)),
+        gy: gy !== undefined ? gy : Math.floor(Math.random() * Math.max(1, Math.min(rows, 11))),
+        dx: dir[0],
+        dy: dir[1],
+        progress: Math.random(),
+        speed: 0.011 + Math.random() * 0.014,
+        trail: [],
+        maxTrail: 9 + Math.floor(Math.random() * 9),
+        accent: isAccent,
+        life: 0,
+        maxLife: 240 + Math.floor(Math.random() * 240)
+      });
+    }
+
+    function resize() {
+      const rect = heroEl.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = Math.max(1, rect.width);
+      h = Math.max(1, rect.height);
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      cols = Math.ceil(w / STEP) + 1;
+      rows = Math.ceil(h / STEP) + 1;
+      offsetX = ((w % STEP) / 2) | 0;
+      offsetY = 20;
+
+      if (!pulses.length) {
+        const count = Math.min(15, Math.max(8, Math.floor(w / 100)));
+        for (let i = 0; i < count; i++) spawnPulse();
+      }
+    }
+
+    function gridToPx(gx, gy) {
+      return [offsetX + gx * STEP, offsetY + gy * STEP];
+    }
+
+    function drawFrame(stepSim) {
+      ctx.clearRect(0, 0, w, h);
+
+      // 1. Subtle architectural lattice hairlines + intersection dots
+      ctx.strokeStyle = "rgba(15, 17, 21, 0.028)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let c = 0; c <= cols; c++) {
+        const x = offsetX + c * STEP + 0.5;
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, h * 0.78);
+      }
+      for (let r = 0; r <= Math.min(rows, 14); r++) {
+        const y = offsetY + r * STEP + 0.5;
+        ctx.moveTo(0, y);
+        ctx.lineTo(w, y);
+      }
+      ctx.stroke();
+
+      // Subtle crisp grid intersection marks
+      for (let c = 0; c <= cols; c++) {
+        const x = offsetX + c * STEP;
+        for (let r = 0; r <= Math.min(rows, 14); r++) {
+          const y = offsetY + r * STEP;
+          let alpha = 0.085;
+          let size = 1.6;
+          if (pointer.active) {
+            const dist = Math.hypot(x - pointer.x, y - pointer.y);
+            if (dist < 140) {
+              const boost = 1 - dist / 140;
+              alpha += boost * 0.24;
+              size += boost * 1.4;
+              ctx.fillStyle = `rgba(212, 74, 38, ${(alpha * 0.85).toFixed(3)})`;
+              ctx.fillRect(x - size / 2, y - size / 2, size, size);
+              continue;
+            }
+          }
+          ctx.fillStyle = `rgba(15, 17, 21, ${alpha.toFixed(3)})`;
+          ctx.fillRect(x - size / 2, y - size / 2, size, size);
+        }
+      }
+
+      // 2. Expanding sharp 90-degree signal rings at turn nodes
+      for (let i = rings.length - 1; i >= 0; i--) {
+        const rg = rings[i];
+        if (stepSim) {
+          rg.r += 0.55;
+          rg.alpha *= 0.955;
+        }
+        if (rg.alpha < 0.012 || rg.r > 28) {
+          rings.splice(i, 1);
+          continue;
+        }
+        ctx.strokeStyle = rg.accent
+          ? `rgba(212, 74, 38, ${rg.alpha.toFixed(3)})`
+          : `rgba(15, 17, 21, ${(rg.alpha * 0.65).toFixed(3)})`;
+        ctx.lineWidth = 1;
+        ctx.strokeRect(rg.x - rg.r, rg.y - rg.r, rg.r * 2, rg.r * 2);
+      }
+
+      // 3. Living AST / data-flow pulses gliding along 90-degree edges
+      for (let i = pulses.length - 1; i >= 0; i--) {
+        const p = pulses[i];
+        if (stepSim) {
+          p.life++;
+          p.progress += p.speed;
+
+          const curX = offsetX + (p.gx + p.dx * p.progress) * STEP;
+          const curY = offsetY + (p.gy + p.dy * p.progress) * STEP;
+          p.trail.push([curX, curY]);
+          if (p.trail.length > p.maxTrail) p.trail.shift();
+
+          if (p.progress >= 1) {
+            p.gx += p.dx;
+            p.gy += p.dy;
+            p.progress = 0;
+
+            // Keep pulses within hero upper architectural canvas
+            const outOfBounds = p.gx < 0 || p.gx > cols || p.gy < 0 || p.gy > Math.min(rows - 1, 12);
+            if (outOfBounds || p.life > p.maxLife) {
+              pulses.splice(i, 1);
+              spawnPulse();
+              continue;
+            }
+
+            // Crisp 90-degree turn at intersections
+            if (Math.random() < 0.42) {
+              const turnDirs = p.dx !== 0 ? [[0, 1], [0, -1]] : [[1, 0], [-1, 0]];
+              const next = turnDirs[Math.floor(Math.random() * turnDirs.length)];
+              p.dx = next[0];
+              p.dy = next[1];
+              if (rings.length < 18) {
+                const [nx, ny] = gridToPx(p.gx, p.gy);
+                rings.push({ x: nx, y: ny, r: 3, alpha: p.accent ? 0.34 : 0.16, accent: p.accent });
+              }
+            }
+          }
+        }
+
+        if (p.trail.length >= 2) {
+          const fadeIn = Math.min(1, p.life / 24);
+          const fadeOut = Math.min(1, (p.maxLife - p.life) / 36);
+          const master = Math.max(0, Math.min(fadeIn, fadeOut));
+
+          for (let j = 1; j < p.trail.length; j++) {
+            const t = j / p.trail.length;
+            const a = t * t * master * (p.accent ? 0.48 : 0.22);
+            ctx.strokeStyle = p.accent
+              ? `rgba(212, 74, 38, ${a.toFixed(3)})`
+              : `rgba(15, 17, 21, ${a.toFixed(3)})`;
+            ctx.lineWidth = p.accent ? 1.5 : 1.15;
+            ctx.beginPath();
+            ctx.moveTo(p.trail[j - 1][0], p.trail[j - 1][1]);
+            ctx.lineTo(p.trail[j][0], p.trail[j][1]);
+            ctx.stroke();
+          }
+
+          const head = p.trail[p.trail.length - 1];
+          const ha = master * (p.accent ? 0.85 : 0.45);
+          ctx.fillStyle = p.accent
+            ? `rgba(212, 74, 38, ${ha.toFixed(3)})`
+            : `rgba(15, 17, 21, ${ha.toFixed(3)})`;
+          ctx.fillRect(head[0] - 2, head[1] - 2, 4, 4);
+        }
+      }
+    }
+
+    function loop() {
+      if (!running || document.hidden) {
+        rafId = null;
+        return;
+      }
+      drawFrame(true);
+      rafId = requestAnimationFrame(loop);
+    }
+
+    resize();
+    if (prefersReducedMotion()) {
+      // Seed clean static architectural trails once
+      for (let step = 0; step < 30; step++) drawFrame(true);
+      drawFrame(false);
+      return;
+    }
+
+    let resizeTimer = null;
+    window.addEventListener(
+      "resize",
+      () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(resize, 120);
+      },
+      { passive: true }
+    );
+
+    heroEl.addEventListener(
+      "mousemove",
+      (e) => {
+        const rect = heroEl.getBoundingClientRect();
+        pointer.x = e.clientX - rect.left;
+        pointer.y = e.clientY - rect.top;
+        pointer.active = true;
+      },
+      { passive: true }
+    );
+
+    heroEl.addEventListener("mouseleave", () => {
+      pointer.active = false;
+    });
+
+    if ("IntersectionObserver" in window) {
+      const io = new IntersectionObserver(
+        (entries) => {
+          const vis = entries.some((e) => e.isIntersecting);
+          running = vis;
+          if (running && !rafId) loop();
+        },
+        { threshold: 0.02 }
+      );
+      io.observe(heroEl);
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && running && !rafId) loop();
+    });
+
+    loop();
+  }
+
+  /* ---------- Unified Hero Live WASM Carousel with Bottom Dots & Auto-Advance (index.html) ---------- */
+  function initHeroCarousel() {
+    const dotsEl = document.getElementById("hc-dots");
+    const prevBtn = document.getElementById("hc-prev");
+    const nextBtn = document.getElementById("hc-next");
+    const kickerEl = document.getElementById("hc-kicker");
+    const fileEl = document.getElementById("hc-file");
+    const titleEl = document.getElementById("hc-title");
+    const descEl = document.getElementById("hc-desc");
+    const resetBtn = document.getElementById("hc-reset-btn");
+    const runBtn = document.getElementById("hc-run-btn");
+    const gutterEl = document.getElementById("hc-gutter");
+    const highlightEl = document.getElementById("hc-highlight");
+    const textareaEl = document.getElementById("hc-textarea");
+    const statusEl = document.getElementById("hc-status");
+    const outBodyEl = document.getElementById("hc-out-body");
+    const fullLinkEl = document.getElementById("hc-full-link");
+    const carouselBox = document.querySelector(".hero-carousel");
+    if (!dotsEl || !textareaEl || !runBtn) return;
+
+    const AUTO_MS = 7500;
     const CURATED_SLIDES = [
-      { id: "scope-defer", short: "RAII defer" },
-      { id: "send-safety", short: "!Send Check" },
-      { id: "async-tasks", short: "Async Tasks" },
-      { id: "reflection-jsonify", short: "Reflection" },
-      { id: "generics-box", short: "Box & Vector" }
+      {
+        id: "scope-defer",
+        kicker: "01 / ZERO-GC RAII",
+        headline: "Deterministic cleanup without a garbage collector.",
+        ad: "Schedule LIFO resource drops in three lines of pure Chop — zero runtime pauses, zero hidden allocations."
+      },
+      {
+        id: "send-safety",
+        kicker: "02 / COMPILE-TIME THREAD SAFETY",
+        headline: "Data races rejected before a line executes.",
+        ad: "Try capturing a thread-local `heap` cell across `thread.scope` — the specializer rejects it live right here in WebAssembly."
+      },
+      {
+        id: "async-tasks",
+        kicker: "03 / STRUCTURED ASYNC",
+        headline: "Cooperative concurrency with automatic cancellation.",
+        ad: "Compose `async`/`await`, `tasks.scope`, and custom awaitables on an event-driven runtime with virtual timers."
+      },
+      {
+        id: "reflection-jsonify",
+        kicker: "04 / COMPILE-TIME REFLECTION",
+        headline: "Metaprogramming without macros or boilerplate.",
+        ad: "Inspect any object’s fields, names, and types via `$obj.members` to build generic serializers and C-ABI layouts."
+      },
+      {
+        id: "generics-box",
+        kicker: "05 / GENERICS & INTERFACES",
+        headline: "Owning containers with statically checked borrows.",
+        ad: "Store heterogeneous objects behind structural `Box<T>` interfaces with deterministic drops and zero tracing GC."
+      }
     ];
 
     const isMac = /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent || "");
@@ -1574,6 +2006,29 @@ stdout run()
     let slides = [];
     let slideIdx = 0;
     let currentBuf = "";
+    let autoEnabled = !prefersReducedMotion();
+    let autoTimer = null;
+
+    function stopAuto() {
+      autoEnabled = false;
+      if (autoTimer) {
+        clearTimeout(autoTimer);
+        autoTimer = null;
+      }
+      renderDots();
+    }
+
+    function scheduleAuto() {
+      if (autoTimer) {
+        clearTimeout(autoTimer);
+        autoTimer = null;
+      }
+      if (!autoEnabled || slides.length < 2) return;
+      autoTimer = setTimeout(() => {
+        if (!autoEnabled) return;
+        selectSlide(slideIdx + 1, true, false);
+      }, AUTO_MS);
+    }
 
     function syncScroll() {
       highlightEl.scrollTop = textareaEl.scrollTop;
@@ -1616,52 +2071,65 @@ stdout run()
       renderOutput(runWasmProgram(wasmMod, currentBuf, extras), animate);
     }
 
-    function renderPills() {
-      pillsEl.innerHTML = slides
-        .map(
-          (s, idx) => `
-          <button
-            type="button"
-            role="tab"
-            class="dc-pill ${idx === slideIdx ? "is-active" : ""}"
-            data-dc-idx="${idx}"
-            aria-selected="${idx === slideIdx}"
-          >
-            <span class="dc-pill-idx">0${idx + 1}</span>
-            <span>${escapeHtml(s.short)}</span>
-          </button>
-        `
-        )
+    function renderDots() {
+      dotsEl.innerHTML = slides
+        .map((s, idx) => {
+          const active = idx === slideIdx;
+          const modeCls = active ? (autoEnabled ? "is-auto" : "is-paused") : "";
+          return `
+            <button
+              type="button"
+              role="tab"
+              class="hc-dot ${active ? "is-active" : ""} ${modeCls}"
+              style="--hc-interval:${AUTO_MS}ms"
+              data-hc-idx="${idx}"
+              aria-selected="${active}"
+              aria-label="${escapeHtml(s.headline)}"
+              title="${escapeHtml(s.headline)}"
+            ><span class="hc-dot-fill"></span></button>
+          `;
+        })
         .join("");
 
-      pillsEl.querySelectorAll("[data-dc-idx]").forEach((btn) => {
-        btn.addEventListener("click", () => selectSlide(Number(btn.dataset.dcIdx), true));
+      dotsEl.querySelectorAll("[data-hc-idx]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          stopAuto();
+          selectSlide(Number(btn.dataset.hcIdx), true, true);
+        });
       });
     }
 
-    function selectSlide(idx, animate) {
+    function selectSlide(idx, animate, fromUser) {
       if (!slides.length) return;
+      if (fromUser) autoEnabled = false;
       slideIdx = (idx + slides.length) % slides.length;
       const s = slides[slideIdx];
       const ex = s.example;
       const mainObj = ex.files.find((f) => f.name === ex.main_file) || ex.files[0];
       currentBuf = mainObj ? mainObj.content : "";
 
-      titleEl.textContent = ex.title;
-      sourceTagEl.textContent = `${ex.milestone} · ${ex.source_path}`;
-      summaryEl.innerHTML = renderInlineCode(ex.summary);
-      if (countEl) countEl.textContent = `${slideIdx + 1} / ${slides.length}`;
+      kickerEl.textContent = s.kicker;
+      fileEl.textContent = `${ex.milestone} · ${ex.source_path}`;
+      titleEl.textContent = s.headline;
+      descEl.innerHTML = renderInlineCode(s.ad);
       if (fullLinkEl) fullLinkEl.href = `./playground.html?ex=${encodeURIComponent(ex.id)}`;
 
-      renderPills();
+      renderDots();
       textareaEl.value = currentBuf;
       textareaEl.scrollTop = 0;
       textareaEl.scrollLeft = 0;
       syncVisuals(currentBuf);
       runSlide(animate);
+
+      if (animate && carouselBox) {
+        animateSwap(document.querySelector(".hc-ad-copy"));
+      }
+      scheduleAuto();
     }
 
+    textareaEl.addEventListener("focus", stopAuto);
     textareaEl.addEventListener("input", () => {
+      stopAuto();
       currentBuf = textareaEl.value;
       syncVisuals(currentBuf);
     });
@@ -1669,11 +2137,13 @@ stdout run()
     textareaEl.addEventListener("keydown", (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
         e.preventDefault();
+        stopAuto();
         runSlide(true);
         return;
       }
       if (e.key === "Tab") {
         e.preventDefault();
+        stopAuto();
         const start = textareaEl.selectionStart;
         const end = textareaEl.selectionEnd;
         const val = textareaEl.value;
@@ -1685,33 +2155,46 @@ stdout run()
       }
     });
 
-    if (prevBtn) prevBtn.addEventListener("click", () => selectSlide(slideIdx - 1, true));
-    if (nextBtn) nextBtn.addEventListener("click", () => selectSlide(slideIdx + 1, true));
-    if (resetBtn) resetBtn.addEventListener("click", () => selectSlide(slideIdx, true));
-    runBtn.addEventListener("click", () => runSlide(true));
-
-    playgroundApi = {
-      openExample(id) {
-        const idx = slides.findIndex((s) => s.example.id === id);
-        if (idx >= 0) {
-          selectSlide(idx, true);
-        } else {
-          window.location.href = `./playground.html?ex=${encodeURIComponent(id)}`;
-        }
-      }
-    };
+    if (prevBtn) {
+      prevBtn.addEventListener("click", () => {
+        stopAuto();
+        selectSlide(slideIdx - 1, true, true);
+      });
+    }
+    if (nextBtn) {
+      nextBtn.addEventListener("click", () => {
+        stopAuto();
+        selectSlide(slideIdx + 1, true, true);
+      });
+    }
+    if (resetBtn) {
+      resetBtn.addEventListener("click", () => {
+        stopAuto();
+        selectSlide(slideIdx, true, true);
+      });
+    }
+    runBtn.addEventListener("click", () => {
+      stopAuto();
+      runSlide(true);
+    });
 
     loadChopWasmBundle().then(({ mod, examples }) => {
       wasmMod = mod;
       slides = CURATED_SLIDES.map((c) => {
         const found = examples.find((e) => e.id === c.id);
-        return found ? { short: c.short, example: found } : null;
+        return found ? { ...c, example: found } : null;
       }).filter(Boolean);
       if (!slides.length && examples.length) {
-        slides = examples.slice(0, 5).map((e) => ({ short: e.title, example: e }));
+        slides = examples.slice(0, 5).map((e, i) => ({
+          id: e.id,
+          kicker: `0${i + 1} / ${e.milestone}`,
+          headline: e.title,
+          ad: e.summary,
+          example: e
+        }));
       }
       runBtn.disabled = false;
-      selectSlide(0, false);
+      selectSlide(0, false, false);
     });
   }
 
@@ -1999,9 +2482,7 @@ stdout run()
         filterEl.placeholder = `Filter ${examples.length} examples...`;
       }
       if (wasmBadgeEl) {
-        wasmBadgeEl.textContent = mod
-          ? "chop_wasm · real compiler + stdlib"
-          : "serve via HTTP for WASM";
+        wasmBadgeEl.textContent = mod ? "WASM · live" : "HTTP required";
       }
       runBtn.disabled = false;
 
@@ -2155,8 +2636,9 @@ stdout run()
   document.addEventListener("DOMContentLoaded", () => {
     initNav();
     initCopyButtons();
+    initHeroAmbient();
+    initHeroCarousel();
     initCodeShowcase();
-    initDemoCarousel();
     initPlayground();
     initAgentSwarm();
     initPipeline();

@@ -90,120 +90,94 @@
   </div>
 
   <main id="top">
-    <!-- Centered Editorial Hero -->
+    <!-- Centered Editorial Hero with Modern White-Canvas Ambient Animation -->
     <section class="hero">
+      <div class="hero-ambient-wrap" aria-hidden="true">
+        <canvas id="hero-ambient"></canvas>
+      </div>
+
       <div class="container">
-        <div class="hero-kicker">
-          <span>Zero GC</span>
-          <span class="sep">/</span>
-          <span>Agent-First</span>
-          <span class="sep">/</span>
-          <span>Self-Hosted LLVM</span>
+        <div class="hero-copy-halo">
+          <div class="hero-kicker">
+            <span>Zero GC</span>
+            <span class="sep">/</span>
+            <span>Agent-First</span>
+            <span class="sep">/</span>
+            <span>Self-Hosted LLVM</span>
+          </div>
+
+          <h1 class="hero-title">
+            Humanity&rsquo;s last<br />coding language<span class="accent-period">.</span>
+          </h1>
+
+          <p class="hero-subtitle">
+            Built for humans to read and AI agents to command as first-class citizens —
+            a zero-GC systems language with deterministic RAII, safe OS threads, and an
+            AST-indexed MCP swarm workspace.
+          </p>
         </div>
 
-        <h1 class="hero-title">
-          Humanity&rsquo;s last<br />coding language<span class="accent-period">.</span>
-        </h1>
-
-        <p class="hero-subtitle">
-          Built for humans to read and AI agents to command as first-class citizens —
-          a zero-GC systems language with deterministic RAII, safe OS threads, and an
-          AST-indexed MCP swarm workspace.
-        </p>
-
-        <div class="hero-actions">
-          <a id="hero-install-cta" class="btn btn-primary" href="./playground.html">
-            <span>Open Playground</span>
-            <span class="btn-arrow" aria-hidden="true">&rarr;</span>
-          </a>
-          <a id="hero-docs-cta" class="btn btn-secondary" href="./agents.html">
-            Explore Agent MCP
-          </a>
-        </div>
-
-        <!-- Centered Interactive Code Showcase -->
-        <div class="code-showcase" role="region" aria-label="Interactive Chop language examples">
-          <div class="showcase-header">
-            <div class="showcase-tabs" role="tablist" aria-label="Chop code examples">
-              <button
-                id="tab-threads"
-                type="button"
-                role="tab"
-                class="tab-btn is-active"
-                data-example-tab="threads"
-                aria-selected="true"
-              >
-                Multithreading
-              </button>
-              <button
-                id="tab-agents"
-                type="button"
-                role="tab"
-                class="tab-btn"
-                data-example-tab="agents"
-                aria-selected="false"
-              >
-                Agent Swarm
-              </button>
-              <button
-                id="tab-ownership"
-                type="button"
-                role="tab"
-                class="tab-btn"
-                data-example-tab="ownership"
-                aria-selected="false"
-              >
-                Ownership &amp; RAII
-              </button>
-              <button
-                id="tab-async"
-                type="button"
-                role="tab"
-                class="tab-btn"
-                data-example-tab="async"
-                aria-selected="false"
-              >
-                Async Runtime
-              </button>
-              <button
-                id="tab-ffi"
-                type="button"
-                role="tab"
-                class="tab-btn"
-                data-example-tab="ffi"
-                aria-selected="false"
-              >
-                C-ABI FFI
-              </button>
+        <!-- Unified Live WebAssembly Hero Showcase Carousel -->
+        <div class="hero-carousel" role="region" aria-label="Interactive live Chop WebAssembly examples">
+          <div class="hc-ad-head">
+            <div class="hc-ad-copy">
+              <div class="hc-ad-meta">
+                <span id="hc-kicker" class="hc-ad-kicker">01 / ZERO-GC RAII</span>
+                <span id="hc-file" class="hc-ad-file">milestones/15/defer.ch</span>
+              </div>
+              <h2 id="hc-title" class="hc-ad-title">Deterministic cleanup without a garbage collector.</h2>
+              <p id="hc-desc" class="hc-ad-desc">Loading real Chop WebAssembly compiler...</p>
             </div>
-
-            <div class="showcase-controls">
-              <button id="safety-toggle-btn" type="button" class="safety-toggle">
-                Check !Send
-              </button>
-              <button id="showcase-playground-btn" type="button" class="icon-btn">
-                Try live
-              </button>
-              <button id="showcase-copy-btn" type="button" class="icon-btn">
-                Copy
+            <div class="pg-actions">
+              <button id="hc-reset-btn" type="button" class="icon-btn">Reset</button>
+              <button id="hc-run-btn" type="button" class="pg-run-btn" disabled>
+                <span>Run</span>
+                <span class="pg-kbd">Ctrl+Enter</span>
               </button>
             </div>
           </div>
 
-          <div class="code-stage">
-            <div class="code-meta-row">
-              <span id="showcase-filename" class="code-filename">parallel_sum.ch</span>
-              <span id="showcase-caption" class="code-caption"></span>
+          <div class="pg-editor-wrap hc-editor-wrap">
+            <div id="hc-gutter" class="pg-gutter" aria-hidden="true">1</div>
+            <div class="pg-editor-stack">
+              <pre id="hc-highlight" class="pg-code-layer" aria-hidden="true"></pre>
+              <textarea
+                id="hc-textarea"
+                class="pg-textarea"
+                spellcheck="false"
+                autocomplete="off"
+                autocapitalize="off"
+                autocorrect="off"
+                aria-label="Live Chop hero editor"
+              ></textarea>
             </div>
-            <pre class="code-pre"><code id="showcase-code"></code></pre>
           </div>
 
-          <div class="showcase-output">
-            <div class="output-left">
-              <span id="showcase-output-label" class="output-label">stdout</span>
-              <pre id="showcase-output-text" class="output-text"></pre>
+          <div class="pg-output">
+            <div class="pg-out-bar">
+              <div class="pg-out-status-wrap">
+                <span id="hc-status" class="pg-status is-loading">Loading WASM</span>
+                <span class="pg-wasm-badge">chop_wasm · real compiler + stdlib</span>
+              </div>
+              <span class="pg-editor-hint">Edit live · Ctrl/⌘+Enter to run</span>
             </div>
-            <span id="showcase-output-meta" class="output-meta"></span>
+            <pre id="hc-out-body" class="pg-out-body is-empty" aria-live="polite">Initializing Chop WebAssembly runtime...</pre>
+          </div>
+        </div>
+
+        <!-- Bottom Carousel Dots (auto-advancing) & Playground CTA -->
+        <div class="hc-controls">
+          <div class="hc-dots-row" aria-label="Example carousel navigation">
+            <button id="hc-prev" type="button" class="hc-dot-arrow" aria-label="Previous example">&larr;</button>
+            <div id="hc-dots" class="hc-dots" role="tablist" aria-label="Choose example slide"></div>
+            <button id="hc-next" type="button" class="hc-dot-arrow" aria-label="Next example">&rarr;</button>
+          </div>
+
+          <div class="hc-cta-row">
+            <a id="hc-full-link" class="btn btn-primary" href="./playground.html">
+              <span>Open Playground</span>
+              <span class="btn-arrow" aria-hidden="true">&rarr;</span>
+            </a>
           </div>
         </div>
       </div>
@@ -233,84 +207,8 @@
       </div>
     </section>
 
-    <!-- Curated Live WASM Demo Carousel -->
-    <section id="demo" class="section reveal" aria-label="Curated live Chop WebAssembly demo">
-      <div class="container">
-        <div class="section-header">
-          <span class="eyebrow">Live Demo</span>
-          <h2 class="section-title">Run real Chop right in your browser.</h2>
-          <p class="section-lead">
-            Step through five highlights compiled and executed live in WebAssembly.
-            Edit any snippet or jump to the full workspace for all 19 examples and multi-file editing.
-          </p>
-        </div>
-
-        <div class="demo-carousel">
-          <div class="dc-bar">
-            <div id="dc-pills" class="dc-pills" role="tablist" aria-label="Curated demo examples"></div>
-            <div class="dc-nav">
-              <span id="dc-count" class="dc-count">1 / 5</span>
-              <button id="dc-prev" type="button" class="dc-arrow" aria-label="Previous example">&larr;</button>
-              <button id="dc-next" type="button" class="dc-arrow" aria-label="Next example">&rarr;</button>
-            </div>
-          </div>
-
-          <div class="pg-head">
-            <div class="pg-head-copy">
-              <div class="pg-title-row">
-                <h3 id="dc-title" class="pg-title">Loading examples...</h3>
-                <span id="dc-source-tag" class="pg-source-tag"></span>
-              </div>
-              <p id="dc-summary" class="pg-summary"></p>
-            </div>
-            <div class="pg-actions">
-              <button id="dc-reset-btn" type="button" class="icon-btn">Reset</button>
-              <button id="dc-run-btn" type="button" class="pg-run-btn" disabled>
-                <span>Run</span>
-                <span class="pg-kbd">Ctrl+Enter</span>
-              </button>
-            </div>
-          </div>
-
-          <div class="pg-editor-wrap dc-editor-wrap">
-            <div id="dc-gutter" class="pg-gutter" aria-hidden="true">1</div>
-            <div class="pg-editor-stack">
-              <pre id="dc-highlight" class="pg-code-layer" aria-hidden="true"></pre>
-              <textarea
-                id="dc-textarea"
-                class="pg-textarea"
-                spellcheck="false"
-                autocomplete="off"
-                autocapitalize="off"
-                autocorrect="off"
-                aria-label="Live Chop demo editor"
-              ></textarea>
-            </div>
-          </div>
-
-          <div class="pg-output">
-            <div class="pg-out-bar">
-              <div class="pg-out-status-wrap">
-                <span id="dc-status" class="pg-status is-loading">Loading WASM</span>
-                <span class="pg-wasm-badge">chop_wasm · real compiler + stdlib</span>
-              </div>
-              <span class="pg-editor-hint">Quick preview · 5 highlights</span>
-            </div>
-            <pre id="dc-out-body" class="pg-out-body is-empty" aria-live="polite">Initializing Chop WebAssembly runtime...</pre>
-          </div>
-
-          <div class="dc-foot">
-            <span>Want multi-file imports, search, and all 19 milestone demos?</span>
-            <a id="dc-full-link" class="qs-link" href="./playground.html">
-              Open Full Playground &rarr;
-            </a>
-          </div>
-        </div>
-      </div>
-    </section>
-
     <!-- High-Level Agent-First Architecture Overview -->
-    <section id="agents-overview" class="section section-divider reveal" aria-label="Agents as first-class citizens overview">
+    <section id="agents-overview" class="section reveal" aria-label="Agents as first-class citizens overview">
       <div class="container">
         <div class="section-header">
           <span class="eyebrow">Agent-First Architecture</span>
@@ -345,7 +243,7 @@
                 </marker>
               </defs>
 
-              <!-- Tier 1: Concurrent Clients (Agents + Human IDE) -->
+              <!-- Tier 1: Concurrent Clients -->
               <rect x="20" y="16" width="276" height="84" fill="#FFFFFF" stroke="#0F1115" stroke-opacity="0.16" />
               <rect x="20" y="16" width="276" height="2" fill="#D44A26" />
               <text x="36" y="40" fill="#D44A26" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="500" letter-spacing="0.06em">AGENT WORKER 1</text>
@@ -385,7 +283,6 @@
               <text x="42" y="212" fill="#0F1115" font-family="Inter, sans-serif" font-size="18" font-weight="600">Shared Verified RAM Trunk (rev N → N+1)</text>
               <text x="42" y="236" fill="#4A505C" font-family="Inter, sans-serif" font-size="13">Advisory AST claims, disjoint semantic merges, and instant LlmReporter feedback</text>
 
-              <!-- Embedded Specializer Gate -->
               <rect x="614" y="176" width="286" height="64" fill="#F8F8F7" stroke="#0F1115" stroke-opacity="0.14" />
               <text x="630" y="198" fill="#0F1115" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="500" letter-spacing="0.05em">SPECIALIZER GATE · ZERO GC</text>
               <text x="630" y="220" fill="#4A505C" font-family="JetBrains Mono, monospace" font-size="11.5">Ownership · Types · !Send</text>
@@ -410,13 +307,6 @@
               <text x="660" y="329" fill="#D44A26" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="500">format = "native"</text>
               <text x="660" y="349" fill="#0F1115" font-family="Inter, sans-serif" font-size="14" font-weight="600">Zero-GC Native Binary (-O2)</text>
             </svg>
-          </div>
-
-          <div class="agent-graph-foot">
-            <span>20 built-in MCP tools (14 workspace + 6 swarm), copy-on-write overlays, and live LSP hover claims.</span>
-            <a class="qs-link" href="./agents.html">
-              Explore Agent MCP Details &rarr;
-            </a>
           </div>
         </div>
 
@@ -449,6 +339,13 @@
               see active agent AST claims on hover and review clean semantic merges.
             </p>
           </article>
+        </div>
+
+        <div class="section-cta-row">
+          <a id="explore-agent-mcp-cta" class="btn btn-primary" href="./agents.html">
+            <span>Explore Agent MCP</span>
+            <span class="btn-arrow" aria-hidden="true">&rarr;</span>
+          </a>
         </div>
       </div>
     </section>
