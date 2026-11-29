@@ -486,44 +486,44 @@ full-project check: PASS · claims released · ready for chop_flush(format="nati
         { cls: "is-accent", label: "Chop (LLVM -O2)" },
         { cls: "is-ink", label: "Rust (rustc -O)" }
       ],
-      footnote: "Median warm execution on 2-core Intel Xeon 2.30 GHz Linux VM · Identical verified stdout across Chop, Rust 1.100 (-O) & Python 3.12 · 7.5× geometric-mean speedup over Python",
+      footnote: "Median warm execution on 2-core Intel Xeon 2.30 GHz Linux VM · Identical verified stdout across Chop, Rust 1.100 (-O) & Python 3.12 · 38.3× geometric-mean speedup over Python · 1.16× Rust (-O)",
       linkHref: "./benchmarks.html#language-benchmarks",
       linkLabel: "Inspect all Chop, Rust & Python programs →",
       rows: [
         {
-          name: "Prime Sieve of Eratosthenes (<code>N = 5,000,000</code>, mutable byte buffer)",
-          stat: "<strong>13.5×</strong> faster than Python · <strong>3.5×</strong> Rust",
-          bars: [
-            { label: "Python 3.12", val: "1,272 ms", pct: 100, cls: "is-muted" },
-            { label: "Chop (-O2)", val: "94.5 ms", pct: 7.4, cls: "is-accent" },
-            { label: "Rust (-O)", val: "26.8 ms", pct: 2.1, cls: "is-ink" }
-          ]
-        },
-        {
-          name: "Parallel Prime Count (<code>1,000,000</code>, <code>4</code> OS threads · zero GIL)",
-          stat: "<strong>8.4×</strong> faster than Python · <strong>26%</strong> less LOC than Rust",
-          bars: [
-            { label: "Python 3.12", val: "2,193 ms", pct: 100, cls: "is-muted" },
-            { label: "Chop (-O2)", val: "260 ms", pct: 11.9, cls: "is-accent" },
-            { label: "Rust (-O)", val: "47.2 ms", pct: 2.2, cls: "is-ink" }
-          ]
-        },
-        {
           name: "Mandelbrot Escape Grid (<code>1000×1000</code>, 100 max iterations)",
-          stat: "<strong>5.3×</strong> faster than Python · <strong>7.0×</strong> Rust",
+          stat: "<strong>35.6×</strong> faster than Python · <strong>1.04×</strong> Rust",
           bars: [
-            { label: "Python 3.12", val: "3,576 ms", pct: 100, cls: "is-muted" },
-            { label: "Chop (-O2)", val: "672 ms", pct: 18.8, cls: "is-accent" },
+            { label: "Python 3.12", val: "3,556 ms", pct: 100, cls: "is-muted" },
+            { label: "Chop (-O2)", val: "100.0 ms", pct: 2.8, cls: "is-accent" },
             { label: "Rust (-O)", val: "96.0 ms", pct: 2.7, cls: "is-ink" }
           ]
         },
         {
-          name: "N-Queens Bitmask Backtracking (<code>N = 13</code>, <code>73,712</code> solutions)",
-          stat: "<strong>5.3×</strong> faster than Python · <strong>0</strong> heap allocs",
+          name: "Parallel Prime Count (<code>1,000,000</code>, <code>4</code> OS threads · zero GIL)",
+          stat: "<strong>35.1×</strong> faster than Python · <strong>1.11×</strong> Rust",
           bars: [
-            { label: "Python 3.12", val: "2,604 ms", pct: 100, cls: "is-muted" },
-            { label: "Chop (-O2)", val: "495 ms", pct: 19.0, cls: "is-accent" },
-            { label: "Rust (-O)", val: "48.0 ms", pct: 1.8, cls: "is-ink" }
+            { label: "Python 3.12", val: "2,176 ms", pct: 100, cls: "is-muted" },
+            { label: "Chop (-O2)", val: "61.9 ms", pct: 2.8, cls: "is-accent" },
+            { label: "Rust (-O)", val: "56.0 ms", pct: 2.6, cls: "is-ink" }
+          ]
+        },
+        {
+          name: "N-Queens Bitmask Backtracking (<code>N = 13</code>, <code>73,712</code> solutions)",
+          stat: "<strong>50.0×</strong> faster than Python · <strong>1.17×</strong> Rust",
+          bars: [
+            { label: "Python 3.12", val: "2,800 ms", pct: 100, cls: "is-muted" },
+            { label: "Chop (-O2)", val: "56.0 ms", pct: 2.0, cls: "is-accent" },
+            { label: "Rust (-O)", val: "48.0 ms", pct: 1.7, cls: "is-ink" }
+          ]
+        },
+        {
+          name: "Prime Sieve of Eratosthenes (<code>N = 5,000,000</code>, mutable byte buffer)",
+          stat: "<strong>34.5×</strong> faster than Python · <strong>1.36×</strong> Rust",
+          bars: [
+            { label: "Python 3.12", val: "1,250 ms", pct: 100, cls: "is-muted" },
+            { label: "Chop (-O2)", val: "36.2 ms", pct: 2.9, cls: "is-accent" },
+            { label: "Rust (-O)", val: "26.7 ms", pct: 2.1, cls: "is-ink" }
           ]
         }
       ]
@@ -3618,11 +3618,11 @@ stdout run()
       label: "Prime Sieve (5M)",
       title: "Prime Sieve of Eratosthenes (5,000,000)",
       output: "limit=5000000 primes=348513 sum=838596693108",
-      summary: "Chop 13.5× faster than Python · 3.5× Rust · 30 LOC (same as Rust)",
+      summary: "Chop 34.5× faster than Python · 1.36× Rust · 108ms compile · 30 LOC",
       chop: {
         file: "prime_sieve.ch",
-        ms: "94.5 ms",
-        compile: "208 ms",
+        ms: "36.2 ms",
+        compile: "108 ms",
         loc: 30,
         code: `// Sieve of Eratosthenes up to 5,000,000 using a raw growable byte buffer
 
@@ -3662,8 +3662,8 @@ stdout s"limit=\${limit} primes=\${res.primes} sum=\${res.sum}"`
       },
       rust: {
         file: "prime_sieve.rs",
-        ms: "26.8 ms",
-        compile: "169 ms",
+        ms: "26.7 ms",
+        compile: "191 ms",
         loc: 30,
         code: `// Sieve of Eratosthenes up to 5,000,000 using a mutable byte vector
 
@@ -3703,7 +3703,7 @@ fn main() {
       },
       python: {
         file: "prime_sieve.py",
-        ms: "1,272.1 ms",
+        ms: "1,250.4 ms",
         compile: "interpreted",
         loc: 22,
         code: `# Sieve of Eratosthenes up to 5,000,000 using a mutable bytearray
@@ -3741,11 +3741,11 @@ print(f"limit={limit} primes={primes} sum={total}")`
       label: "Parallel Primes (4 threads)",
       title: "Parallel Prime Count (1,000,000, 4 threads)",
       output: "limit=1000000 threads=4 primes=78498",
-      summary: "Chop 8.4× faster than Python (zero GIL) · 26% fewer LOC than Rust (35 vs. 47)",
+      summary: "Chop 35.1× faster than Python · 1.11× Rust (zero GIL) · 26% fewer LOC than Rust",
       chop: {
         file: "parallel_primes.ch",
-        ms: "260.4 ms",
-        compile: "416 ms",
+        ms: "61.9 ms",
+        compile: "103 ms",
         loc: 35,
         code: `// Multi-core parallel prime counting (2..1,000,000) with lexical thread.Scope() + AtomicI64
 
@@ -3792,8 +3792,8 @@ stdout s"limit=\${limit} threads=\${workers} primes=\${total.load()}"`
       },
       rust: {
         file: "parallel_primes.rs",
-        ms: "47.2 ms",
-        compile: "349 ms",
+        ms: "56.0 ms",
+        compile: "371 ms",
         loc: 47,
         code: `// Multi-core parallel prime counting (2..1,000,000) with std::thread::scope + AtomicI64
 
@@ -3852,7 +3852,7 @@ fn main() {
       },
       python: {
         file: "parallel_primes.py",
-        ms: "2,192.8 ms",
+        ms: "2,176.2 ms",
         compile: "interpreted (GIL)",
         loc: 30,
         code: `# Multi-threaded prime counting (2..1,000,000) with ThreadPoolExecutor
@@ -3901,11 +3901,11 @@ print(f"limit={limit} threads={workers} primes={total}")`
       label: "Mandelbrot (1000×1000)",
       title: "Mandelbrot Escape Grid (1000×1000, 100 iters)",
       output: "inside=172031 iters=20998001",
-      summary: "Chop 5.3× faster than Python · 206ms compile · identical floating-point checksum",
+      summary: "Chop 35.6× faster than Python · 1.04× Rust (within 4%) · 96ms compile",
       chop: {
         file: "mandelbrot.ch",
-        ms: "672.1 ms",
-        compile: "206 ms",
+        ms: "100.0 ms",
+        compile: "96 ms",
         loc: 38,
         code: `// Mandelbrot escape-time grid (1000x1000, max 100 iterations)
 
@@ -3956,7 +3956,7 @@ stdout s"inside=\${res.inside} iters=\${res.iters}"`
       rust: {
         file: "mandelbrot.rs",
         ms: "96.0 ms",
-        compile: "138 ms",
+        compile: "156 ms",
         loc: 34,
         code: `// Mandelbrot escape-time grid (1000x1000, max 100 iterations)
 
@@ -4002,7 +4002,7 @@ fn main() {
       },
       python: {
         file: "mandelbrot.py",
-        ms: "3,576.4 ms",
+        ms: "3,556.4 ms",
         compile: "interpreted",
         loc: 26,
         code: `# Mandelbrot escape-time grid (1000x1000, max 100 iterations)
@@ -4046,11 +4046,11 @@ print(f"inside={inside} iters={iters}")`
       label: "N-Queens (N=13)",
       title: "N-Queens Bitmask Backtracking (N = 13)",
       output: "n=13 solutions=73712",
-      summary: "Chop 5.3× faster than Python · zero inner heap allocations · 25 LOC",
+      summary: "Chop 50.0× faster than Python · 1.17× Rust · 92ms compile · 25 LOC",
       chop: {
         file: "nqueens.ch",
-        ms: "494.8 ms",
-        compile: "256 ms",
+        ms: "56.0 ms",
+        compile: "92 ms",
         loc: 25,
         code: `// N-Queens bitmask backtracking solver (N = 13)
 
@@ -4086,7 +4086,7 @@ stdout s"n=\${n} solutions=\${solutions}"`
       rust: {
         file: "nqueens.rs",
         ms: "48.0 ms",
-        compile: "168 ms",
+        compile: "156 ms",
         loc: 24,
         code: `// N-Queens bitmask backtracking solver (N = 13)
 
@@ -4120,7 +4120,7 @@ fn main() {
       },
       python: {
         file: "nqueens.py",
-        ms: "2,604.3 ms",
+        ms: "2,800.3 ms",
         compile: "interpreted",
         loc: 19,
         code: `# N-Queens bitmask backtracking solver (N = 13)

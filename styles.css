@@ -1115,6 +1115,7 @@ button {
 
 .bar-fill {
   height: 100%;
+  min-width: 10px;
   border-radius: var(--radius-pill);
   width: 0;
   transition: width 700ms var(--ease);

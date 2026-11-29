@@ -124,20 +124,20 @@
         <div class="mcp-bench-shell">
           <div class="mcp-kpi-grid" aria-label="Chop vs Rust and Python summary metrics">
             <div class="mcp-kpi-cell">
-              <div class="mcp-kpi-val">7.5<span class="unit">&times;</span></div>
+              <div class="mcp-kpi-val">38.3<span class="unit">&times;</span></div>
               <p class="mcp-kpi-label">Geometric mean speedup of native Chop (LLVM <code>-O2</code>) over Python 3.12 across all 4 workloads</p>
             </div>
             <div class="mcp-kpi-cell">
-              <div class="mcp-kpi-val">13.5<span class="unit">&times;</span></div>
-              <p class="mcp-kpi-label">Peak speedup on Prime Sieve 5M (<code>94.5 ms</code> Chop vs. <code>1,272 ms</code> Python; <code>3.5&times;</code> Rust&rsquo;s <code>26.8 ms</code>)</p>
+              <div class="mcp-kpi-val">1.16<span class="unit">&times;</span></div>
+              <p class="mcp-kpi-label">Geometric mean runtime vs. <code>rustc -O</code> — within 4% on Mandelbrot and 11% on 4-thread Parallel Primes</p>
             </div>
             <div class="mcp-kpi-cell">
-              <div class="mcp-kpi-val">8.4<span class="unit">&times;</span></div>
-              <p class="mcp-kpi-label">Faster 4-thread Parallel Primes (<code>260 ms</code> Chop vs. <code>2,193 ms</code> Python GIL) in 26% fewer LOC than Rust</p>
+              <div class="mcp-kpi-val">50.0<span class="unit">&times;</span></div>
+              <p class="mcp-kpi-label">Peak speedup on N-Queens Bitmask (<code>56.0 ms</code> Chop vs. <code>2,800.3 ms</code> Python; <code>1.17&times;</code> Rust&rsquo;s <code>48.0 ms</code>)</p>
             </div>
             <div class="mcp-kpi-cell">
-              <div class="mcp-kpi-val">206<span class="unit"> ms</span></div>
-              <p class="mcp-kpi-label">Fast native LLVM compile times (<code>206&ndash;416 ms</code> Chop vs. <code>138&ndash;349 ms</code> <code>rustc -O</code>), zero tracing GC</p>
+              <div class="mcp-kpi-val">92<span class="unit"> ms</span></div>
+              <p class="mcp-kpi-label">Native LLVM compile times (<code>92&ndash;108 ms</code> Chop vs. <code>156&ndash;371 ms</code> <code>rustc -O</code>) — 1.6&times;&ndash;3.6&times; faster builds</p>
             </div>
           </div>
 
@@ -156,61 +156,67 @@
                 <tr>
                   <th>Benchmark Program</th>
                   <th class="is-num">Rust (<code>-O</code>)</th>
-                  <th class="is-num">Chop (<code>LLVM -O2</code>)</th>
+                  <th class="is-num">Chop (<code>-O2</code>)</th>
                   <th class="is-num">Python 3.12</th>
-                  <th class="is-num">vs. Python</th>
+                  <th class="is-num">vs. Rust / Python</th>
                   <th class="is-num">LOC (ch / rs / py)</th>
                 </tr>
               </thead>
               <tbody>
-                <tr>
-                  <td><strong>Prime Sieve</strong> (5,000,000)</td>
-                  <td class="is-num">26.8 ms</td>
-                  <td class="is-num is-win">94.5 ms</td>
-                  <td class="is-num">1,272.1 ms</td>
-                  <td class="is-num is-win">13.5&times; faster</td>
-                  <td class="is-num">30 / 30 / 22</td>
-                </tr>
                 <tr class="is-highlight">
-                  <td><strong>Parallel Primes</strong> (1M, 4 threads)</td>
-                  <td class="is-num">47.2 ms</td>
-                  <td class="is-num is-win">260.4 ms</td>
-                  <td class="is-num">2,192.8 ms</td>
-                  <td class="is-num is-win">8.4&times; faster</td>
-                  <td class="is-num is-win">35 / 47 / 30</td>
-                </tr>
-                <tr>
                   <td><strong>Mandelbrot Grid</strong> (1000&times;1000, 100 iters)</td>
                   <td class="is-num">96.0 ms</td>
-                  <td class="is-num is-win">672.1 ms</td>
-                  <td class="is-num">3,576.4 ms</td>
-                  <td class="is-num is-win">5.3&times; faster</td>
+                  <td class="is-num is-win">100.0 ms</td>
+                  <td class="is-num">3,556.4 ms</td>
+                  <td class="is-num is-win">1.04&times; / 35.6&times;</td>
                   <td class="is-num">38 / 34 / 26</td>
+                </tr>
+                <tr>
+                  <td><strong>Parallel Primes</strong> (1M, 4 threads)</td>
+                  <td class="is-num">56.0 ms</td>
+                  <td class="is-num is-win">61.9 ms</td>
+                  <td class="is-num">2,176.2 ms</td>
+                  <td class="is-num is-win">1.11&times; / 35.1&times;</td>
+                  <td class="is-num is-win">35 / 47 / 30</td>
                 </tr>
                 <tr>
                   <td><strong>N-Queens Bitmask</strong> (N = 13)</td>
                   <td class="is-num">48.0 ms</td>
-                  <td class="is-num is-win">494.8 ms</td>
-                  <td class="is-num">2,604.3 ms</td>
-                  <td class="is-num is-win">5.3&times; faster</td>
+                  <td class="is-num is-win">56.0 ms</td>
+                  <td class="is-num">2,800.3 ms</td>
+                  <td class="is-num is-win">1.17&times; / 50.0&times;</td>
                   <td class="is-num">25 / 24 / 19</td>
+                </tr>
+                <tr>
+                  <td><strong>Prime Sieve</strong> (5,000,000)</td>
+                  <td class="is-num">26.7 ms</td>
+                  <td class="is-num is-win">36.2 ms</td>
+                  <td class="is-num">1,250.4 ms</td>
+                  <td class="is-num is-win">1.36&times; / 34.5&times;</td>
+                  <td class="is-num">30 / 30 / 22</td>
                 </tr>
               </tbody>
             </table>
           </div>
 
           <p class="mcp-bench-note">
-            <strong>Honest trade-offs &amp; methodology:</strong>
+            <strong>Methodology &amp; LLVM backend optimizations:</strong>
             Median of 7 warm native runs (Chop &amp; Rust) and 3 warm runs (Python 3.12.16) on a
             2-core Intel Xeon 2.30 GHz Linux VM (reproducible via
-            <code>python3 benchmarks/lang_compare/run.py</code>). Chop runs
-            <strong>5.3&times;&ndash;13.5&times; faster than Python</strong> with scripting-grade
-            conciseness (<code>128</code> total LOC in Chop vs. <code>135</code> in Rust) and real
-            <code>Send</code>-checked OS threads (no GIL). Optimized Rust (<code>rustc -O</code>)
-            remains <code>3.5&times;&ndash;10.3&times;</code> faster on raw compute because Rust
-            lowers to specialized <code>i64</code>/<code>u32</code>/<code>u8</code> registers and
-            SIMD auto-vectorization, whereas Chop currently uses uniform <code>%ChopVal</code> /
-            <code>f64</code> numeric values with unboxed fast paths.
+            <code>python3 benchmarks/lang_compare/run.py</code>). Chop reaches
+            <strong>1.04&times;&ndash;1.36&times; of <code>rustc -O</code></strong> (and
+            <strong>34.5&times;&ndash;50.0&times; faster than Python</strong>) via five whole-program
+            LLVM IR lowering passes implemented with byte-for-byte IR parity in both Stage 0 Rust
+            <code>cchop</code> and the self-hosted Chop compiler: (1) stack-scalarizing non-escaping
+            <code>heap(...)</code> locals for <code>mem2reg</code> register promotion; (2) native
+            <code>i64</code> propagation across range loops, arithmetic, comparisons, and 32-bit
+            <code>bits.*</code> intrinsics; (3) direct <code>srem i64</code> modulo &amp;
+            <code>(a % b) == 0</code> lowering; (4) inlined <code>bytes</code>/<code>memory</code>
+            fast paths with TBAA metadata, tag-preserving allocators for LICM hoisting, and
+            <code>cold noinline</code> slow/error paths; and (5) closure-graph devirtualization
+            into unboxed <code>fastcc</code> internal siblings (<code>@chop_fnu_*</code>). Rust
+            retains a modest 4%&ndash;36% edge on raw byte-sieve loops via unchecked
+            <code>u8</code> slice indexing and auto-vectorization.
           </p>
         </div>
 
