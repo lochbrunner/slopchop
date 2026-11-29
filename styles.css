@@ -3676,6 +3676,8 @@ body.page-playground .pg-files-bar {
 
 .docs-workspace {
   max-width: 900px;
+  width: 100%;
+  min-width: 0;
 }
 
 .msdn-crumb {
@@ -3850,6 +3852,7 @@ body.page-playground .pg-files-bar {
   padding: 1px 4px;
   background: rgba(15, 17, 21, 0.05);
   color: var(--ink);
+  overflow-wrap: anywhere;
 }
 
 .msdn-table-wrap {
@@ -4030,6 +4033,8 @@ body.page-playground .pg-files-bar {
 .msdn-example {
   border: 1px solid var(--border);
   background: var(--bg);
+  min-width: 0;
+  max-width: 100%;
 }
 
 .msdn-ex-head {

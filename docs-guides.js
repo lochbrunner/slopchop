@@ -17,8 +17,8 @@ window.CHOP_DOCS_GUIDES = (() => {
     {
       id: "toolchain",
       label: "Toolchain",
-      summary: "Interpreter, Hybrid Tier-0/Tier-1 VM, standalone LLVM AOT builds, build-as-code (build.ch), content-addressed caching, compiler pipeline, and built-in dev tooling.",
-      items: ["execution", "build", "pipeline", "tools"]
+      summary: "Interpreter, Hybrid Tier-0/Tier-1 VM, standalone LLVM AOT builds, build-as-code (build.ch), content-addressed caching, compiler pipeline, VS Code extension, Jupyter notebooks, and built-in dev tooling.",
+      items: ["execution", "build", "pipeline", "tools", "editors"]
     }
   ];
 
@@ -855,7 +855,10 @@ $ ./chop build.ch -- app.ch --emit-llvm -o app.ll`,
           rows: [
             ["Test Runner", "`./chop test.ch -- [paths]`", "`std/dev/test.ch`", "Discovers `*_test.ch`, compiles via `build(result = true)`, supports `--filter`, `--verbose`, `--fail-fast`, `--list`."],
             ["Formatter", "`./chop fmt.ch -- [--write|--check|--diff] <paths>`", "`std/dev/fmt.ch`", "Lossless comment-preserving, strictly idempotent formatter (also exposed as `chop_format` in MCP & LSP)."],
-            ["LSP 3.17 Server", "`./chop lsp.ch [-- --connect URL]`", "`std/dev/workspace.ch`", "Diagnostics, hover (including live swarm claims), go-to-definition, references, rename, outline, completion, format."],
+            ["LSP 3.17 Server", "`./chop lsp.ch [-- --connect URL]` / `chop-lsp`", "`std/dev/workspace.ch`", "Diagnostics, hover (including live swarm claims), go-to-definition, references, rename, outline, completion, format."],
+            ["DAP Debugger", "`./chop dap.ch` / `chop-dap`", "`dap.ch` / `chop-dap`", "Breakpoints, stepping (`next`/`stepIn`/`stepOut`), call stacks, Locals/Environment inspection, Watch/Debug Console."],
+            ["Jupyter Server & Kernel", "`chop-jupyter serve` / `install-kernelspec`", "`chop-jupyter` + `std/dev/display.ch`", "Zero-dependency HTTP+WebSocket v5.3 server (Colab / VS Code / JupyterLab) and native ZeroMQ ZMTP 3.0 kernel with rich HTML tables."],
+            ["VS Code Extension", "`editors/vscode`", "LSP + DAP + TextMate", "Zero-dependency syntax highlighting, 9 snippets, real-time diagnostics, and F5 debugging out of the box."],
             ["MCP Agent Server", "`./chop mcp.ch [-- --listen HOST:PORT]`", "`std/dev/swarm.ch`", "21 AST-indexed RAM tools (`chop_outline`, `chop_patch`, `chop_patch_batch`, `chop_check`, `chop_eval`, `chop_claim`, `chop_merge`)."],
             ["Diagnostic Frontends", "`--error-format human|llm|json|short`", "`std/dev/diagnostics.ch`", "Swappable `set reporter` output formats; `llm` annotates errors with exact `[#id]` AST patch handles."]
           ]
@@ -865,12 +868,12 @@ $ ./chop build.ch -- app.ch --emit-llvm -o app.ll`,
         {
           kind: "note",
           title: "Zero disk thrashing during agent iteration",
-          body: "With `chop mcp.ch`, agents inspect compact outlines, patch AST nodes by `#id` (or atomically batch edits with `chop_patch_batch`), type-check, and evaluate test snippets entirely in RAM — measuring 2.5× faster and 51% fewer tokens than Direct File + CLI while flushing only clean, verified code to disk."
+          body: "With `chop mcp.ch`, agents inspect compact outlines, patch AST nodes by `#id` (or atomically batch edits with `chop_patch_batch`), type-check, and evaluate test snippets entirely in RAM — cutting total tokens by 65% (Single MCP) and peak per-agent context by 80% with 2.6× fewer critical-path turns (4-Worker Swarm) across our 24-module LedgerGrid sprint while flushing only clean, verified code to disk."
         },
         {
           kind: "important",
-          title: "Explore the full 21-tool MCP workflow & benchmarks",
-          body: "Visit the dedicated For Agents page (`agents.html#mcp-benchmarks`) for measured MCP vs. Direct CLI efficiency benchmarks and an interactive 4-step walkthrough of `chop_claim`, `chop_patch`, `chop_check`, `chop_eval`, and atomic `chop_merge` across multiple concurrent agents."
+          title: "Explore VS Code, Jupyter & the 21-tool MCP benchmarks",
+          body: "Read the dedicated VS Code & Jupyter guide (`#toolchain/editors`) for IDE setup, F5 debugging, and Colab/JupyterLab notebook workflows, or visit the For Agents page (`agents.html#mcp-benchmarks`) for full 3-way CLI vs. Single-Agent MCP vs. Swarm benchmarks."
         }
       ],
       examples: [
@@ -904,12 +907,117 @@ $ ./chop lsp.ch -- --connect http://127.0.0.1:7331 --agent ide`,
         }
       ],
       seeAlso: [
-        { kind: "page", id: "./agents.html#mcp-benchmarks", label: "MCP vs. Direct CLI Benchmarks →" },
+        { kind: "guide", id: "toolchain/editors", label: "VS Code & Jupyter" },
+        { kind: "page", id: "./agents.html#mcp-benchmarks", label: "3-Way MCP & Swarm Benchmarks →" },
         { kind: "page", id: "./agents.html", label: "For Agents (21 MCP Tools) →" },
         { kind: "module", id: "dev/swarm", label: "std/dev/swarm.ch" },
         { kind: "module", id: "dev/workspace", label: "std/dev/workspace.ch" },
-        { kind: "module", id: "dev/fmt", label: "std/dev/fmt.ch" },
-        { kind: "module", id: "dev/test", label: "std/dev/test.ch" }
+        { kind: "module", id: "dev/fmt", label: "std/dev/fmt.ch" }
+      ]
+    },
+
+    "toolchain/editors": {
+      id: "toolchain/editors",
+      section: "toolchain",
+      slug: "editors",
+      navTitle: "VS Code & Jupyter",
+      title: "VS Code Extension & Jupyter Notebooks",
+      tag: "IDE",
+      summary: "Zero-dependency Visual Studio Code extension (`editors/vscode`) with LSP 3.17 + F5 DAP debugging, alongside `chop-jupyter` — a zero-dependency Jupyter HTTP/WebSocket v5.3 server and native ZeroMQ kernel for Google Colab, VS Code Notebooks, and JupyterLab.",
+      meta: [
+        { k: "VS Code Ext", v: "editors/vscode (Zero npm)" },
+        { k: "Debugger", v: "F5 DAP (chop-dap / dap.ch)" },
+        { k: "Jupyter Server", v: "HTTP + WS v5.3 (No Python)" },
+        { k: "Native Kernel", v: "ZeroMQ ZMTP 3.0 + Rich HTML" }
+      ],
+      overview: [
+        "Chop ships first-class interactive tooling for both **Visual Studio Code** (`editors/vscode`) and **Jupyter notebooks** (`chop-jupyter`). Neither requires an external Node.js or Python dependency tree to build or run.",
+        "The **VS Code extension** (`editors/vscode`) delivers full TextMate syntax highlighting (`syntaxes/chop.tmLanguage.json`), auto-closing pairs, folding, 9 code snippets (`fn`, `pubfn`, `imp`, `for`, `forin`, `match`, `defer`, `obj`, `async`), live **LSP 3.17** diagnostics, hover, go-to-definition, completion, rename, and formatting (`chop-lsp` or self-hosted `chop lsp.ch`), and one-click **F5 DAP debugging** (`chop-dap` over stdio or `\"chop.debugger.backend\": \"dap.ch\"`). Connecting `chop lsp.ch -- --connect <swarm-url>` even surfaces active AI-agent AST claims inline on hover.",
+        "The **Jupyter backend** (`chop-jupyter`) supports **two standard connection modes**: (1) **Jupyter Server HTTP REST + WebSocket v5.3** (`chop-jupyter serve --port 8888`) so Google Colab (*Connect to a local runtime*), VS Code (*Select Kernel → Existing Jupyter Server*), and JupyterLab connect directly with **no Python installed**; and (2) a **native ZeroMQ (ZMTP 3.0) kernel** (`chop-jupyter install-kernelspec`) usable directly with `jupyter lab`, `jupyter console --kernel chop`, and VS Code's native kernel picker. Cells returning `std/dev/display.ch` MIME bundles automatically render rich HTML tables, Markdown, SVG, and JSON."
+      ],
+      tables: [
+        {
+          id: "vscode-settings",
+          heading: "VS Code Extension Settings (editors/vscode)",
+          columns: ["Setting", "Default", "Description"],
+          rows: [
+            ["`chop.lsp.enabled`", "`true`", "Enable or disable the Chop Language Server (diagnostics, hover, definition, completion, rename, outline)."],
+            ["`chop.lsp.path`", "`\"\"`", "Custom path to `chop-lsp` or `lsp.ch` wrapper (auto-discovers `target/release/chop-lsp`, `target/debug/chop-lsp`, or `PATH`)."],
+            ["`chop.debugger.backend`", "`\"auto\"`", "Select DAP backend: `\"auto\"` (prefers `chop-dap`, falls back to `dap.ch`), `\"chop-dap\"`, or `\"dap.ch\"`."],
+            ["`chop.debugger.dapPath`", "`\"\"`", "Custom path to the `chop-dap` binary."],
+            ["`chop.debugger.chopPath`", "`\"\"`", "Path to the self-hosted `chop` binary (used by `dap.ch` and the *Chop: Run Current File* command)."],
+            ["`chop.debugger.dapScriptPath`", "`\"\"`", "Path to `dap.ch` (defaults to `${workspaceFolder}/dap.ch`)."]
+          ]
+        },
+        {
+          id: "jupyter-modes",
+          heading: "Jupyter Connection Modes & Protocol Surface (chop-jupyter)",
+          columns: ["Mode", "Command", "Compatible Clients", "Capabilities"],
+          rows: [
+            ["HTTP + WebSocket v5.3 Server", "`./target/release/chop-jupyter serve --port 8888`", "Google Colab, VS Code (*Existing Jupyter Server*), JupyterLab", "Zero-Python runtime; REST `/api/{status,kernelspecs,kernels,sessions,contents}` + `WS /api/kernels/{id}/channels`."],
+            ["Native ZeroMQ Kernel", "`./target/release/chop-jupyter install-kernelspec`", "`jupyter lab`, `jupyter notebook`, `jupyter console --kernel chop`, VS Code", "Standard `kernel.json` registration + native ZMTP 3.0 (`heartbeat`, `iopub`, `shell`, `control`) with HMAC-SHA256 signing."],
+            ["Wire Protocol v5.3 & Rich MIME", "`display := $import std/dev/display.ch`", "All Jupyter / Colab / VS Code notebooks", "Persistent session cells, `execute`, `complete`, `inspect`, `is_complete`, `history`, plus HTML tables (`display.table`), Markdown, SVG, JSON."]
+          ]
+        }
+      ],
+      remarks: [
+        {
+          kind: "note",
+          title: "Zero-setup F5 debugging in VS Code",
+          body: "Click the gutter on any `.ch` file to place a breakpoint and press **F5** immediately — no `.vscode/launch.json` required. Inspect Locals & Environment scopes, expand objects/arrays/`heap(...)` cells, step (`next`, `stepIn`, `stepOut`), and evaluate expressions live in the Debug Console."
+        },
+        {
+          kind: "important",
+          title: "Use Google Colab or VS Code Notebooks without Python",
+          body: "Run `./target/release/chop-jupyter serve --port 8888`, copy the printed `http://127.0.0.1:8888/?token=...` URL, and paste it into Google Colab (*Connect → Connect to a local runtime*) or VS Code (*Select Kernel → Existing Jupyter Server*) to run live Chop cells with persistent state and rich HTML tables."
+        }
+      ],
+      examples: [
+        {
+          title: "Install & launch the VS Code extension (no npm install)",
+          desc: "Build `chop-lsp` and `chop-dap`, then launch VS Code directly or symlink into `~/.vscode/extensions`.",
+          code: `# 1. Build the language server and DAP debugger binaries
+$ cargo build --release -p chop-lsp -p chop-dap
+
+# 2a. Launch VS Code directly against editors/vscode
+$ code --extensionDevelopmentPath=editors/vscode .
+
+# 2b. Or install permanently via symlink
+$ ln -s "$PWD/editors/vscode" "$HOME/.vscode/extensions/chop-lang-0.1.0"`,
+          output: `VS Code: Chop syntax, LSP 3.17 diagnostics/hover/rename & F5 DAP debugger active`
+        },
+        {
+          title: "Start chop-jupyter for Colab / VS Code / JupyterLab",
+          desc: "Build the zero-dependency `chop-jupyter` binary, then start the HTTP+WebSocket server or register the native ZMQ kernelspec.",
+          code: `# Build chop-jupyter (zero external crates, no Python needed)
+$ cargo build --release -p chop-jupyter
+
+# Mode 1: HTTP + WebSocket v5.3 server (Colab / VS Code Existing Server)
+$ ./target/release/chop-jupyter serve --port 8888
+
+# Mode 2: Register native ZeroMQ (ZMTP 3.0) kernel for JupyterLab / console
+$ ./target/release/chop-jupyter install-kernelspec
+$ jupyter console --kernel chop`,
+          output: `Chop Jupyter Server running at: http://127.0.0.1:8888/?token=<TOKEN>`
+        },
+        {
+          title: "Rich HTML table output inside a Jupyter cell",
+          desc: "Evaluate any `std/dev/display.ch` bundle inside a notebook cell to render rich HTML tables, Markdown, or SVG.",
+          code: `display := $import std/dev/display.ch
+
+// Persistent bindings carry across cells; display.table renders rich HTML
+display.table(
+    { name :+ "Chop", stage :+ 2, runtime :+ "Hybrid VM + LLVM" },
+    { name :+ "LLVM", stage :+ 0, runtime :+ "Native -O2" }
+)`,
+          output: `<table><thead><tr><th>name</th><th>stage</th><th>runtime</th></tr></thead>...</table>`
+        }
+      ],
+      seeAlso: [
+        { kind: "guide", id: "toolchain/tools", label: "Test, Format, LSP & MCP" },
+        { kind: "guide", id: "toolchain/execution", label: "Execution & Hybrid VM" },
+        { kind: "page", id: "./agents.html", label: "For Agents (Shared Swarm + LSP) →" },
+        { kind: "module", id: "dev/workspace", label: "std/dev/workspace.ch" }
       ]
     }
   };

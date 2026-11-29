@@ -206,26 +206,31 @@ greet(&quot;Chop&quot;)"
               <div class="gs-step-head">
                 <div class="gs-step-title-wrap">
                   <span class="gs-step-num">04</span>
-                  <h3 class="gs-step-title">Test, format, connect your editor &amp; AI agents</h3>
+                  <h3 class="gs-step-title">Test, format, VS Code, Jupyter &amp; AI agents</h3>
                 </div>
-                <span class="gs-step-note">Built-in pure-Chop tooling</span>
+                <span class="gs-step-note">IDE, Notebooks &amp; MCP</span>
               </div>
               <p class="gs-step-desc">
-                Run <code>*_test.ch</code> suites, check lossless formatting, launch the LSP 3.17 server, or start the shared AST-indexed MCP swarm daemon for AI agents.
+                Run <code>*_test.ch</code> suites, enforce lossless formatting, launch the zero-dependency
+                <a class="qs-link" href="#toolchain/editors">VS Code extension</a> or
+                <a class="qs-link" href="#toolchain/editors">Jupyter server &amp; kernel</a>, and start the
+                shared AST-indexed MCP swarm daemon.
               </p>
               <div class="qs-terminal">
                 <pre class="qs-code"><code><span class="prompt">$</span> ./chop test.ch -- std/
 <span class="prompt">$</span> ./chop fmt.ch -- --check --diff chop/
-<span class="prompt">$</span> ./chop mcp.ch -- --listen 127.0.0.1:7331
-<span class="prompt">$</span> ./chop lsp.ch -- --connect http://127.0.0.1:7331</code></pre>
+<span class="prompt">$</span> ./target/release/chop-jupyter serve --port 8888
+<span class="prompt">$</span> code --extensionDevelopmentPath=editors/vscode .
+<span class="prompt">$</span> ./chop mcp.ch -- --listen 127.0.0.1:7331</code></pre>
                 <button
                   id="gs-copy-4"
                   type="button"
                   class="icon-btn qs-copy-btn"
                   data-copy-code="./chop test.ch -- std/
 ./chop fmt.ch -- --check --diff chop/
-./chop mcp.ch -- --listen 127.0.0.1:7331
-./chop lsp.ch -- --connect http://127.0.0.1:7331"
+./target/release/chop-jupyter serve --port 8888
+code --extensionDevelopmentPath=editors/vscode .
+./chop mcp.ch -- --listen 127.0.0.1:7331"
                 >Copy</button>
               </div>
             </article>
