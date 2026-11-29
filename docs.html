@@ -6,7 +6,7 @@
   <title>Docs &amp; API — Chop (Humanity’s Last Coding Language)</title>
   <meta
     name="description"
-    content="Getting Started guide, interactive API reference, 23-module pure-Chop Standard Library explorer, and 4-stage self-hosted LLVM compiler pipeline."
+    content="Getting Started guide, unified MSDN-style API &amp; Standard Library reference covering all 23 embedded pure-Chop modules, and 4-stage self-hosted LLVM compiler pipeline."
   />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -76,8 +76,7 @@
       <a href="./playground.html">Full Playground</a>
       <a href="./agents.html">For Agents (MCP)</a>
       <a href="#getting-started" data-open-docs="getting-started">Getting Started</a>
-      <a href="#api" data-open-docs="api">API Reference</a>
-      <a href="#stdlib" data-open-docs="stdlib">Standard Library</a>
+      <a href="#api" data-open-docs="api">API &amp; Standard Library</a>
       <a href="#architecture" data-open-docs="architecture">Compiler Pipeline</a>
       <a href="https://github.com/lochbrunner/slopchop" target="_blank" rel="noopener noreferrer">GitHub</a>
     </nav>
@@ -91,6 +90,14 @@
           <span class="app-sidebar-kicker">Documentation</span>
           <h1 class="app-sidebar-title">Chop Reference</h1>
         </div>
+        <input
+          id="docs-filter"
+          type="search"
+          class="pg-search"
+          placeholder="Filter 23 modules..."
+          aria-label="Filter API and standard library modules"
+          autocomplete="off"
+        />
       </div>
       <nav id="docs-tree" class="app-sidebar-scroll" aria-label="Docs tree"></nav>
     </aside>
@@ -231,53 +238,12 @@ greet(&quot;Chop&quot;)"
           </div>
         </div>
 
-        <!-- Panel 2: API Reference (Driven by Left Nested Sidebar) -->
+        <!-- Panel 2: Unified MSDN-Style API & Standard Library Reference -->
         <div id="docs-panel-api" class="docs-panel" data-docs-panel="api">
-          <div class="docs-view-head">
-            <span class="eyebrow">API Reference</span>
-            <h2 class="docs-view-title">Module signatures &amp; examples<span class="accent-period">.</span></h2>
-            <p class="docs-view-lead">
-              Select any module from the nested <strong>API Reference</strong> list on the left to inspect
-              constructors, methods, return shapes, and runnable usage patterns.
-            </p>
-          </div>
-
-          <div class="api-content" aria-live="polite">
-            <div class="api-head">
-              <div>
-                <h3 id="api-mod-title" class="api-mod-title"></h3>
-                <p id="api-mod-summary" class="api-mod-summary"></p>
-              </div>
-              <button id="api-import-copy" type="button" class="icon-btn">Copy $import</button>
-            </div>
-            <div id="api-symbols" class="api-symbols"></div>
-            <div class="api-example-wrap">
-              <div class="api-example-head">
-                <span class="api-example-label">Example</span>
-                <button id="api-example-copy" type="button" class="icon-btn">Copy</button>
-              </div>
-              <pre class="code-pre"><code id="api-example-code"></code></pre>
-            </div>
-          </div>
+          <div id="msdn-root" aria-live="polite"></div>
         </div>
 
-        <!-- Panel 3: Standard Library Directory (Driven by Left Nested Sidebar) -->
-        <div id="docs-panel-stdlib" class="docs-panel" data-docs-panel="stdlib">
-          <div class="docs-view-head">
-            <span class="eyebrow">Standard Library</span>
-            <h2 id="std-view-title" class="docs-view-title">Pure-Chop standard library<span class="accent-period">.</span></h2>
-            <p class="docs-view-lead">
-              Embedded directly in the compiler binary and WebAssembly bundle — filter by domain
-              from the nested <strong>Standard Library</strong> sidebar on the left.
-            </p>
-          </div>
-
-          <div class="std-shell">
-            <div id="std-list" class="std-list" aria-live="polite"></div>
-          </div>
-        </div>
-
-        <!-- Panel 4: Compiler Pipeline Architecture -->
+        <!-- Panel 3: Compiler Pipeline Architecture -->
         <div id="docs-panel-architecture" class="docs-panel" data-docs-panel="architecture">
           <div class="docs-view-head">
             <span class="eyebrow">Compiler Architecture</span>
@@ -303,6 +269,7 @@ greet(&quot;Chop&quot;)"
     </main>
   </div>
 
+  <script src="./docs-data.js" defer></script>
   <script src="./app.js" defer></script>
 </body>
 </html>

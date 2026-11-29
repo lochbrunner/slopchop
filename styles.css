@@ -3495,11 +3495,607 @@ button {
   max-width: none;
 }
 
+/* Nested Namespace Tree Inside Pure-White Docs Sidebar */
+.app-tree-ns {
+  margin: 2px 0;
+}
+
+.app-tree-ns-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+  padding: 6px 16px 6px 14px;
+  border: none;
+  background: transparent;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink);
+  cursor: pointer;
+  transition: background-color 140ms var(--ease);
+}
+
+.app-tree-ns-head::before {
+  content: "";
+  position: absolute;
+  left: -1px;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--accent);
+  transform: scaleY(0);
+  transition: transform 180ms var(--ease);
+}
+
+.app-tree-ns-head:hover {
+  background: rgba(15, 17, 21, 0.028);
+}
+
+.app-tree-ns-head.is-active {
+  background: rgba(212, 74, 38, 0.045);
+}
+
+.app-tree-ns-head.is-active::before {
+  transform: scaleY(1);
+}
+
+.app-tree-ns-caret {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--ink-subtle);
+  transition: transform 180ms var(--ease);
+}
+
+.app-tree-ns.is-open .app-tree-ns-caret {
+  transform: rotate(90deg);
+}
+
+.app-tree-leaves {
+  display: none;
+  flex-direction: column;
+  margin: 2px 0 6px 14px;
+  border-left: 1px solid var(--border-subtle);
+}
+
+.app-tree-ns.is-open .app-tree-leaves {
+  display: flex;
+}
+
+.app-tree-leaf {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+  padding: 5px 16px 5px 13px;
+  border: none;
+  background: transparent;
+  font-family: var(--font-mono);
+  font-size: 11.8px;
+  color: var(--ink-secondary);
+  cursor: pointer;
+  transition: background-color 140ms var(--ease), color 140ms var(--ease);
+}
+
+.app-tree-leaf::before {
+  content: "";
+  position: absolute;
+  left: -1px;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--accent);
+  transform: scaleY(0);
+  transition: transform 180ms var(--ease);
+}
+
+.app-tree-leaf:hover {
+  color: var(--ink);
+  background: rgba(15, 17, 21, 0.025);
+}
+
+.app-tree-leaf.is-active {
+  color: var(--ink);
+  font-weight: 500;
+  background: rgba(212, 74, 38, 0.055);
+}
+
+.app-tree-leaf.is-active::before {
+  transform: scaleY(1);
+}
+
+/* ---------- MSDN / Microsoft Learn-Inspired API Reference ---------- */
+
+.docs-workspace {
+  max-width: 900px;
+}
+
+.msdn-crumb {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--ink-muted);
+  margin-bottom: 12px;
+}
+
+.msdn-crumb button {
+  padding: 0;
+  border: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: inherit;
+  color: var(--ink-muted);
+  cursor: pointer;
+  transition: color 140ms var(--ease);
+}
+
+.msdn-crumb button:hover {
+  color: var(--accent);
+}
+
+.msdn-crumb .sep {
+  color: var(--ink-subtle);
+}
+
+.msdn-crumb .cur {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.msdn-title {
+  margin: 0 0 10px;
+  font-size: clamp(1.7rem, 3vw, 2.2rem);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.15;
+  color: var(--ink);
+}
+
+.msdn-title code {
+  font-family: var(--font-mono);
+  font-size: 0.92em;
+  font-weight: 600;
+}
+
+.msdn-lead {
+  margin: 0 0 20px;
+  font-size: 15.5px;
+  line-height: 1.64;
+  color: var(--ink-secondary);
+}
+
+.msdn-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+  margin-bottom: 18px;
+}
+
+.msdn-meta-cell {
+  background: var(--bg);
+  padding: 11px 14px;
+  min-width: 0;
+}
+
+.msdn-meta-k {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--ink-subtle);
+  margin-bottom: 3px;
+}
+
+.msdn-meta-v {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink);
+  word-break: break-word;
+}
+
+.msdn-import-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 16px;
+  background: var(--bg-code);
+  border: 1px solid var(--border);
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+
+.msdn-import-code {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--ink);
+  overflow-x: auto;
+}
+
+.msdn-toc {
+  display: flex;
+  align-items: center;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+  padding: 11px 0 18px;
+  margin-bottom: 26px;
+  border-bottom: 1px solid var(--border);
+}
+
+.msdn-toc-label {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--ink-subtle);
+}
+
+.msdn-toc a {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-secondary);
+  transition: color 140ms var(--ease);
+}
+
+.msdn-toc a:hover {
+  color: var(--accent);
+}
+
+.msdn-section {
+  margin-bottom: 38px;
+}
+
+.msdn-h3 {
+  margin: 0 0 14px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+  font-size: 1.15rem;
+  font-weight: 600;
+  letter-spacing: -0.022em;
+  color: var(--ink);
+}
+
+.msdn-prose {
+  margin: 0 0 14px;
+  font-size: 14.5px;
+  line-height: 1.68;
+  color: var(--ink-secondary);
+}
+
+.msdn-prose code,
+.msdn-table code,
+.msdn-callout code,
+.msdn-returns code,
+.msdn-ex-desc code {
+  font-family: var(--font-mono);
+  font-size: 0.87em;
+  padding: 1px 4px;
+  background: rgba(15, 17, 21, 0.05);
+  color: var(--ink);
+}
+
+.msdn-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.msdn-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 13.5px;
+}
+
+.msdn-table th {
+  padding: 10px 14px;
+  background: var(--bg-subtle);
+  border-bottom: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.msdn-table td {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border-subtle);
+  vertical-align: top;
+  line-height: 1.55;
+  color: var(--ink-secondary);
+}
+
+.msdn-table tr:last-child td {
+  border-bottom: none;
+}
+
+.msdn-table tr:hover td {
+  background: rgba(15, 17, 21, 0.015);
+}
+
+.msdn-link-btn {
+  padding: 0;
+  border: none;
+  background: transparent;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--accent);
+  cursor: pointer;
+  text-align: left;
+  overflow-wrap: anywhere;
+  transition: color 140ms var(--ease);
+}
+
+.msdn-link-btn:hover {
+  color: var(--accent-hover);
+  text-decoration: underline;
+}
+
+.msdn-member-list {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.msdn-member {
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.msdn-member-head {
+  padding: 14px 18px;
+  background: var(--bg-subtle);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.msdn-member-name {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.msdn-member-kind {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--accent);
+}
+
+.msdn-member-body {
+  padding: 16px 18px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.msdn-sig-box {
+  margin: 0;
+  padding: 11px 14px;
+  background: var(--bg-code);
+  border: 1px solid var(--border-subtle);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--ink);
+  overflow-x: auto;
+  white-space: pre;
+}
+
+.msdn-sublabel {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-subtle);
+  margin: 0 0 6px;
+}
+
+.msdn-returns {
+  font-size: 13.5px;
+  line-height: 1.58;
+  color: var(--ink-secondary);
+}
+
+.msdn-callouts {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.msdn-callout {
+  padding: 14px 18px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--ink);
+  background: var(--bg-subtle);
+  font-size: 13.8px;
+  line-height: 1.6;
+  color: var(--ink-secondary);
+}
+
+.msdn-callout.is-important {
+  border-left-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.msdn-callout-title {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--ink);
+  margin-bottom: 5px;
+}
+
+.msdn-callout.is-important .msdn-callout-title {
+  color: var(--accent);
+}
+
+.msdn-examples {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.msdn-example {
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.msdn-ex-head {
+  padding: 14px 18px 12px;
+  background: #ffffff;
+  border-bottom: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.msdn-ex-head > div:first-child {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.msdn-ex-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+
+.msdn-ex-title {
+  margin: 0 0 4px;
+  font-size: 14.5px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+
+.msdn-ex-desc {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--ink-secondary);
+}
+
+.msdn-ex-code {
+  padding: 16px 18px;
+  background: var(--bg-code);
+  overflow-x: auto;
+}
+
+.msdn-ex-out {
+  padding: 10px 18px;
+  background: var(--bg-subtle);
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ink-secondary);
+  overflow-x: auto;
+}
+
+.msdn-ex-out-label {
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ok);
+  flex-shrink: 0;
+}
+
+.msdn-ex-out-label.is-err {
+  color: var(--err);
+}
+
+.msdn-see-also {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.msdn-see-btn {
+  padding: 7px 12px;
+  border: 1px solid var(--border);
+  background: #ffffff;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ink-secondary);
+  cursor: pointer;
+  transition: color 140ms var(--ease), border-color 140ms var(--ease), background-color 140ms var(--ease);
+}
+
+.msdn-see-btn:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.msdn-ns-section {
+  margin-bottom: 28px;
+}
+
+.msdn-ns-bar {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+
+.msdn-ns-name {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.msdn-ns-desc {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--ink-muted);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .dc-pill::after,
   .gateway-card::before,
   .app-tree-root::before,
   .app-tree-child::before,
+  .app-tree-ns-head::before,
+  .app-tree-leaf::before,
   .hc-dot {
     transition: none;
   }
@@ -3529,6 +4125,9 @@ button {
 }
 
 @media (max-width: 920px) {
+  .msdn-meta-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   .app-shell {
     flex-direction: column;
   }

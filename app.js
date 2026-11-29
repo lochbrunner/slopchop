@@ -432,394 +432,8 @@ full-project check: PASS · claims released · ready for chop_flush(format="nati
     }
   };
 
-  /* ---------- API Reference Documentation ---------- */
-  const API_DOCS = {
-    thread: {
-      label: "sync/thread",
-      tag: "OS",
-      path: "std/sync/thread.ch",
-      importLine: "thread := $import std/sync/thread.ch",
-      summary: "Native OS threads with deterministic RAII auto-join, structured scopes, and balanced parallel range helpers.",
-      symbols: [
-        {
-          fn: "spawn",
-          params: "(f: Send)",
-          ret: "-> Thread",
-          desc: "Spawns an OS thread running <code>f()</code>. Returns an owning <code>Thread</code> with <code>.join()</code>, <code>.is_done()</code>, <code>.id()</code>, and RAII <code>~</code> auto-join."
-        },
-        {
-          fn: "spawn_with",
-          params: "(arg: Send, f: Send)",
-          ret: "-> Thread",
-          desc: "Moves owned <code>Send</code> value <code>arg</code> (such as a cloned sync handle or record) into a new OS thread running <code>f(arg)</code>."
-        },
-        {
-          fn: "Scope",
-          params: "()",
-          ret: "-> ThreadScope (!Send)",
-          desc: "Creates a lexical RAII scope (<code>.spawn</code>, <code>.spawn_with</code>, <code>.join_all</code>). All remaining workers are deterministically joined when leaving scope."
-        },
-        {
-          fn: "parallel_for_with",
-          params: "(start, end, threads, shared: Send, chunk_fn: Send)",
-          ret: "-> void",
-          desc: "Partitions <code>[start, end)</code> across worker threads, cloning <code>shared</code> for each worker and invoking <code>chunk_fn(lo, hi, ctx)</code>."
-        },
-        {
-          fn: "available_parallelism",
-          params: "() · current_id() · sleep_ms(ms) · yield_now()",
-          ret: "-> num | void",
-          desc: "Hardware concurrency probe, unique OS thread identifier, millisecond sleep, and scheduler yield."
-        }
-      ],
-      example: `thread := $import std/sync/thread.ch
-atomic := $import std/sync/atomic.ch
+  /* API & Standard Library data lives in ./docs-data.js (loaded by docs.html) */
 
-acc := atomic.AtomicI64(0)
-thread.parallel_for_with(0, 1000, 4, acc.clone(), (lo, hi, sum) => {
-    local := heap(0)
-    for i in lo..hi { local <- local + i }
-    sum.fetch_add(local + 0)
-})
-stdout acc.load() // 499500`
-    },
-    mutex: {
-      label: "sync/mutex",
-      tag: "RAII",
-      path: "std/sync/mutex.ch",
-      importLine: "mutex := $import std/sync/mutex.ch",
-      summary: "Data-owning OS locks whose handles are Send (cloneable with atomic refcounts) and whose lock guards are statically !Send.",
-      symbols: [
-        {
-          fn: "Mutex",
-          params: "(init: Send)",
-          ret: "-> Mutex",
-          desc: "Constructs a data-owning mutex protecting <code>init</code>. Share across threads via <code>.clone()</code>; payload drops deterministically when the last clone exits."
-        },
-        {
-          fn: "m.lock",
-          params: "() · m.try_lock()",
-          ret: "-> MutexGuard (!Send)",
-          desc: "Acquires the lock and returns an RAII guard with <code>.get()</code>, <code>.set(v)</code>, and <code>.unlock()</code>. Automatically unlocks on scope exit or worker trap."
-        },
-        {
-          fn: "m.with_lock",
-          params: "(g => ...) · m.update(v => ...) · m.try_update(v => ...)",
-          ret: "-> any | { ok, value }",
-          desc: "Scoped lock helpers that guarantee unlock via <code>scope.defer</code> without holding a guard across surrounding statements."
-        },
-        {
-          fn: "RwLock",
-          params: "(init: Send)",
-          ret: "-> RwLock",
-          desc: "Reader-writer lock with concurrent <code>.read(g => ...)</code> / <code>.read_guard()</code> and exclusive <code>.write(g => ...)</code> / <code>.update(v => ...)</code>."
-        }
-      ],
-      example: `mutex  := $import std/sync/mutex.ch
-thread := $import std/sync/thread.ch
-
-counter := mutex.Mutex(0)
-{
-    s := thread.Scope()
-    for _ in 0..4 {
-        s.spawn_with(counter.clone(), lk => lk.update(x => x + 1))
-    }
-}
-stdout counter.get() // 4`
-    },
-    channel: {
-      label: "sync/channel",
-      tag: "MPMC",
-      path: "std/sync/channel.ch",
-      importLine: "channel := $import std/sync/channel.ch",
-      summary: "Bounded multi-producer, multi-consumer blocking channels with deterministic closure and zero value loss.",
-      symbols: [
-        {
-          fn: "make",
-          params: "(cap) · bounded(cap)",
-          ret: "-> { sender, receiver }",
-          desc: "Allocates a bounded MPMC ring buffer of capacity <code>cap >= 1</code>. Both ends are statically <code>Send</code> and cloneable."
-        },
-        {
-          fn: "tx.send",
-          params: "(v: Send) · tx.try_send(v: Send)",
-          ret: "-> { sent } | { full } | { closed }",
-          desc: "Moves <code>v</code> into the channel. If full or closed, returns <code>v</code> back inside <code>{ full :+ v }</code> / <code>{ closed :+ v }</code>."
-        },
-        {
-          fn: "rx.recv",
-          params: "() · rx.try_recv()",
-          ret: "-> { some } | { empty } | { none }",
-          desc: "Blocks until a message arrives or all senders drop (returning <code>{ none :+ true }</code>)."
-        },
-        {
-          fn: "tx.close",
-          params: "() · rx.close()",
-          ret: "-> void",
-          desc: "Closes the channel immediately and wakes all blocked senders and receivers."
-        }
-      ],
-      example: `channel := $import std/sync/channel.ch
-thread  := $import std/sync/thread.ch
-
-ch := channel.make(4)
-tx := ch.sender
-rx := ch.receiver
-
-t := thread.spawn_with(tx, s => { s.send("ping") })
-match rx.recv() {
-    m: { some: any } => stdout m.some // ping
-    _: { none: true } => {}
-}
-t.join()`
-    },
-    async: {
-      label: "async/runtime",
-      tag: "I/O",
-      path: "std/async/runtime.ch",
-      importLine: "runtime := $import std/async/runtime.ch",
-      summary: "Single-threaded cooperative async runtime combining OS poll(2) socket readiness, timers, and blocking OS thread offload.",
-      symbols: [
-        {
-          fn: "run",
-          params: "(future)",
-          ret: "-> T",
-          desc: "Drives a future to completion, parking cleanly on OS <code>poll(2)</code>, active timers, or <code>thread_host.wait_any</code> when idle."
-        },
-        {
-          fn: "spawn_blocking",
-          params: "(f: Send) · spawn_blocking_with(arg: Send, f: Send)",
-          ret: "-> Future<T>",
-          desc: "Runs blocking or CPU-heavy <code>Send</code> work on an OS thread and yields an awaitable future with RAII join on cancellation."
-        },
-        {
-          fn: "tasks.scope",
-          params: "(async s => ...)",
-          ret: "-> Future<T>",
-          desc: "From <code>std/async/tasks.ch</code>: spawns concurrent child tasks via <code>s.spawn(fut)</code> with automatic cancellation on scope exit."
-        },
-        {
-          fn: "yield_now",
-          params: "() · wait_readable(h) · wait_writable(h)",
-          ret: "-> Future",
-          desc: "Cooperative yield and event-driven socket readiness futures used by <code>std/net/tcp.ch</code> and <code>std/net/http.ch</code>."
-        }
-      ],
-      example: `runtime := $import std/async/runtime.ch
-timers  := $import std/async/timers.ch
-
-ans := runtime.run(async {
-    await timers.sleep_ms(10)
-    await runtime.spawn_blocking_with(21, x => x * 2)
-})
-stdout ans // 42`
-    },
-    http: {
-      label: "net/http",
-      tag: "HTTP",
-      path: "std/net/http.ch",
-      importLine: "http := $import std/net/http.ch",
-      summary: "Pure-Chop sync and async HTTP/1.1 client and server with chunked encoding, query parsing, JSON responses, and static files.",
-      symbols: [
-        {
-          fn: "get",
-          params: "(url) · post(url, body, ct) · request(opts)",
-          ret: "-> Response",
-          desc: "Blocking HTTP/1.1 client calls (plus <code>get_async</code>, <code>post_async</code>, <code>request_async</code> returning futures)."
-        },
-        {
-          fn: "Server",
-          params: "(host, port)",
-          ret: "-> HttpServer",
-          desc: "RAII HTTP/1.1 server with <code>.serve(handler)</code>, <code>.serve_async(handler)</code>, <code>.port()</code>, and <code>.stop()</code>."
-        },
-        {
-          fn: "json",
-          params: "(status, val) · text(status, s) · serve_static(root, path)",
-          ret: "-> Response",
-          desc: "Response builders with reflection-driven JSON serialization and path-traversal-safe static file serving."
-        }
-      ],
-      example: `runtime := $import std/async/runtime.ch
-http    := $import std/net/http.ch
-
-srv := http.Server("127.0.0.1", 8080)
-assert(srv.ok, srv.error.message)
-
-runtime.run(srv.serve_async(req => async {
-    http.json(200, { path :+ req.path, ok :+ true })
-}))`
-    },
-    ffi: {
-      label: "sys/ffi",
-      tag: "C-ABI",
-      path: "std/sys/ffi.ch",
-      importLine: "ffi := $import std/sys/ffi.ch",
-      summary: "Zero-GC RAII Foreign Function Interface for calling C libraries, passing Chop callbacks to C, and laying out C structs.",
-      symbols: [
-        {
-          fn: "open",
-          params: "(path) · self()",
-          ret: "-> Library",
-          desc: "Loads a shared library via <code>dlopen</code> (or current process symbols via <code>self()</code>) and closes it deterministically via <code>~</code>."
-        },
-        {
-          fn: "lib.fn",
-          params: "(name, ret_type, ..arg_types)",
-          ret: "-> CFunc",
-          desc: "Prepares a typed C-ABI callable supporting <code>void</code>, <code>bool</code>, <code>i8..u64</code>, <code>f32</code>, <code>f64</code>, <code>ptr</code>, and <code>cstr</code>."
-        },
-        {
-          fn: "Buffer",
-          params: "(size) · Callback(ret, args_csv, fn)",
-          ret: "-> RAII Handle",
-          desc: "Zero-GC C memory buffers with typed reads/writes, and executable <code>libffi</code> C function pointers invoking Chop closures."
-        },
-        {
-          fn: "Struct",
-          params: "({ field :+ \"type\", ... })",
-          ret: "-> Layout",
-          desc: "Reflection-driven C struct layout calculator returning exact <code>size</code>, <code>align</code>, and per-field byte offsets."
-        }
-      ],
-      example: `ffi := $import std/sys/ffi.ch
-
-libm := ffi.open("libm.so.6")
-assert(libm.ok, libm.error.message)
-
-pow := libm.fn("pow", "f64", "f64", "f64")
-stdout pow(2.0, 10.0) // 1024`
-    },
-    importer: {
-      label: "dev/importer",
-      tag: "BUILD",
-      path: "std/dev/importer.ch",
-      importLine: "importer := $import std/dev/importer.ch",
-      summary: "Composable compile-time module importers for local workspaces, direct GitHub imports, and content-addressed IR caching.",
-      symbols: [
-        {
-          fn: "FileImporter",
-          params: "(roots)",
-          ret: "-> Importer",
-          desc: "Resolves relative and root-based <code>.ch</code> imports from local filesystem directories."
-        },
-        {
-          fn: "GitHubImporter",
-          params: "(opts)",
-          ret: "-> Importer",
-          desc: "Resolves <code>github:owner/repo[@ref]/path.ch</code> directly from GitHub without an external package manager."
-        },
-        {
-          fn: "CachedImporter",
-          params: "(inner, cache_dir) · ChainImporter(a, b)",
-          ret: "-> Importer",
-          desc: "Caches fetched source and IR on disk and composes fallback importer chains inside <code>build.ch</code>."
-        }
-      ],
-      example: `importer := $import std/dev/importer.ch
-
-set import := importer.ChainImporter(
-    importer.FileImporter(["."]),
-    importer.CachedImporter(
-        importer.GitHubImporter({ ref :+ "main" }),
-        importer.default_cache_dir()
-    )
-)
-build("src/main.ch", out = "dist/main", opt = 2)`
-    },
-    scope: {
-      label: "core/scope",
-      tag: "CORE",
-      path: "std/core/scope.ch",
-      importLine: "scope := $import std/core/scope.ch",
-      summary: "Minimal lexical RAII utilities built directly on Chop's deterministic destructor protocol (~).",
-      symbols: [
-        {
-          fn: "defer",
-          params: "{ ... }",
-          ret: "-> ScopeGuard",
-          desc: "Returns an owning guard object whose <code>~</code> destructor executes the deferred body in LIFO order when the binding exits scope."
-        },
-        {
-          fn: "$Vector(T)()",
-          params: "· $Dict(K, V)() · $Box(I)(val)",
-          ret: "-> Owning Container",
-          desc: "Built-in typed generic factories with deterministic element cleanup and compile-time checked borrowed views."
-        }
-      ],
-      example: `scope := $import std/core/scope.ch
-
-run_job := () => {
-    _cleanup := scope.defer { stdout "2. deferred cleanup" }
-    stdout "1. work"
-}
-run_job()`
-    },
-    swarm: {
-      label: "dev/swarm",
-      tag: "MCP",
-      path: "std/dev/swarm.ch",
-      importLine: "swarm := $import std/dev/swarm.ch",
-      summary: "Multi-agent RAM workspace powering chop mcp.ch and chop lsp.ch with per-agent overlays, advisory AST claims, and atomic semantic merges.",
-      symbols: [
-        {
-          fn: "chop_claim",
-          params: "(file, target?, ttl_sec?) · chop_release(...)",
-          ret: "-> Claim",
-          desc: "Acquires or releases advisory AST-node leases on files or symbol paths, rendered inline in <code>chop_outline</code> and connected LSP hovers."
-        },
-        {
-          fn: "chop_patch",
-          params: "(file, op, target, code) · chop_rename(symbol, new_name)",
-          ret: "-> OverlayDiff",
-          desc: "Applies AST-addressed edits and semantic cross-file renames inside the calling agent’s isolated copy-on-write RAM overlay."
-        },
-        {
-          fn: "chop_check",
-          params: "(file?) · chop_eval(code, module_file?)",
-          ret: "-> LlmDiagnostics | Value",
-          desc: "Type- and ownership-checks uncommitted RAM buffers with <code>LlmReporter</code> <code>[#id]</code> handles, or evaluates expressions live in memory."
-        },
-        {
-          fn: "chop_merge",
-          params: "(message) · chop_flush(format?)",
-          ret: "-> TrunkRev",
-          desc: "Auto-rebases disjoint AST edits onto Shared Trunk, gates promotion through full-project verification, and flushes to <code>chop</code>, <code>llvm</code>, or <code>native</code>."
-        }
-      ],
-      example: `// Start one shared RAM swarm daemon for agents + VS Code LSP:
-//   $ ./chop mcp.ch -- --listen 127.0.0.1:7331 --entry app.ch
-//   $ ./chop mcp.ch -- --connect http://127.0.0.1:7331 --agent worker-1
-//   $ ./chop lsp.ch -- --connect http://127.0.0.1:7331`
-    }
-  };
-
-  /* ---------- Standard Library Directory ---------- */
-  const STD_MODULES = [
-    { group: "sync", name: "thread.ch", apiKey: "thread", desc: "OS threads (spawn, spawn_with), lexical Scope(), scope, and parallel_for." },
-    { group: "sync", name: "atomic.ch", desc: "Lock-free zero-GC RAII AtomicI64 and AtomicBool with CAS and swap." },
-    { group: "sync", name: "mutex.ch", apiKey: "mutex", desc: "Data-owning RAII Mutex and RwLock with compile-time !Send lock guards." },
-    { group: "sync", name: "channel.ch", apiKey: "channel", desc: "Bounded thread-safe MPMC channels preserving ownership on full/closed." },
-    { group: "sync", name: "pool.ch", desc: "Reusable RAII worker thread pool with deterministic drain and join." },
-    { group: "core", name: "scope.ch", apiKey: "scope", desc: "Lexical RAII scope guard (scope.defer { ... }) with LIFO cleanup." },
-    { group: "core", name: "bytes.ch", desc: "Growable RAII ByteBuffer with little-endian integer and float encoding." },
-    { group: "core", name: "hash.ch", desc: "Deterministic 128-bit content hashing for strings and byte buffers." },
-    { group: "async", name: "runtime.ch", apiKey: "async", desc: "Cooperative async scheduler with OS poll(2) socket waits and spawn_blocking." },
-    { group: "async", name: "tasks.ch", apiKey: "async", desc: "Structured concurrency task scopes (tasks.scope) with reverse-order cancellation." },
-    { group: "async", name: "timers.ch", desc: "Monotonic and deterministic virtual-clock timers (sleep_ms, now_ms)." },
-    { group: "net", name: "tcp.ch", desc: "RAII synchronous and async TCP client and server sockets." },
-    { group: "net", name: "http.ch", apiKey: "http", desc: "Pure-Chop sync & async HTTP/1.1 client, server, headers, URLs, and static files." },
-    { group: "sys", name: "ffi.ch", apiKey: "ffi", desc: "Zero-GC C-ABI FFI: dlopen, prepared calls, libffi callbacks, reflection Struct." },
-    { group: "sys", name: "cli.ch", desc: "Reflection-driven CLI option parser (App, Runner) with automatic --help." },
-    { group: "sys", name: "fs.ch", desc: "Filesystem helpers: read_text, write_text, mkdir_all, canonicalize, env_var." },
-    { group: "collections", name: "generic.ch", desc: "Generic owning $Vector(T)() and $Dict(K, V)() with borrowed element access." },
-    { group: "text", name: "json.ch", desc: "RFC 8259 JSON parser and reflection-driven serializer." },
-    { group: "dev", name: "swarm.ch", apiKey: "swarm", desc: "Multi-agent RAM trunk, private overlays, advisory AST claims, and atomic semantic merges." },
-    { group: "dev", name: "workspace.ch", apiKey: "swarm", desc: "In-memory AST-indexed workspace backing chop mcp.ch and chop lsp.ch." },
-    { group: "dev", name: "importer.ch", apiKey: "importer", desc: "Composable compile-time importers: FileImporter, GitHubImporter, CachedImporter." },
-    { group: "dev", name: "fmt.ch", desc: "Lossless, comment-preserving, idempotent Chop code formatter." },
-    { group: "dev", name: "test.ch", desc: "Pure-Chop test suites (Suite, describe, test, --filter) and diffing assertions." }
-  ];
 
   /* ---------- Clipboard Helper ---------- */
   async function copyText(text, btn, defaultLabel) {
@@ -1154,12 +768,14 @@ run_job()`
     render(false);
   }
 
-  /* ---------- Docs Nested Sidebar & Content Views (docs.html) ---------- */
+  /* ---------- Docs Nested Sidebar & MSDN-Style Content Views (docs.html) ---------- */
   function initDocsHub() {
     const treeEl = document.getElementById("docs-tree");
     const docPanels = document.querySelectorAll("[data-docs-panel]");
-    const stdList = document.getElementById("std-list");
-    if (!treeEl || !docPanels.length || !stdList) return;
+    const msdnRoot = document.getElementById("msdn-root");
+    const filterInput = document.getElementById("docs-filter");
+    const ref = window.CHOP_API_REF;
+    if (!treeEl || !docPanels.length || !msdnRoot || !ref) return;
 
     const GS_STEPS = [
       { id: "gs-step-1", label: "01 Build Toolchain" },
@@ -1168,52 +784,80 @@ run_job()`
       { id: "gs-step-4", label: "04 Tooling & MCP" }
     ];
 
-    const STD_DOMAINS = [
-      { id: "all", label: "All Modules", tag: String(STD_MODULES.length) },
-      { id: "sync", label: "sync/", tag: "OS" },
-      { id: "core", label: "core/", tag: "RAII" },
-      { id: "async", label: "async/", tag: "I/O" },
-      { id: "net", label: "net/", tag: "HTTP" },
-      { id: "sys", label: "sys/", tag: "FFI" },
-      { id: "collections", label: "collections/", tag: "GEN" },
-      { id: "text", label: "text/", tag: "JSON" },
-      { id: "dev", label: "dev/", tag: "MCP" }
-    ];
-
-    const validPanels = new Set(["getting-started", "api", "stdlib", "architecture"]);
-    const apiKeys = Object.keys(API_DOCS);
+    const validPanels = new Set(["getting-started", "api", "architecture"]);
+    const totalModuleCount = Object.keys(ref.modules).length;
     const openGroups = {
       "getting-started": true,
-      api: true,
-      stdlib: true
+      api: true
+    };
+    const openNs = {
+      sync: true
     };
 
     let activePanel = "getting-started";
     let activeGsStep = "gs-step-1";
-    let activeApiKey = "thread";
-    let activeStdGroup = "all";
+    let apiMode = "index"; // "index" | "namespace" | "module"
+    let activeNsId = "sync";
+    let activeModId = "sync/thread";
+    let filterQuery = "";
+
+    function scrollToEl(el) {
+      if (!el) return;
+      const top = el.getBoundingClientRect().top + window.scrollY - 84;
+      window.scrollTo({
+        top: Math.max(0, top),
+        behavior: prefersReducedMotion() ? "auto" : "smooth"
+      });
+    }
 
     function applyUrlState() {
-      const raw = (window.location.hash || "").replace(/^#/, "");
-      if (raw.startsWith("api/")) {
-        const mod = raw.slice(4);
+      const raw = (window.location.hash || "").replace(/^#/, "").trim();
+      if (!raw) {
+        const qp = new URLSearchParams(window.location.search).get("tab");
+        if (qp === "stdlib" || qp === "api") {
+          activePanel = "api";
+          apiMode = "index";
+        } else if (qp && validPanels.has(qp)) {
+          activePanel = qp;
+        }
+        return;
+      }
+
+      if (raw === "api" || raw === "stdlib") {
         activePanel = "api";
-        if (API_DOCS[mod]) activeApiKey = mod;
+        apiMode = "index";
+        openGroups.api = true;
         return;
       }
-      if (raw.startsWith("stdlib/")) {
-        const grp = raw.slice(7);
-        activePanel = "stdlib";
-        if (STD_DOMAINS.some((d) => d.id === grp)) activeStdGroup = grp;
+
+      if (raw.startsWith("api/") || raw.startsWith("stdlib/")) {
+        const sub = raw.startsWith("api/") ? raw.slice(4) : raw.slice(7);
+        activePanel = "api";
+        openGroups.api = true;
+
+        const nsMatch = ref.getNamespace(sub);
+        if (nsMatch) {
+          apiMode = "namespace";
+          activeNsId = nsMatch.id;
+          openNs[nsMatch.id] = true;
+          return;
+        }
+
+        const modId = ref.resolveModuleId(sub);
+        if (modId && ref.modules[modId]) {
+          apiMode = "module";
+          activeModId = modId;
+          activeNsId = ref.modules[modId].ns;
+          openNs[activeNsId] = true;
+          return;
+        }
+
+        apiMode = "index";
         return;
       }
+
       if (validPanels.has(raw)) {
         activePanel = raw;
-        return;
-      }
-      const qp = new URLSearchParams(window.location.search).get("tab");
-      if (qp && validPanels.has(qp)) {
-        activePanel = qp;
       }
     }
 
@@ -1230,16 +874,52 @@ greet := name => {
 greet("Chop")`);
     }
 
-    const apiContent = document.querySelector(".api-content");
-    const apiTitle = document.getElementById("api-mod-title");
-    const apiSummary = document.getElementById("api-mod-summary");
-    const apiImportBtn = document.getElementById("api-import-copy");
-    const apiSymbols = document.getElementById("api-symbols");
-    const apiExampleCode = document.getElementById("api-example-code");
-    const apiExampleCopy = document.getElementById("api-example-copy");
-    const stdViewTitle = document.getElementById("std-view-title");
+    function moduleMatchesFilter(mod, ns, q) {
+      if (!q) return true;
+      const hay = [
+        mod.file,
+        mod.path,
+        mod.tag,
+        mod.summary,
+        ns.label,
+        ns.id,
+        ...(mod.members || []).map((m) => m.name)
+      ]
+        .join(" ")
+        .toLowerCase();
+      return hay.includes(q);
+    }
+
+    function navigateApi(mode, targetId, animate, updateHash) {
+      activePanel = "api";
+      openGroups.api = true;
+      apiMode = mode;
+
+      let hashStr = "#api";
+      if (mode === "namespace" && ref.getNamespace(targetId)) {
+        activeNsId = targetId;
+        openNs[targetId] = true;
+        hashStr = `#api/${targetId}`;
+      } else if (mode === "module") {
+        const resolved = ref.resolveModuleId(targetId) || targetId;
+        if (ref.modules[resolved]) {
+          activeModId = resolved;
+          activeNsId = ref.modules[resolved].ns;
+          openNs[activeNsId] = true;
+          hashStr = `#api/${resolved}`;
+        } else {
+          apiMode = "index";
+        }
+      }
+
+      renderMsdn(animate);
+      setPanel("api", false, updateHash ? hashStr : null);
+      window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
+    }
 
     function renderTree() {
+      const q = filterQuery.trim().toLowerCase();
+
       const gsItemsHtml = GS_STEPS.map(
         (s) => `
           <button
@@ -1252,44 +932,79 @@ greet("Chop")`);
         `
       ).join("");
 
-      const apiItemsHtml = apiKeys
-        .map((k) => {
-          const d = API_DOCS[k];
-          const active = activePanel === "api" && activeApiKey === k;
+      let matchCount = 0;
+      const nsBlocksHtml = ref.namespaces
+        .map((ns) => {
+          const mods = ns.modules
+            .map((id) => ref.modules[id])
+            .filter((m) => m && moduleMatchesFilter(m, ns, q));
+
+          if (q && mods.length === 0) return "";
+          matchCount += mods.length;
+
+          const isOpen = q ? true : Boolean(openNs[ns.id]);
+          const isNsActive =
+            activePanel === "api" && apiMode === "namespace" && activeNsId === ns.id;
+
+          const leavesHtml = mods
+            .map((m) => {
+              const activeLeaf =
+                activePanel === "api" && apiMode === "module" && activeModId === m.id;
+              return `
+                <button
+                  type="button"
+                  class="app-tree-leaf ${activeLeaf ? "is-active" : ""}"
+                  data-tree-mod="${m.id}"
+                >
+                  <span>${escapeHtml(m.file)}</span>
+                  <span class="app-tree-tag">${escapeHtml(m.tag)}</span>
+                </button>
+              `;
+            })
+            .join("");
+
           return `
-            <button
-              type="button"
-              class="app-tree-child is-mono ${active ? "is-active" : ""}"
-              data-tree-api="${k}"
-            >
-              <span>${escapeHtml(d.label)}</span>
-              <span class="app-tree-tag">${escapeHtml(d.tag)}</span>
-            </button>
+            <div class="app-tree-ns ${isOpen ? "is-open" : ""}">
+              <button
+                type="button"
+                class="app-tree-ns-head ${isNsActive ? "is-active" : ""}"
+                data-tree-ns="${ns.id}"
+                aria-expanded="${isOpen}"
+              >
+                <span>${escapeHtml(ns.label)}</span>
+                <span class="app-tree-ns-caret" aria-hidden="true">&rsaquo;</span>
+              </button>
+              <div class="app-tree-leaves">${leavesHtml}</div>
+            </div>
           `;
         })
         .join("");
 
-      const stdItemsHtml = STD_DOMAINS.map((d) => {
-        const active = activePanel === "stdlib" && activeStdGroup === d.id;
-        return `
-          <button
-            type="button"
-            class="app-tree-child ${d.id !== "all" ? "is-mono" : ""} ${active ? "is-active" : ""}"
-            data-tree-std="${d.id}"
-          >
-            <span>${escapeHtml(d.label)}</span>
-            <span class="app-tree-tag">${escapeHtml(d.tag)}</span>
-          </button>
-        `;
-      }).join("");
+      const allActive = activePanel === "api" && apiMode === "index";
+      const apiChildrenHtml = `
+        <button
+          type="button"
+          class="app-tree-child ${allActive ? "is-active" : ""}"
+          data-tree-api-index="1"
+        >
+          <span>All Namespaces</span>
+          <span class="app-tree-tag">${q ? matchCount : totalModuleCount}</span>
+        </button>
+        ${
+          nsBlocksHtml ||
+          `<div class="app-tree-child" style="cursor:default;color:var(--ink-subtle);">No matching modules</div>`
+        }
+      `;
+
+      const apiOpen = q ? true : openGroups.api;
 
       treeEl.innerHTML = `
-        <div class="app-tree-group ${openGroups["getting-started"] ? "is-open" : ""}">
+        <div class="app-tree-group ${!q && openGroups["getting-started"] ? "is-open" : ""}">
           <button
             type="button"
             class="app-tree-root ${activePanel === "getting-started" ? "is-active" : ""}"
             data-tree-root="getting-started"
-            aria-expanded="${openGroups["getting-started"]}"
+            aria-expanded="${!q && openGroups["getting-started"]}"
           >
             <span>Getting Started</span>
             <span class="app-tree-caret" aria-hidden="true">&rsaquo;</span>
@@ -1297,30 +1012,17 @@ greet("Chop")`);
           <div class="app-tree-children">${gsItemsHtml}</div>
         </div>
 
-        <div class="app-tree-group ${openGroups.api ? "is-open" : ""}">
+        <div class="app-tree-group ${apiOpen ? "is-open" : ""}">
           <button
             type="button"
             class="app-tree-root ${activePanel === "api" ? "is-active" : ""}"
             data-tree-root="api"
-            aria-expanded="${openGroups.api}"
+            aria-expanded="${apiOpen}"
           >
-            <span>API Reference</span>
+            <span>API &amp; Stdlib</span>
             <span class="app-tree-caret" aria-hidden="true">&rsaquo;</span>
           </button>
-          <div class="app-tree-children">${apiItemsHtml}</div>
-        </div>
-
-        <div class="app-tree-group ${openGroups.stdlib ? "is-open" : ""}">
-          <button
-            type="button"
-            class="app-tree-root ${activePanel === "stdlib" ? "is-active" : ""}"
-            data-tree-root="stdlib"
-            aria-expanded="${openGroups.stdlib}"
-          >
-            <span>Standard Library</span>
-            <span class="app-tree-caret" aria-hidden="true">&rsaquo;</span>
-          </button>
-          <div class="app-tree-children">${stdItemsHtml}</div>
+          <div class="app-tree-children">${apiChildrenHtml}</div>
         </div>
 
         <div class="app-tree-group">
@@ -1338,6 +1040,15 @@ greet("Chop")`);
       treeEl.querySelectorAll("[data-tree-root]").forEach((btn) => {
         btn.addEventListener("click", () => {
           const panel = btn.dataset.treeRoot;
+          if (panel === "api") {
+            if (activePanel === "api" && apiMode === "index") {
+              openGroups.api = !openGroups.api;
+              renderTree();
+              return;
+            }
+            navigateApi("index", null, true, true);
+            return;
+          }
           if (panel in openGroups) {
             if (activePanel === panel) {
               openGroups[panel] = !openGroups[panel];
@@ -1353,34 +1064,514 @@ greet("Chop")`);
         btn.addEventListener("click", () => {
           activeGsStep = btn.dataset.treeGs;
           setPanel("getting-started", false, "#getting-started");
-          const target = document.getElementById(activeGsStep);
-          if (target) {
-            const top = target.getBoundingClientRect().top + window.scrollY - 84;
-            window.scrollTo({ top: Math.max(0, top), behavior: prefersReducedMotion() ? "auto" : "smooth" });
+          scrollToEl(document.getElementById(activeGsStep));
+        });
+      });
+
+      treeEl.querySelectorAll("[data-tree-api-index]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          navigateApi("index", null, true, true);
+        });
+      });
+
+      treeEl.querySelectorAll("[data-tree-ns]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const nsId = btn.dataset.treeNs;
+          const alreadyHere =
+            activePanel === "api" && apiMode === "namespace" && activeNsId === nsId;
+          if (alreadyHere) {
+            openNs[nsId] = !openNs[nsId];
+            renderTree();
+          } else {
+            openNs[nsId] = true;
+            navigateApi("namespace", nsId, true, true);
           }
         });
       });
 
-      treeEl.querySelectorAll("[data-tree-api]").forEach((btn) => {
+      treeEl.querySelectorAll("[data-tree-mod]").forEach((btn) => {
         btn.addEventListener("click", () => {
-          activeApiKey = btn.dataset.treeApi;
-          openGroups.api = true;
-          renderApi(true);
-          setPanel("api", false, `#api/${activeApiKey}`);
-          window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
+          navigateApi("module", btn.dataset.treeMod, true, true);
         });
       });
+    }
 
-      treeEl.querySelectorAll("[data-tree-std]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          activeStdGroup = btn.dataset.treeStd;
-          openGroups.stdlib = true;
-          renderStd(true);
-          const hash = activeStdGroup === "all" ? "#stdlib" : `#stdlib/${activeStdGroup}`;
-          setPanel("stdlib", false, hash);
-          window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
+    function wireMsdnInteractions() {
+      msdnRoot.querySelectorAll("[data-nav-index]").forEach((btn) => {
+        btn.addEventListener("click", () => navigateApi("index", null, true, true));
+      });
+      msdnRoot.querySelectorAll("[data-nav-ns]").forEach((btn) => {
+        btn.addEventListener("click", () =>
+          navigateApi("namespace", btn.dataset.navNs, true, true)
+        );
+      });
+      msdnRoot.querySelectorAll("[data-nav-mod]").forEach((btn) => {
+        btn.addEventListener("click", () =>
+          navigateApi("module", btn.dataset.navMod, true, true)
+        );
+      });
+      msdnRoot.querySelectorAll("[data-scroll-to]").forEach((el) => {
+        el.addEventListener("click", (e) => {
+          e.preventDefault();
+          const target = document.getElementById(el.dataset.scrollTo);
+          scrollToEl(target);
         });
       });
+      msdnRoot.querySelectorAll("[data-copy-import]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          copyText(btn.dataset.copyImport, btn, "Copy $import");
+        });
+      });
+      msdnRoot.querySelectorAll("[data-copy-ex]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          copyText(btn.dataset.copyEx, btn, "Copy");
+        });
+      });
+    }
+
+    function renderIndexView() {
+      const tocLinks = ref.namespaces
+        .map(
+          (ns) =>
+            `<a href="#msdn-ns-${ns.id}" data-scroll-to="msdn-ns-${ns.id}">${escapeHtml(ns.label)}</a>`
+        )
+        .join("");
+
+      const sectionsHtml = ref.namespaces
+        .map((ns) => {
+          const rowsHtml = ns.modules
+            .map((id) => {
+              const m = ref.modules[id];
+              if (!m) return "";
+              return `
+                <tr>
+                  <td style="white-space:nowrap;">
+                    <button type="button" class="msdn-link-btn" data-nav-mod="${m.id}">
+                      ${escapeHtml(m.path)}
+                    </button>
+                  </td>
+                  <td>${renderInlineCode(m.summary)}</td>
+                  <td style="white-space:nowrap;">
+                    <button
+                      type="button"
+                      class="std-copy"
+                      data-copy-import="${escapeHtml(m.importLine)}"
+                    >Copy $import</button>
+                  </td>
+                </tr>
+              `;
+            })
+            .join("");
+
+          return `
+            <section id="msdn-ns-${ns.id}" class="msdn-ns-section">
+              <div class="msdn-ns-bar">
+                <h3 class="msdn-ns-name">
+                  <button type="button" class="msdn-link-btn" style="font-size:inherit;font-weight:600;" data-nav-ns="${ns.id}">
+                    ${escapeHtml(ns.label)}
+                  </button>
+                </h3>
+                <p class="msdn-ns-desc">${escapeHtml(ns.summary)}</p>
+              </div>
+              <div class="msdn-table-wrap">
+                <table class="msdn-table">
+                  <thead>
+                    <tr>
+                      <th style="width:28%;">Module</th>
+                      <th>Description</th>
+                      <th style="width:1%;">Import</th>
+                    </tr>
+                  </thead>
+                  <tbody>${rowsHtml}</tbody>
+                </table>
+              </div>
+            </section>
+          `;
+        })
+        .join("");
+
+      msdnRoot.innerHTML = `
+        <div class="msdn-crumb" aria-label="Breadcrumb">
+          <span class="cur">API &amp; Standard Library</span>
+        </div>
+
+        <h2 class="msdn-title">Chop API &amp; Standard Library Reference<span class="accent-period">.</span></h2>
+        <p class="msdn-lead">
+          All <strong>${totalModuleCount} pure-Chop modules</strong> across <strong>${ref.namespaces.length} namespaces</strong>
+          are embedded directly in both the native <code>chop</code> binary and the WebAssembly bundle.
+          Select any namespace or module below — or filter live in the sidebar — to inspect signatures, parameter tables, remarks, and runnable examples.
+        </p>
+
+        <div class="msdn-meta-grid">
+          <div class="msdn-meta-cell">
+            <span class="msdn-meta-k">Namespaces</span>
+            <span class="msdn-meta-v">${ref.namespaces.length} Domains</span>
+          </div>
+          <div class="msdn-meta-cell">
+            <span class="msdn-meta-k">Embedded Modules</span>
+            <span class="msdn-meta-v">${totalModuleCount} Pure-Chop .ch</span>
+          </div>
+          <div class="msdn-meta-cell">
+            <span class="msdn-meta-k">Memory Model</span>
+            <span class="msdn-meta-v">Zero-GC RAII (~)</span>
+          </div>
+          <div class="msdn-meta-cell">
+            <span class="msdn-meta-k">Thread Safety</span>
+            <span class="msdn-meta-v">Static Send Check</span>
+          </div>
+        </div>
+
+        <div class="msdn-toc" aria-label="In this article">
+          <span class="msdn-toc-label">Namespaces</span>
+          ${tocLinks}
+        </div>
+
+        ${sectionsHtml}
+      `;
+    }
+
+    function renderNamespaceView(nsId) {
+      const ns = ref.getNamespace(nsId) || ref.namespaces[0];
+      const rowsHtml = ns.modules
+        .map((id) => {
+          const m = ref.modules[id];
+          if (!m) return "";
+          return `
+            <tr>
+              <td style="white-space:nowrap;">
+                <button type="button" class="msdn-link-btn" data-nav-mod="${m.id}">
+                  ${escapeHtml(m.file)}
+                </button>
+              </td>
+              <td style="white-space:nowrap;"><code>${escapeHtml(m.target)}</code></td>
+              <td>${renderInlineCode(m.summary)}</td>
+              <td style="white-space:nowrap;">
+                <button
+                  type="button"
+                  class="std-copy"
+                  data-copy-import="${escapeHtml(m.importLine)}"
+                >Copy $import</button>
+              </td>
+            </tr>
+          `;
+        })
+        .join("");
+
+      const overviewHtml = (ns.overview || [])
+        .map((p) => `<p class="msdn-prose">${renderInlineCode(p)}</p>`)
+        .join("");
+
+      const otherNsHtml = ref.namespaces
+        .filter((o) => o.id !== ns.id)
+        .map(
+          (o) =>
+            `<button type="button" class="msdn-see-btn" data-nav-ns="${o.id}">${escapeHtml(o.label)}</button>`
+        )
+        .join("");
+
+      msdnRoot.innerHTML = `
+        <div class="msdn-crumb" aria-label="Breadcrumb">
+          <button type="button" data-nav-index="1">API &amp; Standard Library</button>
+          <span class="sep">/</span>
+          <span class="cur">${escapeHtml(ns.label)}</span>
+        </div>
+
+        <h2 class="msdn-title"><code>${escapeHtml(ns.label)}</code> Namespace</h2>
+        <p class="msdn-lead">${renderInlineCode(ns.summary)}</p>
+
+        <div class="msdn-meta-grid">
+          <div class="msdn-meta-cell">
+            <span class="msdn-meta-k">Namespace</span>
+            <span class="msdn-meta-v">${escapeHtml(ns.label)}</span>
+          </div>
+          <div class="msdn-meta-cell">
+            <span class="msdn-meta-k">Modules</span>
+            <span class="msdn-meta-v">${ns.modules.length} embedded</span>
+          </div>
+          <div class="msdn-meta-cell">
+            <span class="msdn-meta-k">Category</span>
+            <span class="msdn-meta-v">${escapeHtml(ns.tag)}</span>
+          </div>
+          <div class="msdn-meta-cell">
+            <span class="msdn-meta-k">Import Prefix</span>
+            <span class="msdn-meta-v">$import ${escapeHtml(ns.label)}/</span>
+          </div>
+        </div>
+
+        <section class="msdn-section">
+          <h3 class="msdn-h3">Overview</h3>
+          ${overviewHtml}
+        </section>
+
+        <section class="msdn-section">
+          <h3 class="msdn-h3">Modules in ${escapeHtml(ns.label)}</h3>
+          <div class="msdn-table-wrap">
+            <table class="msdn-table">
+              <thead>
+                <tr>
+                  <th style="width:20%;">Module</th>
+                  <th style="width:16%;">Target</th>
+                  <th>Description</th>
+                  <th style="width:1%;">Import</th>
+                </tr>
+              </thead>
+              <tbody>${rowsHtml}</tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="msdn-section">
+          <h3 class="msdn-h3">Other Namespaces</h3>
+          <div class="msdn-see-also">${otherNsHtml}</div>
+        </section>
+      `;
+    }
+
+    function renderModuleView(modId) {
+      const mod = ref.modules[modId];
+      if (!mod) {
+        renderIndexView();
+        return;
+      }
+      const ns = ref.getNamespace(mod.ns);
+
+      const overviewHtml = (mod.overview || [])
+        .map((p) => `<p class="msdn-prose">${renderInlineCode(p)}</p>`)
+        .join("");
+
+      const summaryRowsHtml = (mod.members || [])
+        .map(
+          (mem) => `
+          <tr>
+            <td>
+              <button type="button" class="msdn-link-btn" data-scroll-to="msdn-mem-${mem.id}">
+                ${escapeHtml(mem.name)}
+              </button>
+            </td>
+            <td style="white-space:nowrap;"><code>${escapeHtml(mem.kind)}</code></td>
+            <td>${renderInlineCode(mem.summary)}</td>
+          </tr>
+        `
+        )
+        .join("");
+
+      const memberCardsHtml = (mod.members || [])
+        .map((mem) => {
+          const paramsHtml =
+            mem.params && mem.params.length
+              ? `
+                <div>
+                  <div class="msdn-sublabel">Parameters</div>
+                  <div class="msdn-table-wrap">
+                    <table class="msdn-table">
+                      <thead>
+                        <tr>
+                          <th style="width:20%;">Name</th>
+                          <th style="width:28%;">Type</th>
+                          <th>Description</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        ${mem.params
+                          .map(
+                            (p) => `
+                          <tr>
+                            <td><code>${escapeHtml(p.name)}</code></td>
+                            <td><code>${escapeHtml(p.type)}</code></td>
+                            <td>${renderInlineCode(p.desc)}</td>
+                          </tr>
+                        `
+                          )
+                          .join("")}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              `
+              : "";
+
+          return `
+            <article id="msdn-mem-${mem.id}" class="msdn-member">
+              <div class="msdn-member-head">
+                <h4 class="msdn-member-name">${escapeHtml(mem.name)}</h4>
+                <span class="msdn-member-kind">${escapeHtml(mem.kind)}</span>
+              </div>
+              <div class="msdn-member-body">
+                <p class="msdn-prose" style="margin:0;">${renderInlineCode(mem.summary)}</p>
+                <div>
+                  <div class="msdn-sublabel">Syntax</div>
+                  <pre class="msdn-sig-box"><code>${highlightChop(mem.syntax)}</code></pre>
+                </div>
+                ${paramsHtml}
+                <div>
+                  <div class="msdn-sublabel">Returns</div>
+                  <div class="msdn-returns">${renderInlineCode(mem.returns)}</div>
+                </div>
+              </div>
+            </article>
+          `;
+        })
+        .join("");
+
+      const remarksHtml = (mod.remarks || [])
+        .map(
+          (r) => `
+          <div class="msdn-callout ${r.kind === "important" ? "is-important" : ""}">
+            <span class="msdn-callout-title">${escapeHtml(r.kind === "important" ? "Important" : "Note")} &middot; ${escapeHtml(r.title)}</span>
+            <div>${renderInlineCode(r.body)}</div>
+          </div>
+        `
+        )
+        .join("");
+
+      const examplesHtml = (mod.examples || [])
+        .map((ex, idx) => {
+          const pgBtn = ex.playgroundId
+            ? `<a class="icon-btn" href="./playground.html?ex=${encodeURIComponent(ex.playgroundId)}">Try in Playground &rarr;</a>`
+            : "";
+          return `
+            <article class="msdn-example">
+              <div class="msdn-ex-head">
+                <div>
+                  <h4 class="msdn-ex-title">Example ${idx + 1}: ${escapeHtml(ex.title)}</h4>
+                  <p class="msdn-ex-desc">${renderInlineCode(ex.desc)}</p>
+                </div>
+                <div class="msdn-ex-actions">
+                  ${pgBtn}
+                  <button
+                    type="button"
+                    class="icon-btn"
+                    data-copy-ex="${escapeHtml(ex.code)}"
+                  >Copy</button>
+                </div>
+              </div>
+              <div class="msdn-ex-code">
+                <pre class="code-pre"><code>${highlightChop(ex.code)}</code></pre>
+              </div>
+              <div class="msdn-ex-out">
+                <span class="msdn-ex-out-label ${ex.isErr ? "is-err" : ""}">${ex.isErr ? "Compile Error" : "Output"}</span>
+                <pre style="margin:0;font-family:inherit;white-space:pre-wrap;">${escapeHtml(ex.output)}</pre>
+              </div>
+            </article>
+          `;
+        })
+        .join("");
+
+      const seeAlsoHtml = (mod.seeAlso || [])
+        .map((id) => {
+          const target = ref.modules[id];
+          if (!target) return "";
+          return `<button type="button" class="msdn-see-btn" data-nav-mod="${target.id}">${escapeHtml(target.path)}</button>`;
+        })
+        .join("");
+
+      msdnRoot.innerHTML = `
+        <div class="msdn-crumb" aria-label="Breadcrumb">
+          <button type="button" data-nav-index="1">API &amp; Standard Library</button>
+          <span class="sep">/</span>
+          <button type="button" data-nav-ns="${mod.ns}">${escapeHtml(ns ? ns.label : "std/" + mod.ns)}</button>
+          <span class="sep">/</span>
+          <span class="cur">${escapeHtml(mod.file)}</span>
+        </div>
+
+        <h2 class="msdn-title"><code>${escapeHtml(mod.path)}</code></h2>
+        <p class="msdn-lead">${renderInlineCode(mod.summary)}</p>
+
+        <div class="msdn-meta-grid">
+          <div class="msdn-meta-cell">
+            <span class="msdn-meta-k">Namespace</span>
+            <span class="msdn-meta-v">
+              <button type="button" class="msdn-link-btn" style="font-size:12px;" data-nav-ns="${mod.ns}">
+                ${escapeHtml(ns ? ns.label : "std/" + mod.ns)}
+              </button>
+            </span>
+          </div>
+          <div class="msdn-meta-cell">
+            <span class="msdn-meta-k">Memory</span>
+            <span class="msdn-meta-v">${escapeHtml(mod.memory)}</span>
+          </div>
+          <div class="msdn-meta-cell">
+            <span class="msdn-meta-k">Thread Safety</span>
+            <span class="msdn-meta-v">${escapeHtml(mod.threadSafety)}</span>
+          </div>
+          <div class="msdn-meta-cell">
+            <span class="msdn-meta-k">Target</span>
+            <span class="msdn-meta-v">${escapeHtml(mod.target)}</span>
+          </div>
+        </div>
+
+        <div class="msdn-import-box">
+          <code class="msdn-import-code">${highlightChop(mod.importLine)}</code>
+          <button
+            type="button"
+            class="icon-btn"
+            data-copy-import="${escapeHtml(mod.importLine)}"
+          >Copy $import</button>
+        </div>
+
+        <div class="msdn-toc" aria-label="In this article">
+          <span class="msdn-toc-label">In this article</span>
+          <a href="#msdn-sec-overview" data-scroll-to="msdn-sec-overview">Overview</a>
+          <a href="#msdn-sec-members" data-scroll-to="msdn-sec-members">Members</a>
+          <a href="#msdn-sec-reference" data-scroll-to="msdn-sec-reference">Detailed Reference</a>
+          <a href="#msdn-sec-remarks" data-scroll-to="msdn-sec-remarks">Remarks</a>
+          <a href="#msdn-sec-examples" data-scroll-to="msdn-sec-examples">Examples</a>
+          <a href="#msdn-sec-seealso" data-scroll-to="msdn-sec-seealso">See Also</a>
+        </div>
+
+        <section id="msdn-sec-overview" class="msdn-section">
+          <h3 class="msdn-h3">Overview</h3>
+          ${overviewHtml}
+        </section>
+
+        <section id="msdn-sec-members" class="msdn-section">
+          <h3 class="msdn-h3">Members</h3>
+          <div class="msdn-table-wrap">
+            <table class="msdn-table">
+              <thead>
+                <tr>
+                  <th style="width:28%;">Member</th>
+                  <th style="width:15%;">Kind</th>
+                  <th>Description</th>
+                </tr>
+              </thead>
+              <tbody>${summaryRowsHtml}</tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="msdn-sec-reference" class="msdn-section">
+          <h3 class="msdn-h3">Detailed Member Reference</h3>
+          <div class="msdn-member-list">${memberCardsHtml}</div>
+        </section>
+
+        <section id="msdn-sec-remarks" class="msdn-section">
+          <h3 class="msdn-h3">Remarks</h3>
+          <div class="msdn-callouts">${remarksHtml}</div>
+        </section>
+
+        <section id="msdn-sec-examples" class="msdn-section">
+          <h3 class="msdn-h3">Examples</h3>
+          <div class="msdn-examples">${examplesHtml}</div>
+        </section>
+
+        <section id="msdn-sec-seealso" class="msdn-section">
+          <h3 class="msdn-h3">See Also</h3>
+          <div class="msdn-see-also">${seeAlsoHtml}</div>
+        </section>
+      `;
+    }
+
+    function renderMsdn(animate) {
+      if (apiMode === "module") {
+        renderModuleView(activeModId);
+      } else if (apiMode === "namespace") {
+        renderNamespaceView(activeNsId);
+      } else {
+        renderIndexView();
+      }
+      wireMsdnInteractions();
+      if (animate) animateSwap(msdnRoot);
     }
 
     function setPanel(panelName, animate, hashStr) {
@@ -1397,105 +1588,22 @@ greet("Chop")`);
       }
     }
 
-    function renderApi(animate) {
-      const cur = API_DOCS[activeApiKey];
-      if (!cur || !apiTitle) return;
-      apiTitle.textContent = cur.path;
-      apiSummary.textContent = cur.summary;
-      apiImportBtn.dataset.imp = cur.importLine;
-
-      apiSymbols.innerHTML = cur.symbols
-        .map(
-          (s) => `
-          <div class="api-sym">
-            <div class="api-sig-row">
-              <span class="api-sig"><span class="sig-fn">${escapeHtml(s.fn)}</span>${escapeHtml(s.params)}</span>
-              <span class="api-ret">${escapeHtml(s.ret)}</span>
-            </div>
-            <p class="api-sym-desc">${s.desc}</p>
-          </div>
-        `
-        )
-        .join("");
-
-      apiExampleCode.innerHTML = highlightChop(cur.example);
-      apiExampleCopy.dataset.ex = cur.example;
-
-      if (animate) animateSwap(apiContent);
-    }
-
-    if (apiImportBtn) {
-      apiImportBtn.addEventListener("click", () => {
-        copyText(apiImportBtn.dataset.imp, apiImportBtn, "Copy $import");
-      });
-    }
-    if (apiExampleCopy) {
-      apiExampleCopy.addEventListener("click", () => {
-        copyText(apiExampleCopy.dataset.ex, apiExampleCopy, "Copy");
-      });
-    }
-
-    function renderStd(animate) {
-      const items =
-        activeStdGroup === "all"
-          ? STD_MODULES
-          : STD_MODULES.filter((m) => m.group === activeStdGroup);
-
-      if (stdViewTitle) {
-        stdViewTitle.innerHTML =
-          activeStdGroup === "all"
-            ? `Pure-Chop standard library<span class="accent-period">.</span>`
-            : `std/${escapeHtml(activeStdGroup)}/<span class="accent-period">.</span>`;
-      }
-
-      stdList.innerHTML = items
-        .map((m) => {
-          const alias = m.name.replace(/\.ch$/, "");
-          const importLine = `${alias} := $import std/${m.group}/${m.name}`;
-          const apiBtn = m.apiKey
-            ? `<button type="button" class="std-copy" data-jump-api="${m.apiKey}">API docs</button>`
-            : "";
-          return `
-            <div class="std-item">
-              <div class="std-path">std/<span class="std-group">${m.group}</span>/${m.name}</div>
-              <div class="std-desc">${m.desc}</div>
-              <div style="display:flex;gap:6px;align-items:center;">
-                ${apiBtn}
-                <button
-                  type="button"
-                  class="std-copy"
-                  data-import="${escapeHtml(importLine)}"
-                  aria-label="Copy import for std/${m.group}/${m.name}"
-                >Copy $import</button>
-              </div>
-            </div>
-          `;
-        })
-        .join("");
-
-      if (animate) animateSwap(stdList);
-
-      stdList.querySelectorAll("[data-import]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          copyText(btn.dataset.import, btn, "Copy $import");
-        });
-      });
-
-      stdList.querySelectorAll("[data-jump-api]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          activeApiKey = btn.dataset.jumpApi;
-          openGroups.api = true;
-          renderApi(false);
-          setPanel("api", true, `#api/${activeApiKey}`);
-          window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
-        });
+    if (filterInput) {
+      filterInput.addEventListener("input", () => {
+        filterQuery = filterInput.value || "";
+        renderTree();
       });
     }
 
     document.querySelectorAll("[data-open-docs]").forEach((link) => {
       link.addEventListener("click", (e) => {
         e.preventDefault();
-        const target = link.dataset.openDocs;
+        const rawTarget = link.dataset.openDocs;
+        const target = rawTarget === "stdlib" ? "api" : rawTarget;
+        if (target === "api") {
+          navigateApi("index", null, true, true);
+          return;
+        }
         if (target in openGroups) openGroups[target] = true;
         setPanel(target, true, `#${target}`);
         window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
@@ -1504,14 +1612,12 @@ greet("Chop")`);
 
     window.addEventListener("hashchange", () => {
       applyUrlState();
-      renderApi(false);
-      renderStd(false);
+      renderMsdn(false);
       setPanel(activePanel, true);
     });
 
     applyUrlState();
-    renderApi(false);
-    renderStd(false);
+    renderMsdn(false);
     setPanel(activePanel, false);
   }
 
