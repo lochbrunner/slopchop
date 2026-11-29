@@ -2348,13 +2348,13 @@ stdout run()
     }
 
     function syncEditorVisuals(val) {
-      highlightEl.innerHTML = highlightChop(val + "\n");
+      highlightEl.innerHTML = highlightChop(val + "\n\n");
       const lineCount = Math.max(1, val.split("\n").length);
       let nums = "";
       for (let i = 1; i <= lineCount; i++) {
         nums += i + "\n";
       }
-      gutterEl.textContent = nums;
+      gutterEl.textContent = nums + "\n";
       syncScroll();
     }
 
@@ -2527,6 +2527,17 @@ stdout run()
     });
 
     textareaEl.addEventListener("scroll", syncScroll);
+    gutterEl.addEventListener(
+      "wheel",
+      (e) => {
+        if (Math.abs(e.deltaY) > 0) {
+          textareaEl.scrollTop += e.deltaY;
+          syncScroll();
+          e.preventDefault();
+        }
+      },
+      { passive: false }
+    );
 
     textareaEl.addEventListener("keydown", (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {

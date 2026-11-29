@@ -3360,86 +3360,148 @@ button {
   align-items: center;
 }
 
-/* Full-Viewport Playground Centered Workspace */
+/* Viewport-Locked Full-Space Playground (editor scrolls internally, not the outer page) */
+body.page-playground {
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+body.page-playground .app-shell {
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+body.page-playground .app-sidebar {
+  position: static;
+  height: 100%;
+}
+
+body.page-playground .app-main {
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
 .pg-workspace {
   width: 100%;
   max-width: 1120px;
-  padding: 24px 36px 40px;
+  flex: 1;
+  height: 100%;
+  min-height: 0;
+  padding: 20px 32px 24px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 }
 
 .pg-board {
+  flex: 1;
+  min-height: 0;
   background: var(--bg);
   border: 1px solid var(--border);
   box-shadow: var(--shadow-sm);
   display: flex;
   flex-direction: column;
+  overflow: hidden;
+}
+
+body.page-playground .pg-head,
+body.page-playground .pg-files-bar {
+  flex-shrink: 0;
 }
 
 .pg-split {
+  flex: 1;
+  min-height: 0;
+  height: 100%;
   display: grid;
   grid-template-columns: minmax(0, 1.38fr) minmax(300px, 0.82fr);
+  grid-template-rows: minmax(0, 1fr);
   align-items: stretch;
-  min-height: calc(100vh - 244px);
+  overflow: hidden;
 }
 
 .pg-split-editor {
   min-width: 0;
+  min-height: 0;
+  height: 100%;
   display: flex;
   flex-direction: column;
   background: var(--bg);
+  overflow: hidden;
 }
 
 .pg-split-editor .pg-editor-wrap {
-  height: auto;
-  min-height: calc(100vh - 280px);
+  height: 100%;
+  min-height: 0;
   flex: 1;
-  overflow: visible;
+  overflow: hidden;
+}
+
+.pg-split-editor .pg-gutter {
+  height: 100%;
+  padding-bottom: 48px;
+  overflow: hidden;
 }
 
 .pg-split-editor .pg-editor-stack {
-  height: auto;
-  min-height: 100%;
-  overflow: visible;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .pg-split-editor .pg-code-layer {
-  position: relative;
-  inset: auto;
-  height: auto;
-  min-height: 100%;
-  overflow-x: hidden;
-  overflow-y: hidden;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding-bottom: 48px;
+  overflow: hidden;
 }
 
 .pg-split-editor .pg-textarea {
   position: absolute;
   inset: 0;
+  width: 100%;
   height: 100%;
-  overflow-y: hidden;
+  overflow-y: auto;
   overflow-x: auto;
 }
 
 .pg-split-output {
   min-width: 0;
+  min-height: 0;
+  height: 100%;
   border-left: 1px solid var(--border);
   background: var(--bg-code);
   display: flex;
   flex-direction: column;
+  overflow: hidden;
 }
 
 .pg-split-output .pg-output {
   border-top: none;
   flex: 1;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .pg-split-output .pg-out-body {
-  min-height: 220px;
+  min-height: 0;
   max-height: none;
   flex: 1;
+  overflow-y: auto;
 }
 
 .pg-split-output .pg-highlights {
   margin-top: auto;
+  flex-shrink: 0;
+  max-height: 38%;
+  overflow-y: auto;
 }
 
 /* Docs Centered Workspace */
@@ -4110,21 +4172,52 @@ button {
 @media (max-width: 1120px) {
   .pg-split {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1.35fr) minmax(170px, 0.65fr);
     min-height: 0;
   }
   .pg-split-editor .pg-editor-wrap {
-    min-height: 300px;
+    min-height: 0;
+    height: 100%;
   }
   .pg-split-output {
     border-left: none;
     border-top: 1px solid var(--border);
   }
   .pg-split-output .pg-out-body {
-    min-height: 140px;
+    min-height: 0;
   }
 }
 
 @media (max-width: 920px) {
+  body.page-playground {
+    height: auto;
+    overflow: auto;
+  }
+  body.page-playground .app-shell,
+  body.page-playground .app-main,
+  body.page-playground .pg-workspace,
+  body.page-playground .pg-board,
+  body.page-playground .pg-split,
+  body.page-playground .pg-split-editor,
+  body.page-playground .pg-split-output,
+  body.page-playground .pg-split-output .pg-output {
+    height: auto;
+    overflow: visible;
+  }
+  body.page-playground .pg-split {
+    grid-template-rows: auto auto;
+  }
+  body.page-playground .pg-split-editor .pg-editor-wrap {
+    height: 320px;
+  }
+  body.page-playground .pg-split-output .pg-out-body {
+    min-height: 140px;
+    max-height: 240px;
+  }
+  body.page-playground .pg-split-output .pg-highlights {
+    max-height: none;
+    overflow: visible;
+  }
   .msdn-meta-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
