@@ -6,7 +6,7 @@
   <title>For Agents (MCP) — Chop (Humanity’s Last Coding Language)</title>
   <meta
     name="description"
-    content="Chop is built for AI agents as first-class citizens: 20 AST-indexed MCP tools, isolated per-agent copy-on-write RAM overlays, advisory AST claims, and atomic semantic merges."
+    content="Chop is built for AI agents as first-class citizens: 21 AST-indexed MCP tools, isolated per-agent copy-on-write RAM overlays, advisory AST claims, atomic semantic merges, and measured benchmarks vs. Direct CLI."
   />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -89,16 +89,20 @@
         <span class="eyebrow">Agent-First Architecture</span>
         <h1 class="subhero-title">Made for agents as first-class citizens<span class="accent-period">.</span></h1>
         <p class="subhero-lead">
-          Chop ships a 20-tool AST-indexed MCP server (<code>chop mcp.ch</code>) and a shared
-          multi-agent RAM workspace directly inside the compiler — no fragile line diffs, no blind rebuilds.
+          Chop ships a 21-tool AST-indexed MCP server (<code>chop mcp.ch</code>) and a shared
+          multi-agent RAM workspace directly inside the compiler — 2.5&times; faster and 51% fewer
+          tokens than direct file + CLI workflows.
         </p>
         <div class="subhero-actions">
-          <a class="btn btn-primary" href="#mcp-workflow">
-            <span>Inspect Swarm Protocol</span>
+          <a class="btn btn-primary" href="#mcp-benchmarks">
+            <span>View MCP Benchmarks</span>
             <span class="btn-arrow" aria-hidden="true">&rarr;</span>
           </a>
+          <a class="btn btn-secondary" href="#mcp-workflow">
+            Inspect Swarm Protocol
+          </a>
           <a class="btn btn-secondary" href="#mcp-catalog">
-            Browse All 20 Tools
+            Browse All 21 Tools
           </a>
         </div>
       </div>
@@ -181,6 +185,177 @@
       </div>
     </section>
 
+    <!-- Measured MCP vs. Direct File + CLI Benchmarks -->
+    <section id="mcp-benchmarks" class="section section-divider reveal" aria-label="Measured MCP vs Direct CLI benchmarks">
+      <div class="container">
+        <div class="section-header">
+          <span class="eyebrow">Measured Efficiency</span>
+          <h2 class="section-title">MCP vs. Direct File + CLI on a real 8-module project.</h2>
+          <p class="section-lead">
+            End-to-end benchmark building, extending, renaming, debugging, and concurrently
+            merging <strong>TaskFlow</strong> (8 modules, 567 LOC — JSON codec, CLI, store, query,
+            analytics, and 5-test suite) through <code>chop mcp.ch</code> vs. direct disk reads/writes
+            and <code>chop build.ch</code> CLI invocations.
+          </p>
+        </div>
+
+        <div class="mcp-bench-shell">
+          <div class="mcp-kpi-grid" aria-label="Headline MCP efficiency gains">
+            <div class="mcp-kpi-cell">
+              <div class="mcp-kpi-val">2.5<span class="unit">&times;</span></div>
+              <p class="mcp-kpi-label">Faster session execution vs. Direct CLI (<code>2.75s</code> vs. <code>6.87s</code>; <code>1.41&times;</code> even incl. 2.1s boot)</p>
+            </div>
+            <div class="mcp-kpi-cell">
+              <div class="mcp-kpi-val">&minus;51<span class="unit">%</span></div>
+              <p class="mcp-kpi-label">Fewer estimated LLM tokens across all 4 workflows (<code>10.5k</code> vs. <code>21.6k</code> tokens)</p>
+            </div>
+            <div class="mcp-kpi-cell">
+              <div class="mcp-kpi-val">9.3<span class="unit">&times;</span></div>
+              <p class="mcp-kpi-label">Faster iterative feature + live eval cycle (<code>140 ms</code> vs. <code>1,308 ms</code> on W2)</p>
+            </div>
+            <div class="mcp-kpi-cell">
+              <div class="mcp-kpi-val">0<span class="unit"> broken</span></div>
+              <p class="mcp-kpi-label">Intermediate broken disk states across refactors &amp; debugging (vs. <code>3</code> in Direct CLI)</p>
+            </div>
+          </div>
+
+          <div class="segmented-wrap">
+            <div class="segmented" role="tablist" aria-label="MCP benchmark view">
+              <button
+                id="mcp-bench-tab-latency"
+                type="button"
+                role="tab"
+                class="seg-btn is-active"
+                data-mcp-bench-tab="latency"
+                aria-selected="true"
+              >
+                Latency (ms)
+              </button>
+              <button
+                id="mcp-bench-tab-tokens"
+                type="button"
+                role="tab"
+                class="seg-btn"
+                data-mcp-bench-tab="tokens"
+                aria-selected="false"
+              >
+                LLM Tokens
+              </button>
+              <button
+                id="mcp-bench-tab-swarm"
+                type="button"
+                role="tab"
+                class="seg-btn"
+                data-mcp-bench-tab="swarm"
+                aria-selected="false"
+              >
+                Swarm Mode
+              </button>
+            </div>
+          </div>
+
+          <div class="bench-panel">
+            <div id="mcp-bench-legend" class="mcp-bench-legend"></div>
+            <div id="mcp-bench-list" class="bench-list"></div>
+            <div class="bench-footnote">
+              <span id="mcp-bench-footnote"></span>
+              <span class="mcp-group-badge">TaskFlow · 8 modules · 567 LOC</span>
+            </div>
+          </div>
+
+          <div class="mcp-table-wrap">
+            <table class="mcp-bench-table">
+              <thead>
+                <tr>
+                  <th>Approach</th>
+                  <th class="is-num">Session Time (W1&ndash;W4)</th>
+                  <th class="is-num">Incl. Warm Boot</th>
+                  <th class="is-num">Est. Tokens</th>
+                  <th class="is-num">Calls</th>
+                  <th class="is-num">Broken Disk Writes</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Old-School Direct File + CLI</td>
+                  <td class="is-num">6,873 ms</td>
+                  <td class="is-num">6,873 ms</td>
+                  <td class="is-num">21,627</td>
+                  <td class="is-num">34</td>
+                  <td class="is-num">3</td>
+                </tr>
+                <tr>
+                  <td>MCP Baseline (before optimizations)</td>
+                  <td class="is-num">14,426 ms</td>
+                  <td class="is-num">~16,500 ms</td>
+                  <td class="is-num">25,165</td>
+                  <td class="is-num">28</td>
+                  <td class="is-num">0</td>
+                </tr>
+                <tr>
+                  <td>MCP Optimized (drop-in, same 28 calls)</td>
+                  <td class="is-num is-win">3,808 ms</td>
+                  <td class="is-num is-win">5,884 ms</td>
+                  <td class="is-num is-win">12,426 (&minus;43%)</td>
+                  <td class="is-num">28</td>
+                  <td class="is-num is-win">0</td>
+                </tr>
+                <tr class="is-highlight">
+                  <td><strong>MCP Optimized + <code>chop_patch_batch</code></strong></td>
+                  <td class="is-num is-win">2,748 ms (2.5&times;)</td>
+                  <td class="is-num is-win">4,872 ms (1.4&times;)</td>
+                  <td class="is-num is-win">10,514 (&minus;51%)</td>
+                  <td class="is-num is-win">20 (&minus;41%)</td>
+                  <td class="is-num is-win">0</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <p class="mcp-bench-note">
+            <strong>Startup amortization:</strong> <code>chop mcp.ch</code> pays a one-time ~2.08s
+            warm boot to keep the compiler and AST warm in RAM. Because direct CLI spawns
+            <code>chop build.ch</code> (~700 ms per check/run), MCP breaks even after just
+            <strong>~3 compiler checks</strong> and stays 4&times;&ndash;9&times; faster on every
+            edit/eval iteration thereafter.
+          </p>
+
+          <div class="agent-traits">
+            <article class="agent-trait">
+              <span class="agent-trait-label">01 · Incremental .chs Cache</span>
+              <h3>Sub-100ms checks &amp; &lt;1ms API hits</h3>
+              <p>
+                <code>overlay_imp</code> shares the content-addressed <code>.chs</code> spec cache,
+                cutting <code>chop_eval</code> by 3.4&times;&ndash;4.5&times; and serving cached
+                <code>chop_module_api</code> lookups in <code>&lt; 1 ms</code> at 85% fewer tokens
+                than reading raw <code>std/</code> files.
+              </p>
+            </article>
+
+            <article class="agent-trait">
+              <span class="agent-trait-label">02 · Single-Pass Refactors</span>
+              <h3>4.3&times; faster rename &amp; instant flush</h3>
+              <p>
+                <code>chop_rename</code> validates multi-file symbol renames in a single compiler
+                pass (<code>672 ms</code> vs. <code>2,884 ms</code>), while verified-revision
+                tracking makes <code>chop_flush</code> complete in <code>&lt; 4 ms</code>.
+              </p>
+            </article>
+
+            <article class="agent-trait">
+              <span class="agent-trait-label">03 · Compact Outlines &amp; Batching</span>
+              <h3>87%&ndash;95% smaller patch responses</h3>
+              <p>
+                Folded structural types and affected-node patch summaries keep context lean, while
+                <code>chop_patch_batch</code> stages and verifies all 8 modules atomically in
+                <code>316 ms</code>.
+              </p>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- 3 Launch Modes -->
     <section id="mcp-modes" class="section section-divider reveal" aria-label="MCP server launch modes">
       <div class="container">
@@ -236,12 +411,12 @@
       </div>
     </section>
 
-    <!-- Complete 20-Tool Reference Catalog -->
-    <section id="mcp-catalog" class="section section-divider reveal" aria-label="Complete 20-tool MCP catalog">
+    <!-- Complete 21-Tool Reference Catalog -->
+    <section id="mcp-catalog" class="section section-divider reveal" aria-label="Complete 21-tool MCP catalog">
       <div class="container">
         <div class="section-header">
           <span class="eyebrow">Tool Surface</span>
-          <h2 class="section-title">All 20 built-in MCP tools.</h2>
+          <h2 class="section-title">All 21 built-in MCP tools.</h2>
           <p class="section-lead">
             Every tool operates directly on the compiler&rsquo;s live AST and specializer state —
             written in pure Chop across <code>mcp.ch</code>, <code>std/dev/workspace.ch</code>, and <code>std/dev/swarm.ch</code>.
@@ -252,7 +427,7 @@
           <div class="mcp-group">
             <div class="mcp-group-head">
               <h3 class="mcp-group-title">Core AST Workspace Tools</h3>
-              <span class="mcp-group-badge">14 tools · stdio &amp; swarm modes</span>
+              <span class="mcp-group-badge">15 tools · stdio &amp; swarm modes</span>
             </div>
             <div id="mcp-tools-core" class="mcp-tools-grid"></div>
           </div>
@@ -301,7 +476,7 @@
               <li><a href="./index.html">Overview</a></li>
               <li><a href="./playground.html">Full Playground</a></li>
               <li><a href="./agents.html">For Agents (MCP)</a></li>
-              <li><a href="./index.html#benchmarks">Benchmarks</a></li>
+              <li><a href="#mcp-benchmarks">MCP Benchmarks</a></li>
             </ul>
           </div>
 
@@ -320,7 +495,7 @@
             <ul>
               <li><a href="https://github.com/lochbrunner/slopchop" target="_blank" rel="noopener noreferrer">GitHub Repository</a></li>
               <li><a href="./playground.html?ex=send-safety">Live !Send Demo</a></li>
-              <li><a href="#mcp-catalog">20 MCP Tools</a></li>
+              <li><a href="#mcp-catalog">21 MCP Tools</a></li>
             </ul>
           </div>
         </div>

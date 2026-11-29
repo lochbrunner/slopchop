@@ -219,7 +219,7 @@ swarm := $import std/dev/swarm.ch
 //    verifies types + Send across the whole graph, then flushes to disk.`,
       safeOutput: `trunk rev 4 -> 5 · merged 2 disjoint AST ops (worker-1, worker-2)
 type-check: 0 errors · Send check: clean · LSP clients notified`,
-      safeMeta: "20 MCP tools · AST-addressed patches · zero line-diff conflicts"
+      safeMeta: "21 MCP tools · AST-addressed patches · zero line-diff conflicts"
     },
     build: {
       filename: "build.ch",
@@ -364,10 +364,12 @@ full-project check: PASS · claims released · ready for chop_flush(format="nati
     }
   ];
 
-  /* ---------- Measured Benchmarks (from docs/performance.md) ---------- */
+  /* ---------- Measured Benchmarks (from docs/performance.md & TaskFlow MCP suite) ---------- */
   const BENCHMARKS = {
     hybrid: {
       footnote: "Stage 1 self-hosted chop/ichop.ch on 2-core Linux x86_64 VM · docs/performance.md",
+      linkHref: "./docs.html#toolchain",
+      linkLabel: "Toolchain & execution guide →",
       rows: [
         {
           name: "<code>fib(24)</code> — recursive calls + live tier-up",
@@ -405,6 +407,8 @@ full-project check: PASS · claims released · ready for chop_flush(format="nati
     },
     compiler: {
       footnote: "Compiling the full self-hosted compiler chop/cchop.ch (10.9 MB LLVM IR) · Stage 0 == Stage 1 == Stage 2 identical",
+      linkHref: "./docs.html#toolchain",
+      linkLabel: "Toolchain & execution guide →",
       rows: [
         {
           name: "Stage 1 Chop <code>cchop</code> — cold build (empty cache)",
@@ -436,6 +440,47 @@ full-project check: PASS · claims released · ready for chop_flush(format="nati
           bars: [
             { label: "legacy", val: "13.32s", pct: 54.8, cls: "is-muted" },
             { label: "hybrid", val: "10.19s", pct: 41.9, cls: "is-accent" }
+          ]
+        }
+      ]
+    },
+    mcp: {
+      footnote: "TaskFlow benchmark (8 modules, 567 LOC, 4 workflows W1–W4) · 0 broken disk writes via MCP vs. 3 in Direct CLI",
+      linkHref: "./agents.html#mcp-benchmarks",
+      linkLabel: "Full MCP benchmark breakdown →",
+      rows: [
+        {
+          name: "Full 4-workflow session (<code>W1–W4</code>, ex-boot · 1.41× incl. 2.1s boot)",
+          stat: "<strong>2.5×</strong> faster",
+          bars: [
+            { label: "Direct CLI", val: "6.87s", pct: 100, cls: "is-muted" },
+            { label: "MCP drop-in", val: "3.81s", pct: 55.4, cls: "is-ink" },
+            { label: "MCP + batch", val: "2.75s", pct: 40.0, cls: "is-accent" }
+          ]
+        },
+        {
+          name: "Estimated LLM tokens (Req + Resp payloads, <code>bytes / 4</code>)",
+          stat: "<strong>−51%</strong> tokens",
+          bars: [
+            { label: "Direct CLI", val: "21.6k", pct: 100, cls: "is-muted" },
+            { label: "MCP drop-in", val: "12.4k", pct: 57.5, cls: "is-ink" },
+            { label: "MCP + batch", val: "10.5k", pct: 48.6, cls: "is-accent" }
+          ]
+        },
+        {
+          name: "Iterative feature add + live RAM eval (<code>W2</code>)",
+          stat: "<strong>9.3×</strong> faster",
+          bars: [
+            { label: "Direct CLI", val: "1.31s", pct: 100, cls: "is-muted" },
+            { label: "Chop MCP", val: "0.14s", pct: 10.7, cls: "is-accent" }
+          ]
+        },
+        {
+          name: "Debug, surgical AST fix &amp; format check (<code>W4</code>)",
+          stat: "<strong>4.5×</strong> faster · 0 disk writes",
+          bars: [
+            { label: "Direct CLI", val: "1.82s", pct: 100, cls: "is-muted" },
+            { label: "Chop MCP", val: "0.41s", pct: 22.4, cls: "is-accent" }
           ]
         }
       ]
@@ -694,6 +739,7 @@ full-project check: PASS · claims released · ready for chop_flush(format="nati
     const btns = document.querySelectorAll("[data-bench-tab]");
     const listEl = document.getElementById("bench-list");
     const footEl = document.getElementById("bench-footnote");
+    const footLinkEl = document.getElementById("bench-footnote-link");
     if (!listEl || !footEl) return;
     let current = "hybrid";
     let barsVisible = !("IntersectionObserver" in window);
@@ -743,6 +789,10 @@ full-project check: PASS · claims released · ready for chop_flush(format="nati
         .join("");
 
       footEl.textContent = data.footnote;
+      if (footLinkEl && data.linkHref) {
+        footLinkEl.href = data.linkHref;
+        footLinkEl.textContent = data.linkLabel;
+      }
       if (animate) {
         animateSwap(listEl);
       }
@@ -3097,22 +3147,23 @@ stdout run()
     });
   }
 
-  /* ---------- Complete 20-Tool MCP Catalog & Agent Swarm Inspector (agents.html) ---------- */
+  /* ---------- Complete 21-Tool MCP Catalog & Agent Swarm Inspector (agents.html) ---------- */
   const MCP_TOOLS_CORE = [
-    { name: "chop_open", desc: "Open an entry .ch file into the live in-memory AST workspace, run type-checking, and return its typed outline." },
-    { name: "chop_outline", desc: "Return a zoomable outline with [#id] handles, line ranges, inferred types, and inline swarm claims." },
-    { name: "chop_view", desc: "Zoom into a specific AST sub-tree by [#id] or symbol path (`Server.start`), either typed or raw source." },
-    { name: "chop_module_api", desc: "Inspect compact exported signatures of any stdlib or project module without reading its body." },
+    { name: "chop_open", desc: "Open an entry .ch file into the live in-memory AST workspace, run type-checking, and return its compact depth-0 outline." },
+    { name: "chop_outline", desc: "Return a zoomable outline with [#id] handles, line ranges, compact inferred types, and inline swarm claims." },
+    { name: "chop_view", desc: "Zoom into a specific AST sub-tree by [#id] or symbol path (`Server.start`), either lossless typed or raw source." },
+    { name: "chop_module_api", desc: "Inspect cached exported signatures of any stdlib or project module (`< 1 ms` warm, 85% fewer tokens than raw files)." },
     { name: "chop_deps", desc: "Inspect forward imports and reverse dependents (blast radius) across the live dependency DAG." },
     { name: "chop_refs", desc: "Find the definition and every cross-file and intra-file reference to a symbol with enclosing [#id] handles." },
-    { name: "chop_rename", desc: "Atomically rename a top-level symbol across all dependent files in RAM while preserving comments." },
-    { name: "chop_patch", desc: "Apply syntax-gated AST-addressed edits (`replace`, `insert_before`, `insert_after`, `delete`, `append`, `create`)." },
+    { name: "chop_rename", desc: "Atomically rename a top-level symbol across all dependent files in RAM in a single compiler pass while preserving comments." },
+    { name: "chop_patch", desc: "Apply syntax-gated AST-addressed edits (`replace`, `insert_before`, `insert_after`, `delete`, `append`, `create`) with optional `defer_check`." },
+    { name: "chop_patch_batch", desc: "Apply multiple `create`/AST patch edits across files in RAM with a single atomic project type-check (rolls back cleanly on error)." },
     { name: "chop_format", desc: "Format a Chop file in RAM with the lossless, comment-preserving formatter (`std/dev/fmt.ch`)." },
-    { name: "chop_check", desc: "Run the specializer on uncommitted RAM buffers, returning LlmReporter diagnostics with [#id] handles." },
+    { name: "chop_check", desc: "Run the incremental `.chs`-cached specializer on uncommitted RAM buffers, returning LlmReporter diagnostics with [#id] handles." },
     { name: "chop_eval", desc: "Execute a Chop expression or mini-test against uncommitted RAM buffers with captured stdout and value." },
     { name: "chop_diff", desc: "Show a compact unified diff of uncommitted RAM edits (`agent`, `trunk`, or `all` scope in swarm mode)." },
     { name: "chop_rollback", desc: "Discard uncommitted RAM edits (in swarm mode, reverts only the calling agent's private overlay)." },
-    { name: "chop_flush", desc: "Write verified workspace state to disk as `chop`, `typed`, `chm`, `llvm`, or standalone `native` binary." }
+    { name: "chop_flush", desc: "Write verified workspace state to disk (`< 4 ms` when rev already checked) as `chop`, `typed`, `chm`, `llvm`, or `native`." }
   ];
 
   const MCP_TOOLS_SWARM = [
@@ -3123,6 +3174,254 @@ stdout run()
     { name: "chop_sync", desc: "Pull compact delta summaries of peer merges since `base_rev` and check overlay drift." },
     { name: "chop_events", desc: "Poll the compact swarm event log (merges, claims, flushes) since sequence number `since_seq`." }
   ];
+
+  const MCP_BENCHMARKS = {
+    latency: {
+      legend: [
+        { cls: "is-muted", label: "Direct CLI" },
+        { cls: "is-slate", label: "MCP Baseline" },
+        { cls: "is-ink", label: "MCP Optimized" },
+        { cls: "is-accent", label: "MCP + batch" }
+      ],
+      footnote: "Excludes one-time ~2.08s warm server boot (amortized after ~3 CLI checks) · 0 broken disk writes via MCP vs. 3 in Direct CLI",
+      rows: [
+        {
+          name: "W1 · Scaffold 8 modules + 5-test suite (<code>567 LOC</code>)",
+          stat: "<strong>3.0×</strong> faster than CLI · <strong>9.0×</strong> vs. baseline",
+          bars: [
+            { label: "Direct CLI", val: "2,248 ms", pct: 32.9, cls: "is-muted" },
+            { label: "MCP baseline", val: "6,828 ms", pct: 100, cls: "is-slate" },
+            { label: "MCP drop-in", val: "1,816 ms", pct: 26.6, cls: "is-ink" },
+            { label: "MCP + batch", val: "756 ms", pct: 11.1, cls: "is-accent" }
+          ]
+        },
+        {
+          name: "W2 · Add feature + live RAM eval (<code>query.ch</code>)",
+          stat: "<strong>9.3×</strong> faster than CLI",
+          bars: [
+            { label: "Direct CLI", val: "1,308 ms", pct: 100, cls: "is-muted" },
+            { label: "MCP baseline", val: "1,172 ms", pct: 89.6, cls: "is-slate" },
+            { label: "MCP optimized", val: "140 ms", pct: 10.7, cls: "is-accent" }
+          ]
+        },
+        {
+          name: "W3 · Cross-file impact analysis &amp; atomic rename",
+          stat: "<strong>3.4×</strong> vs. baseline · 0 disk thrash",
+          bars: [
+            { label: "Direct CLI", val: "1,497 ms", pct: 30.6, cls: "is-muted" },
+            { label: "MCP baseline", val: "4,889 ms", pct: 100, cls: "is-slate" },
+            { label: "MCP optimized", val: "1,444 ms", pct: 29.5, cls: "is-accent" }
+          ]
+        },
+        {
+          name: "W4 · Diagnose type bug, surgical AST fix &amp; format",
+          stat: "<strong>4.5×</strong> faster than CLI",
+          bars: [
+            { label: "Direct CLI", val: "1,820 ms", pct: 100, cls: "is-muted" },
+            { label: "MCP baseline", val: "1,537 ms", pct: 84.5, cls: "is-slate" },
+            { label: "MCP optimized", val: "408 ms", pct: 22.4, cls: "is-accent" }
+          ]
+        }
+      ]
+    },
+    tokens: {
+      legend: [
+        { cls: "is-muted", label: "Direct CLI" },
+        { cls: "is-slate", label: "MCP Baseline" },
+        { cls: "is-ink", label: "MCP Optimized" },
+        { cls: "is-accent", label: "MCP + batch" }
+      ],
+      footnote: "Estimated from total request + response payload bytes / 4 across all tool & file calls · excludes LLM reasoning tokens",
+      rows: [
+        {
+          name: "W1 · Scaffold 8 modules + 5-test suite (<code>std/</code> API discovery + creates)",
+          stat: "<strong>−53%</strong> vs. CLI",
+          bars: [
+            { label: "Direct CLI", val: "14,506", pct: 82.5, cls: "is-muted" },
+            { label: "MCP baseline", val: "17,578", pct: 100, cls: "is-slate" },
+            { label: "MCP drop-in", val: "8,776", pct: 49.9, cls: "is-ink" },
+            { label: "MCP + batch", val: "6,864", pct: 39.0, cls: "is-accent" }
+          ]
+        },
+        {
+          name: "W2 · Add feature + live RAM eval",
+          stat: "<strong>−60%</strong> vs. CLI",
+          bars: [
+            { label: "Direct CLI", val: "1,693", pct: 100, cls: "is-muted" },
+            { label: "MCP baseline", val: "1,647", pct: 97.3, cls: "is-slate" },
+            { label: "MCP optimized", val: "670", pct: 39.6, cls: "is-accent" }
+          ]
+        },
+        {
+          name: "W3 · Cross-file impact analysis &amp; atomic rename",
+          stat: "<strong>−54%</strong> vs. CLI",
+          bars: [
+            { label: "Direct CLI", val: "3,976", pct: 100, cls: "is-muted" },
+            { label: "MCP baseline", val: "2,377", pct: 59.8, cls: "is-slate" },
+            { label: "MCP optimized", val: "1,817", pct: 45.7, cls: "is-accent" }
+          ]
+        },
+        {
+          name: "W4 · Diagnose type bug, surgical AST fix &amp; format",
+          stat: "<strong>−20%</strong> vs. CLI · <strong>−67%</strong> vs. baseline",
+          bars: [
+            { label: "Direct CLI", val: "1,452", pct: 40.8, cls: "is-muted" },
+            { label: "MCP baseline", val: "3,563", pct: 100, cls: "is-slate" },
+            { label: "MCP optimized", val: "1,163", pct: 32.6, cls: "is-accent" }
+          ]
+        }
+      ]
+    },
+    swarm: {
+      legend: [
+        { cls: "is-muted", label: "Before optimization" },
+        { cls: "is-ink", label: "Swarm step" },
+        { cls: "is-accent", label: "Optimized / Rebase" }
+      ],
+      footnote: "2 concurrent workers editing disjoint AST sub-trees of the same file (query.ch) via HTTP Swarm daemon · zero git worktrees or disk locks",
+      rows: [
+        {
+          name: "Concurrent private overlay patch (<code>worker-a</code> append / <code>worker-b</code> replace)",
+          stat: "<strong>3.3×</strong> faster",
+          bars: [
+            { label: "before opt", val: "366 ms", pct: 100, cls: "is-muted" },
+            { label: "worker-a", val: "116 ms", pct: 31.7, cls: "is-accent" },
+            { label: "worker-b", val: "112 ms", pct: 30.6, cls: "is-accent" }
+          ]
+        },
+        {
+          name: "Atomic same-file semantic merge (<code>rev 0→1</code> &amp; auto-rebase <code>1→2</code>)",
+          stat: "<strong>340 ms</strong> auto-rebase",
+          bars: [
+            { label: "fast-fwd", val: "280 ms", pct: 82.4, cls: "is-ink" },
+            { label: "auto-rebase", val: "340 ms", pct: 100, cls: "is-accent" }
+          ]
+        },
+        {
+          name: "Advisory AST claim, overlap guard &amp; drift sync",
+          stat: "<strong>&lt; 4 ms</strong> coordination",
+          bars: [
+            { label: "first claim", val: "56 ms", pct: 100, cls: "is-ink" },
+            { label: "overlap err", val: "4 ms", pct: 7.1, cls: "is-accent" },
+            { label: "sync drift", val: "< 1 ms", pct: 2.5, cls: "is-accent" }
+          ]
+        },
+        {
+          name: "Orchestrator live <code>chop_eval</code> &amp; verified <code>chop_flush</code>",
+          stat: "<strong>&gt;250×</strong> faster flush",
+          bars: [
+            { label: "flush before", val: "287 ms", pct: 100, cls: "is-muted" },
+            { label: "live eval", val: "32 ms", pct: 11.1, cls: "is-ink" },
+            { label: "flush now", val: "< 1 ms", pct: 1.5, cls: "is-accent" }
+          ]
+        }
+      ]
+    }
+  };
+
+  function initMcpBenchmarks() {
+    const sectionEl = document.getElementById("mcp-benchmarks");
+    const btns = document.querySelectorAll("[data-mcp-bench-tab]");
+    const legendEl = document.getElementById("mcp-bench-legend");
+    const listEl = document.getElementById("mcp-bench-list");
+    const footEl = document.getElementById("mcp-bench-footnote");
+    if (!listEl || !footEl) return;
+
+    let current = "latency";
+    let barsVisible = !("IntersectionObserver" in window);
+
+    function fillBars() {
+      requestAnimationFrame(() => {
+        listEl.querySelectorAll(".bar-fill").forEach((el) => {
+          el.style.width = el.dataset.targetWidth;
+        });
+      });
+    }
+
+    function render(animate) {
+      const data = MCP_BENCHMARKS[current];
+      btns.forEach((b) => {
+        const active = b.dataset.mcpBenchTab === current;
+        b.classList.toggle("is-active", active);
+        b.setAttribute("aria-selected", String(active));
+      });
+
+      if (legendEl && data.legend) {
+        legendEl.innerHTML = data.legend
+          .map(
+            (item) => `
+              <span class="mcp-leg-item">
+                <span class="mcp-leg-dot ${item.cls}"></span>
+                <span>${escapeHtml(item.label)}</span>
+              </span>
+            `
+          )
+          .join("");
+      }
+
+      listEl.innerHTML = data.rows
+        .map(
+          (row) => `
+          <div class="bench-row">
+            <div class="bench-row-head">
+              <div class="bench-name">${row.name}</div>
+              <div class="bench-stat">${row.stat}</div>
+            </div>
+            <div class="bench-bars">
+              ${row.bars
+                .map(
+                  (bar) => `
+                <div class="bar-track">
+                  <span class="bar-label">${escapeHtml(bar.label)}</span>
+                  <div class="bar-rail">
+                    <div class="bar-fill ${bar.cls}" data-target-width="${bar.pct}%"></div>
+                  </div>
+                  <span class="bar-val">${escapeHtml(bar.val)}</span>
+                </div>
+              `
+                )
+                .join("")}
+            </div>
+          </div>
+        `
+        )
+        .join("");
+
+      footEl.textContent = data.footnote;
+      if (animate) {
+        animateSwap(listEl);
+      }
+      if (barsVisible) {
+        fillBars();
+      }
+    }
+
+    if ("IntersectionObserver" in window && sectionEl) {
+      const bio = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((e) => {
+            if (e.isIntersecting) {
+              barsVisible = true;
+              fillBars();
+              bio.unobserve(sectionEl);
+            }
+          });
+        },
+        { threshold: 0.08 }
+      );
+      bio.observe(sectionEl);
+    }
+
+    btns.forEach((b) => {
+      b.addEventListener("click", () => {
+        current = b.dataset.mcpBenchTab;
+        barsVisible = true;
+        render(true);
+      });
+    });
+
+    render(false);
+  }
 
   function initAgentSwarm() {
     const coreGrid = document.getElementById("mcp-tools-core");
@@ -3237,6 +3536,7 @@ stdout run()
     initCodeShowcase();
     initPlayground();
     initAgentSwarm();
+    initMcpBenchmarks();
     initPipeline();
     initBenchmarks();
     initDocsHub();

@@ -823,12 +823,12 @@ $ ./chop build.ch -- app.ch --emit-llvm -o app.ll`,
       navTitle: "Test, Format, LSP & MCP",
       title: "Built-In Dev Tooling: Test, Format, LSP & Agent MCP",
       tag: "TOOLS",
-      summary: "All developer and AI-agent tooling is self-hosted in pure Chop and runs directly through `./chop`: test runner, lossless formatter, LSP 3.17 server, and 20-tool AST-indexed MCP swarm daemon.",
+      summary: "All developer and AI-agent tooling is self-hosted in pure Chop and runs directly through `./chop`: test runner, lossless formatter, LSP 3.17 server, and 21-tool AST-indexed MCP swarm daemon.",
       meta: [
         { k: "Test Runner", v: "chop test.ch" },
         { k: "Formatter", v: "chop fmt.ch (Lossless)" },
         { k: "Editor Protocol", v: "LSP 3.17 (chop lsp.ch)" },
-        { k: "AI Agents", v: "20-Tool MCP Swarm" }
+        { k: "AI Agents", v: "21-Tool MCP Swarm" }
       ],
       overview: [
         "Instead of scattering external linters, formatters, and language servers across separate repositories, Chop ships every developer tool as a pure-Chop entry script built on `std/dev/*` and executed directly by the unified `./chop` binary.",
@@ -843,7 +843,7 @@ $ ./chop build.ch -- app.ch --emit-llvm -o app.ll`,
             ["Test Runner", "`./chop test.ch -- [paths]`", "`std/dev/test.ch`", "Discovers `*_test.ch`, compiles via `build(result = true)`, supports `--filter`, `--verbose`, `--fail-fast`, `--list`."],
             ["Formatter", "`./chop fmt.ch -- [--write|--check|--diff] <paths>`", "`std/dev/fmt.ch`", "Lossless comment-preserving, strictly idempotent formatter (also exposed as `chop_format` in MCP & LSP)."],
             ["LSP 3.17 Server", "`./chop lsp.ch [-- --connect URL]`", "`std/dev/workspace.ch`", "Diagnostics, hover (including live swarm claims), go-to-definition, references, rename, outline, completion, format."],
-            ["MCP Agent Server", "`./chop mcp.ch [-- --listen HOST:PORT]`", "`std/dev/swarm.ch`", "20 AST-indexed RAM tools (`chop_outline`, `chop_patch`, `chop_check`, `chop_eval`, `chop_claim`, `chop_merge`)."],
+            ["MCP Agent Server", "`./chop mcp.ch [-- --listen HOST:PORT]`", "`std/dev/swarm.ch`", "21 AST-indexed RAM tools (`chop_outline`, `chop_patch`, `chop_patch_batch`, `chop_check`, `chop_eval`, `chop_claim`, `chop_merge`)."],
             ["Diagnostic Frontends", "`--error-format human|llm|json|short`", "`std/dev/diagnostics.ch`", "Swappable `set reporter` output formats; `llm` annotates errors with exact `[#id]` AST patch handles."]
           ]
         }
@@ -852,12 +852,12 @@ $ ./chop build.ch -- app.ch --emit-llvm -o app.ll`,
         {
           kind: "note",
           title: "Zero disk thrashing during agent iteration",
-          body: "With `chop mcp.ch`, agents inspect compact outlines, patch AST nodes by `#id`, type-check, and evaluate test snippets entirely in RAM — flushing clean, verified code to disk only when ready."
+          body: "With `chop mcp.ch`, agents inspect compact outlines, patch AST nodes by `#id` (or atomically batch edits with `chop_patch_batch`), type-check, and evaluate test snippets entirely in RAM — measuring 2.5× faster and 51% fewer tokens than Direct File + CLI while flushing only clean, verified code to disk."
         },
         {
           kind: "important",
-          title: "Explore the full 20-tool MCP workflow",
-          body: "Visit the dedicated For Agents page (`agents.html`) for an interactive 4-step walkthrough of `chop_claim`, `chop_patch`, `chop_check`, `chop_eval`, and atomic `chop_merge` across multiple concurrent agents."
+          title: "Explore the full 21-tool MCP workflow & benchmarks",
+          body: "Visit the dedicated For Agents page (`agents.html#mcp-benchmarks`) for measured MCP vs. Direct CLI efficiency benchmarks and an interactive 4-step walkthrough of `chop_claim`, `chop_patch`, `chop_check`, `chop_eval`, and atomic `chop_merge` across multiple concurrent agents."
         }
       ],
       examples: [
@@ -891,7 +891,8 @@ $ ./chop lsp.ch -- --connect http://127.0.0.1:7331 --agent ide`,
         }
       ],
       seeAlso: [
-        { kind: "page", id: "./agents.html", label: "For Agents (20 MCP Tools) →" },
+        { kind: "page", id: "./agents.html#mcp-benchmarks", label: "MCP vs. Direct CLI Benchmarks →" },
+        { kind: "page", id: "./agents.html", label: "For Agents (21 MCP Tools) →" },
         { kind: "module", id: "dev/swarm", label: "std/dev/swarm.ch" },
         { kind: "module", id: "dev/workspace", label: "std/dev/workspace.ch" },
         { kind: "module", id: "dev/fmt", label: "std/dev/fmt.ch" },

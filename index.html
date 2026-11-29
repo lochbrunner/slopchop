@@ -11,7 +11,7 @@
   <meta property="og:title" content="Chop — Humanity’s Last Coding Language" />
   <meta
     property="og:description"
-    content="Zero-GC systems language built for humans and AI agent swarms: deterministic RAII, compile-time Send safety, hybrid LLVM execution, and a 20-tool AST-indexed MCP server."
+    content="Zero-GC systems language built for humans and AI agent swarms: deterministic RAII, compile-time Send safety, hybrid LLVM execution, and a 21-tool AST-indexed MCP server."
   />
   <meta property="og:type" content="website" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -192,8 +192,8 @@
             <p class="metric-label">Deterministic RAII destructors and single-owner moves by default</p>
           </div>
           <div>
-            <div class="metric-value"><span data-count-to="20" data-decimals="0">20</span><span class="unit"> MCP</span></div>
-            <p class="metric-label">AST-indexed &amp; multi-agent swarm tools built into the compiler</p>
+            <div class="metric-value"><span data-count-to="21" data-decimals="0">21</span><span class="unit"> MCP</span></div>
+            <p class="metric-label">AST-indexed &amp; multi-agent swarm tools — 51% fewer tokens than CLI</p>
           </div>
           <div>
             <div class="metric-value"><span data-count-to="43.8" data-decimals="1">43.8</span><span class="unit">&times;</span></div>
@@ -312,12 +312,12 @@
 
         <div class="agent-traits">
           <article class="agent-trait">
-            <span class="agent-trait-label">01 · Token Efficiency</span>
-            <h3>Readable by humans, minimal for models</h3>
+            <span class="agent-trait-label">01 · Proven Efficiency</span>
+            <h3>2.5&times; faster, 51% fewer tokens</h3>
             <p>
-              Explicit <code>:=</code> vs <code>:+</code> exports, concise structural records, and
-              lossless <code>chop fmt.ch</code> eliminate boilerplate so humans audit fast and
-              agents spend context on logic.
+              Across an 8-module, 567-LOC project benchmark, live AST patching, cached
+              <code>chop_module_api</code>, and <code>chop_patch_batch</code> beat direct file + CLI
+              with zero broken disk states.
             </p>
           </article>
 
@@ -345,6 +345,9 @@
           <a id="explore-agent-mcp-cta" class="btn btn-primary" href="./agents.html">
             <span>Explore Agent MCP</span>
             <span class="btn-arrow" aria-hidden="true">&rarr;</span>
+          </a>
+          <a class="btn btn-secondary" href="./agents.html#mcp-benchmarks">
+            View MCP Benchmarks
           </a>
         </div>
       </div>
@@ -398,7 +401,7 @@
             <h3 class="pillar-title">Self-Hosted &amp; Agent-Native</h3>
             <p class="pillar-desc">
               The compiler, hybrid VM, LSP 3.17 server, DAP debugger, lossless formatter,
-              and 20-tool AST-indexed MCP swarm daemon are all written in Chop.
+              and 21-tool AST-indexed MCP swarm daemon are all written in Chop.
             </p>
           </article>
 
@@ -430,10 +433,10 @@
       <div class="container">
         <div class="section-header">
           <span class="eyebrow">Measured Performance</span>
-          <h2 class="section-title">Fast to run. Fast to self-compile.</h2>
+          <h2 class="section-title">Fast to run. Fast to self-compile. Fast for agents.</h2>
           <p class="section-lead">
-            Real measurements from compiling the self-hosted compiler itself and
-            running workloads on the native hybrid VM.
+            Real measurements from running workloads on the hybrid VM, compiling the
+            self-hosted compiler itself, and driving a multi-module project through MCP.
           </p>
         </div>
 
@@ -460,6 +463,16 @@
               >
                 Self-Hosting Compile Times
               </button>
+              <button
+                id="bench-tab-mcp"
+                type="button"
+                role="tab"
+                class="seg-btn"
+                data-bench-tab="mcp"
+                aria-selected="false"
+              >
+                Agent MCP vs. Direct CLI
+              </button>
             </div>
           </div>
 
@@ -467,8 +480,8 @@
             <div id="bench-list" class="bench-list"></div>
             <div class="bench-footnote">
               <span id="bench-footnote"></span>
-              <a class="qs-link" href="./docs.html#architecture">
-                Compiler pipeline details &rarr;
+              <a id="bench-footnote-link" class="qs-link" href="./docs.html#toolchain">
+                Toolchain &amp; execution guide &rarr;
               </a>
             </div>
           </div>
@@ -499,11 +512,11 @@
 
           <a class="gateway-card" href="./agents.html">
             <div>
-              <span class="gateway-eyebrow">20 MCP Tools</span>
+              <span class="gateway-eyebrow">21 MCP Tools</span>
               <h3 class="gateway-title">For Agents &amp; Swarm MCP</h3>
               <p class="gateway-desc">
-                Walk through the 4-stage swarm workflow, inspect JSON-RPC payloads, launch modes,
-                and browse the complete 20-tool MCP catalog.
+                Walk through the 4-stage swarm workflow, inspect MCP vs. Direct CLI benchmarks,
+                launch modes, and the complete 21-tool MCP catalog.
               </p>
             </div>
             <span class="gateway-link">Explore Agent MCP &rarr;</span>
@@ -569,7 +582,7 @@
             <ul>
               <li><a href="https://github.com/lochbrunner/slopchop" target="_blank" rel="noopener noreferrer">GitHub Repository</a></li>
               <li><a href="./playground.html?ex=send-safety">Live !Send Demo</a></li>
-              <li><a href="./agents.html#mcp-catalog">20 MCP Tools</a></li>
+              <li><a href="./agents.html#mcp-catalog">21 MCP Tools</a></li>
             </ul>
           </div>
         </div>
