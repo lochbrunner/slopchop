@@ -4828,221 +4828,43 @@ body.page-playground .pg-files-bar {
   }
 }
 
-/* ---------- Hero 2-Mode Switcher & 15s Swarm Walkthrough (index.html) ---------- */
+/* ---------- Split Hero Swarm Carousel & Static-Height Carousels (index.html) ---------- */
 
-.hc-mode-bar {
+.hero-carousel .hc-ad-head {
+  height: 144px;
+  min-height: 144px;
+  overflow-y: auto;
+}
+
+.hero-carousel .pg-out-body {
+  height: 152px;
+  min-height: 152px;
+  max-height: 152px;
+  overflow-y: auto;
+}
+
+.swarm-head-actions {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  padding: 10px 16px;
-  background: var(--bg-subtle);
-  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+  padding-top: 2px;
 }
 
-.hc-mode-tabs {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 3px;
-  background: rgba(15, 17, 21, 0.045);
-  border-radius: var(--radius-pill);
-}
-
-.hc-mode-btn {
-  appearance: none;
-  border: none;
-  background: transparent;
-  padding: 6px 14px;
-  border-radius: var(--radius-pill);
-  font-size: 12.5px;
-  font-weight: 500;
-  color: var(--ink-secondary);
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  transition: background-color 160ms var(--ease), color 160ms var(--ease), box-shadow 160ms var(--ease);
-}
-
-.hc-mode-btn:hover {
-  color: var(--ink);
-}
-
-.hc-mode-btn.is-active {
-  background: #ffffff;
-  color: var(--ink);
-  box-shadow: 0 1px 2px rgba(15, 17, 21, 0.08), 0 0 0 1px rgba(15, 17, 21, 0.05);
-}
-
-.hc-mode-tag {
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  color: var(--accent);
-}
-
-.hc-mode-meta {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  font-family: var(--font-mono);
+.hc-play-btn {
+  height: 28px;
+  padding: 0 10px;
+  margin-left: 4px;
   font-size: 11.5px;
-  color: var(--ink-muted);
-}
-
-.hc-mode-status {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-}
-
-.hc-mode-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--accent);
-  display: inline-block;
-}
-
-.hc-mode-dot.is-ok {
-  background: var(--ok);
-}
-
-.hc-pane[hidden] {
-  display: none !important;
-}
-
-.swarm-steps-bar {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
-  border-bottom: 1px solid var(--border);
-  background: #ffffff;
-}
-
-.swarm-step-btn {
-  position: relative;
-  appearance: none;
-  border: none;
-  border-right: 1px solid var(--border-subtle);
-  background: transparent;
-  padding: 12px 14px 13px;
-  text-align: left;
-  cursor: pointer;
-  transition: background-color 160ms var(--ease);
-  overflow: hidden;
-}
-
-.swarm-step-btn:hover {
-  background: var(--bg-subtle);
-}
-
-.swarm-step-btn.is-active {
-  background: #fdfcfb;
-}
-
-.swarm-step-num {
-  display: block;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 500;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--ink-subtle);
-  margin-bottom: 2px;
-}
-
-.swarm-step-btn.is-active .swarm-step-num {
-  color: var(--accent);
-}
-
-.swarm-step-label {
-  display: block;
-  font-size: 12.5px;
-  font-weight: 500;
-  color: var(--ink-secondary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.swarm-step-btn.is-active .swarm-step-label {
-  color: var(--ink);
-  font-weight: 600;
-}
-
-.swarm-step-prog {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 2px;
-  background: rgba(15, 17, 21, 0.06);
-}
-
-.swarm-step-prog-fill {
-  display: block;
-  height: 100%;
-  width: 100%;
-  background: var(--accent);
-  transform-origin: left center;
-  transform: scaleX(0);
-}
-
-.swarm-step-btn.is-active.is-auto .swarm-step-prog-fill {
-  animation: hcDotProgress var(--swarm-interval, 3800ms) linear forwards;
-}
-
-.swarm-step-btn.is-active.is-paused .swarm-step-prog-fill {
-  transform: scaleX(1);
-}
-
-.swarm-playback-wrap {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 12px;
-  background: var(--bg-subtle);
-}
-
-.swarm-caption-bar {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 14px;
-  flex-wrap: wrap;
-  padding: 14px 20px;
-  border-bottom: 1px solid var(--border);
-  background: #ffffff;
-}
-
-.swarm-caption-text {
-  margin: 0;
-  font-size: 13.5px;
-  line-height: 1.52;
-  color: var(--ink-secondary);
-  flex: 1;
-  min-width: 220px;
-}
-
-.swarm-caption-text strong {
-  color: var(--ink);
-  font-weight: 600;
-}
-
-.swarm-caption-text code {
-  font-family: var(--font-mono);
-  font-size: 0.87em;
-  padding: 1px 4px;
-  background: rgba(15, 17, 21, 0.05);
-  color: var(--ink);
+  justify-content: center;
 }
 
 .swarm-rev-badge {
   font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 500;
-  padding: 3px 9px;
+  padding: 4px 10px;
   border: 1px solid var(--border-strong);
   background: var(--bg-subtle);
   color: var(--ink);
@@ -5064,6 +4886,7 @@ body.page-playground .pg-files-bar {
 .swarm-stage-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);
+  height: 320px;
   background: var(--bg);
 }
 
@@ -5071,6 +4894,8 @@ body.page-playground .pg-files-bar {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  height: 100%;
+  overflow: hidden;
 }
 
 .swarm-pane-code {
@@ -5089,6 +4914,7 @@ body.page-playground .pg-files-bar {
   font-family: var(--font-mono);
   font-size: 11px;
   color: var(--ink-muted);
+  flex-shrink: 0;
 }
 
 .swarm-pane-head strong {
@@ -5101,7 +4927,8 @@ body.page-playground .pg-files-bar {
   font-family: var(--font-mono);
   font-size: 11.5px;
   line-height: 1.56;
-  overflow-x: auto;
+  overflow: auto;
+  flex: 1;
 }
 
 .swarm-ast-block {
@@ -5183,6 +5010,7 @@ body.page-playground .pg-files-bar {
   flex-direction: column;
   flex: 1;
   min-width: 0;
+  overflow-y: auto;
 }
 
 .swarm-trace-block {
@@ -5510,20 +5338,16 @@ body.page-playground .pg-files-bar {
 }
 
 @media (max-width: 860px) {
-  .swarm-steps-bar {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .swarm-step-btn {
-    border-bottom: 1px solid var(--border-subtle);
-  }
-  .swarm-playback-wrap {
-    grid-column: 1 / -1;
-    justify-content: flex-end;
-    border-top: 1px solid var(--border-subtle);
-  }
   .swarm-stage-grid,
   .llm-diag-grid {
     grid-template-columns: minmax(0, 1fr);
+    height: auto;
+  }
+  .swarm-pane-code {
+    height: 272px;
+  }
+  .swarm-pane-trace {
+    height: 348px;
   }
   .swarm-pane-code,
   .llm-diag-pane:first-child {
@@ -5532,18 +5356,14 @@ body.page-playground .pg-files-bar {
   }
 }
 
-@media (max-width: 600px) {
-  .hc-mode-tabs {
-    width: 100%;
-    justify-content: space-between;
+@media (max-width: 640px) {
+  .hero-carousel .hc-ad-head {
+    height: 272px;
+    min-height: 272px;
   }
-  .hc-mode-btn {
-    flex: 1;
-    justify-content: center;
-    padding: 6px 8px;
-    font-size: 11.5px;
-    white-space: nowrap;
-    gap: 5px;
+  .hero-carousel--swarm .hc-ad-head {
+    height: 288px;
+    min-height: 288px;
   }
   .swarm-ast-blocks,
   .swarm-trace-pre,
@@ -5551,6 +5371,7 @@ body.page-playground .pg-files-bar {
     font-size: 10.5px;
   }
 }
+
 
 
 

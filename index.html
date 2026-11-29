@@ -119,240 +119,67 @@
           </p>
         </div>
 
-        <!-- Unified 2-Mode Hero Showcase: 15s Swarm Walkthrough + Live WASM Compiler -->
-        <div class="hero-carousel" role="region" aria-label="Interactive Chop swarm walkthrough and live WebAssembly compiler">
-          <div class="hc-mode-bar">
-            <div class="hc-mode-tabs" role="tablist" aria-label="Hero demo mode">
-              <button
-                id="hc-mode-swarm"
-                type="button"
-                role="tab"
-                class="hc-mode-btn is-active"
-                data-hc-mode="swarm"
-                aria-selected="true"
-                aria-controls="hc-pane-swarm"
-              >
-                <span>Swarm Walkthrough</span>
-                <span class="hc-mode-tag">15s</span>
-              </button>
-              <button
-                id="hc-mode-wasm"
-                type="button"
-                role="tab"
-                class="hc-mode-btn"
-                data-hc-mode="wasm"
-                aria-selected="false"
-                aria-controls="hc-pane-wasm"
-              >
-                <span>Live WASM Compiler</span>
-              </button>
-            </div>
-
-            <div class="hc-mode-meta">
-              <span id="hc-mode-status" class="hc-mode-status">
-                <span id="hc-mode-dot" class="hc-mode-dot" aria-hidden="true"></span>
-                <span id="hc-mode-status-text">2 agents · router.ch · rev 4 &rarr; 6</span>
-              </span>
-            </div>
-          </div>
-
-          <!-- Pane 1 (Default — 0ms instant render): 15-Second Concurrent Swarm Walkthrough -->
-          <div id="hc-pane-swarm" class="hc-pane" role="tabpanel" aria-labelledby="hc-mode-swarm">
-            <div class="swarm-steps-bar">
-              <button type="button" class="swarm-step-btn is-active is-auto" data-hero-swarm-step="0" style="--swarm-interval:3800ms">
-                <span class="swarm-step-num">01 / Claim</span>
-                <span class="swarm-step-label">Parallel AST nodes</span>
-                <span class="swarm-step-prog" aria-hidden="true"><span class="swarm-step-prog-fill"></span></span>
-              </button>
-              <button type="button" class="swarm-step-btn" data-hero-swarm-step="1" style="--swarm-interval:3800ms">
-                <span class="swarm-step-num">02 / Guardrail</span>
-                <span class="swarm-step-label">!Send caught (E0503)</span>
-                <span class="swarm-step-prog" aria-hidden="true"><span class="swarm-step-prog-fill"></span></span>
-              </button>
-              <button type="button" class="swarm-step-btn" data-hero-swarm-step="2" style="--swarm-interval:3800ms">
-                <span class="swarm-step-num">03 / Fix</span>
-                <span class="swarm-step-label">Surgical [#19] patch</span>
-                <span class="swarm-step-prog" aria-hidden="true"><span class="swarm-step-prog-fill"></span></span>
-              </button>
-              <button type="button" class="swarm-step-btn" data-hero-swarm-step="3" style="--swarm-interval:3800ms">
-                <span class="swarm-step-num">04 / Rebase</span>
-                <span class="swarm-step-label">Conflict-free merge</span>
-                <span class="swarm-step-prog" aria-hidden="true"><span class="swarm-step-prog-fill"></span></span>
-              </button>
-              <div class="swarm-playback-wrap">
-                <button id="hero-swarm-toggle" type="button" class="icon-btn" aria-label="Pause walkthrough">Pause</button>
+        <!-- Carousel 1 (Hero): 15-Second Concurrent Swarm Walkthrough (0ms instant render) -->
+        <div id="hero-swarm-carousel" class="hero-carousel hero-carousel--swarm" role="region" aria-label="Interactive Chop swarm walkthrough">
+          <div class="hc-ad-head">
+            <div class="hc-ad-copy">
+              <div class="hc-ad-meta">
+                <span id="swarm-kicker" class="hc-ad-kicker">01 / CLAIM · SWARM WALKTHROUGH</span>
+                <span id="swarm-file" class="hc-ad-file">router.ch · 2 agents</span>
               </div>
-            </div>
-
-            <div class="swarm-caption-bar">
-              <p id="hero-swarm-caption" class="swarm-caption-text">
-                <strong>Two agents edit the same file concurrently:</strong> <code>worker-a</code> claims
-                <code>[#12]</code> and <code>worker-b</code> claims <code>[#19]</code> in <code>router.ch</code>
-                via private copy-on-write RAM overlays &mdash; zero disk locks.
+              <h2 id="swarm-title" class="hc-ad-title">Two agents edit the same file concurrently.</h2>
+              <p id="swarm-desc" class="hc-ad-desc">
+                <code>worker-a</code> claims <code>[#12]</code> and <code>worker-b</code> claims <code>[#19]</code>
+                in <code>router.ch</code> via private copy-on-write RAM overlays &mdash; zero disk locks.
               </p>
+            </div>
+            <div class="swarm-head-actions">
               <span id="hero-swarm-rev" class="swarm-rev-badge">trunk rev 4 · 2 claims</span>
             </div>
+          </div>
 
-            <div class="swarm-stage-grid">
-              <div class="swarm-pane swarm-pane-code">
-                <div class="swarm-pane-head">
-                  <strong>router.ch · Live RAM AST</strong>
-                  <span id="hero-swarm-code-meta">disjoint [#12] &amp; [#19]</span>
-                </div>
-                <div id="hero-swarm-code" class="swarm-ast-blocks"></div>
+          <div class="swarm-stage-grid">
+            <div class="swarm-pane swarm-pane-code">
+              <div class="swarm-pane-head">
+                <strong>router.ch · Live RAM AST</strong>
+                <span id="hero-swarm-code-meta">disjoint [#12] &amp; [#19]</span>
               </div>
-
-              <div class="swarm-pane">
-                <div class="swarm-pane-head">
-                  <strong id="hero-swarm-trace-title">MCP Swarm Daemon · --listen</strong>
-                  <span id="hero-swarm-trace-ms">4.0 ms</span>
-                </div>
-                <div id="hero-swarm-trace" class="swarm-trace-body"></div>
-              </div>
+              <div id="hero-swarm-code" class="swarm-ast-blocks"></div>
             </div>
 
-            <div class="swarm-foot-bar">
-              <span>Same-file AST rebasing · zero broken disk states · real Specializer gate</span>
-              <button id="hero-switch-to-wasm" type="button" class="swarm-try-wasm-btn">
-                Try editing live in WebAssembly &rarr;
-              </button>
+            <div class="swarm-pane swarm-pane-trace">
+              <div class="swarm-pane-head">
+                <strong id="hero-swarm-trace-title">MCP Swarm Daemon · --listen</strong>
+                <span id="hero-swarm-trace-ms">4.0 ms</span>
+              </div>
+              <div id="hero-swarm-trace" class="swarm-trace-body"></div>
             </div>
           </div>
 
-          <!-- Pane 2: Live WebAssembly Compiler (statically pre-rendered before WASM init) -->
-          <div id="hc-pane-wasm" class="hc-pane" role="tabpanel" aria-labelledby="hc-mode-wasm" hidden>
-            <div class="hc-ad-head">
-              <div class="hc-ad-copy">
-                <div class="hc-ad-meta">
-                  <span id="hc-kicker" class="hc-ad-kicker">01 / ZERO-GC RAII</span>
-                  <span id="hc-file" class="hc-ad-file">M15 · milestones/15/defer.ch</span>
-                </div>
-                <h2 id="hc-title" class="hc-ad-title">Deterministic cleanup without a garbage collector.</h2>
-                <p id="hc-desc" class="hc-ad-desc">
-                  Schedule LIFO resource drops in three lines of pure Chop &mdash; zero runtime pauses, zero hidden allocations.
-                </p>
-              </div>
-              <div class="pg-actions">
-                <button id="hc-reset-btn" type="button" class="icon-btn">Reset</button>
-                <button id="hc-run-btn" type="button" class="pg-run-btn" disabled>
-                  <span>Run</span>
-                  <span class="pg-kbd">Ctrl+Enter</span>
-                </button>
-              </div>
-            </div>
-
-            <div class="pg-editor-wrap hc-editor-wrap">
-              <div id="hc-gutter" class="pg-gutter" aria-hidden="true">1
-2
-3
-4
-5
-6
-7
-8
-9
-10
-11
-12
-13
-14
-15
-16
-17
-18
-19
-20
-21
-22
-23
-24</div>
-              <div class="pg-editor-stack">
-                <pre id="hc-highlight" class="pg-code-layer" aria-hidden="true"><span class="com">// `scope.defer { ... }` returns a guard whose `~` runs on scope exit (LIFO).</span>
-scope := <span class="kw">$import</span> std/core/scope.ch
-
-factory := (arg: <span class="ty">i32</span>) =&gt; {
-    ~ :+ () =&gt; <span class="kw">stdout</span> arg
-}
-
-run := () =&gt; {
-    _first := scope.defer { <span class="kw">stdout</span> <span class="str">"defer-1"</span> }
-    obj := factory(<span class="num">10</span>)
-    _second := scope.defer { <span class="kw">stdout</span> <span class="str">"defer-2"</span> }
-    <span class="kw">stdout</span> <span class="str">"body"</span>
-    <span class="kw">return</span> <span class="num">42</span>
-}
-
-<span class="kw">stdout</span> run()
-
-<span class="com">// Inner scopes trigger deferred cleanup deterministically before continuing.</span>
-{
-    _inner := scope.defer { <span class="kw">stdout</span> <span class="str">"inner-defer"</span> }
-    <span class="kw">stdout</span> <span class="str">"inner-body"</span>
-}
-<span class="kw">stdout</span> <span class="str">"after-inner"</span>
-</pre>
-                <textarea
-                  id="hc-textarea"
-                  class="pg-textarea"
-                  spellcheck="false"
-                  autocomplete="off"
-                  autocapitalize="off"
-                  autocorrect="off"
-                  aria-label="Live Chop hero editor"
-                >// `scope.defer { ... }` returns a guard whose `~` runs on scope exit (LIFO).
-scope := $import std/core/scope.ch
-
-factory := (arg: i32) => {
-    ~ :+ () => stdout arg
-}
-
-run := () => {
-    _first := scope.defer { stdout "defer-1" }
-    obj := factory(10)
-    _second := scope.defer { stdout "defer-2" }
-    stdout "body"
-    return 42
-}
-
-stdout run()
-
-// Inner scopes trigger deferred cleanup deterministically before continuing.
-{
-    _inner := scope.defer { stdout "inner-defer" }
-    stdout "inner-body"
-}
-stdout "after-inner"</textarea>
-              </div>
-            </div>
-
-            <div class="pg-output">
-              <div class="pg-out-bar">
-                <div class="pg-out-status-wrap">
-                  <span id="hc-status" class="pg-status is-loading">Loading WASM</span>
-                  <span class="pg-wasm-badge">chop_wasm · real compiler + stdlib</span>
-                </div>
-                <span class="pg-editor-hint">Edit live · Ctrl/⌘+Enter to run</span>
-              </div>
-              <pre id="hc-out-body" class="pg-out-body is-empty" aria-live="polite">Source pre-rendered · Initializing Chop WebAssembly runtime in background...</pre>
-            </div>
+          <div class="swarm-foot-bar">
+            <span>Same-file AST rebasing · zero broken disk states · real Specializer gate</span>
+            <a class="swarm-try-wasm-btn" href="#live-wasm">
+              Try Live WASM Compiler &darr;
+            </a>
           </div>
         </div>
 
-        <!-- Bottom Carousel Dots (WASM mode) & Hero CTAs -->
+        <!-- Bottom Carousel Dots (Swarm Walkthrough) & Hero CTAs -->
         <div class="hc-controls">
-          <div id="hc-dots-row" class="hc-dots-row" aria-label="Example carousel navigation" hidden>
-            <button id="hc-prev" type="button" class="hc-dot-arrow" aria-label="Previous example">&larr;</button>
-            <div id="hc-dots" class="hc-dots" role="tablist" aria-label="Choose example slide"></div>
-            <button id="hc-next" type="button" class="hc-dot-arrow" aria-label="Next example">&rarr;</button>
+          <div class="hc-dots-row" aria-label="Swarm walkthrough navigation">
+            <button id="swarm-prev" type="button" class="hc-dot-arrow" aria-label="Previous swarm step">&larr;</button>
+            <div id="swarm-dots" class="hc-dots" role="tablist" aria-label="Choose swarm walkthrough step"></div>
+            <button id="swarm-next" type="button" class="hc-dot-arrow" aria-label="Next swarm step">&rarr;</button>
+            <button id="hero-swarm-toggle" type="button" class="icon-btn hc-play-btn" aria-label="Pause walkthrough">Pause</button>
           </div>
 
           <div class="hc-cta-row">
-            <a id="hc-full-link" class="btn btn-primary" href="./playground.html">
-              <span>Open Playground</span>
+            <a class="btn btn-primary" href="./agents.html">
+              <span>Explore Swarm MCP</span>
               <span class="btn-arrow" aria-hidden="true">&rarr;</span>
             </a>
-            <a class="btn btn-secondary" href="./agents.html">
-              Explore Swarm MCP
+            <a class="btn btn-secondary" href="#live-wasm">
+              Try Live WASM
             </a>
           </div>
         </div>
@@ -384,6 +211,154 @@ stdout "after-inner"</textarea>
           * Scripted 7-stage LedgerGrid sprint (24 modules, 1,563 LOC) vs. Direct CLI + <code>rg</code>.
           <a href="#benchmarks">See full baseline &amp; methodology &darr;</a>
         </p>
+      </div>
+    </section>
+
+    <!-- Carousel 2: Live WebAssembly Compiler (statically pre-rendered before WASM init) -->
+    <section id="live-wasm" class="section section-divider reveal" aria-label="Interactive live Chop WebAssembly compiler">
+      <div class="container">
+        <div class="section-header">
+          <span class="eyebrow">Live WebAssembly Compiler</span>
+          <h2 class="section-title">Run real Chop right in your browser.</h2>
+          <p class="section-lead">
+            Edit and execute five runnable examples directly on <code>chop_wasm</code> &mdash;
+            deterministic RAII, compile-time <code>!Send</code> rejection, structured async, and
+            zero-macro reflection.
+          </p>
+        </div>
+
+        <div id="wasm-carousel" class="hero-carousel hero-carousel--wasm" role="region" aria-label="Interactive live Chop WebAssembly examples">
+          <div class="hc-ad-head">
+            <div class="hc-ad-copy">
+              <div class="hc-ad-meta">
+                <span id="hc-kicker" class="hc-ad-kicker">01 / ZERO-GC RAII</span>
+                <span id="hc-file" class="hc-ad-file">M15 · milestones/15/defer.ch</span>
+              </div>
+              <h3 id="hc-title" class="hc-ad-title">Deterministic cleanup without a garbage collector.</h3>
+              <p id="hc-desc" class="hc-ad-desc">
+                Schedule LIFO resource drops in three lines of pure Chop &mdash; zero runtime pauses, zero hidden allocations.
+              </p>
+            </div>
+            <div class="pg-actions">
+              <button id="hc-reset-btn" type="button" class="icon-btn">Reset</button>
+              <button id="hc-run-btn" type="button" class="pg-run-btn" disabled>
+                <span>Run</span>
+                <span class="pg-kbd">Ctrl+Enter</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="pg-editor-wrap hc-editor-wrap">
+            <div id="hc-gutter" class="pg-gutter" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24</div>
+            <div class="pg-editor-stack">
+              <pre id="hc-highlight" class="pg-code-layer" aria-hidden="true"><span class="com">// `scope.defer { ... }` returns a guard whose `~` runs on scope exit (LIFO).</span>
+scope := <span class="kw">$import</span> std/core/scope.ch
+
+factory := (arg: <span class="ty">i32</span>) =&gt; {
+    ~ :+ () =&gt; <span class="kw">stdout</span> arg
+}
+
+run := () =&gt; {
+    _first := scope.defer { <span class="kw">stdout</span> <span class="str">"defer-1"</span> }
+    obj := factory(<span class="num">10</span>)
+    _second := scope.defer { <span class="kw">stdout</span> <span class="str">"defer-2"</span> }
+    <span class="kw">stdout</span> <span class="str">"body"</span>
+    <span class="kw">return</span> <span class="num">42</span>
+}
+
+<span class="kw">stdout</span> run()
+
+<span class="com">// Inner scopes trigger deferred cleanup deterministically before continuing.</span>
+{
+    _inner := scope.defer { <span class="kw">stdout</span> <span class="str">"inner-defer"</span> }
+    <span class="kw">stdout</span> <span class="str">"inner-body"</span>
+}
+<span class="kw">stdout</span> <span class="str">"after-inner"</span>
+</pre>
+              <textarea
+                id="hc-textarea"
+                class="pg-textarea"
+                spellcheck="false"
+                autocomplete="off"
+                autocapitalize="off"
+                autocorrect="off"
+                aria-label="Live Chop WebAssembly editor"
+              >// `scope.defer { ... }` returns a guard whose `~` runs on scope exit (LIFO).
+scope := $import std/core/scope.ch
+
+factory := (arg: i32) => {
+    ~ :+ () => stdout arg
+}
+
+run := () => {
+    _first := scope.defer { stdout "defer-1" }
+    obj := factory(10)
+    _second := scope.defer { stdout "defer-2" }
+    stdout "body"
+    return 42
+}
+
+stdout run()
+
+// Inner scopes trigger deferred cleanup deterministically before continuing.
+{
+    _inner := scope.defer { stdout "inner-defer" }
+    stdout "inner-body"
+}
+stdout "after-inner"</textarea>
+            </div>
+          </div>
+
+          <div class="pg-output">
+            <div class="pg-out-bar">
+              <div class="pg-out-status-wrap">
+                <span id="hc-status" class="pg-status is-loading">Loading WASM</span>
+                <span class="pg-wasm-badge">chop_wasm · real compiler + stdlib</span>
+              </div>
+              <span class="pg-editor-hint">Edit live · Ctrl/⌘+Enter to run</span>
+            </div>
+            <pre id="hc-out-body" class="pg-out-body is-empty" aria-live="polite">Source pre-rendered · Initializing Chop WebAssembly runtime in background...</pre>
+          </div>
+        </div>
+
+        <!-- Bottom Carousel Dots (Live WASM) & Playground CTA -->
+        <div class="hc-controls">
+          <div id="hc-dots-row" class="hc-dots-row" aria-label="Example carousel navigation">
+            <button id="hc-prev" type="button" class="hc-dot-arrow" aria-label="Previous example">&larr;</button>
+            <div id="hc-dots" class="hc-dots" role="tablist" aria-label="Choose example slide"></div>
+            <button id="hc-next" type="button" class="hc-dot-arrow" aria-label="Next example">&rarr;</button>
+          </div>
+
+          <div class="hc-cta-row">
+            <a id="hc-full-link" class="btn btn-primary" href="./playground.html">
+              <span>Open Playground</span>
+              <span class="btn-arrow" aria-hidden="true">&rarr;</span>
+            </a>
+          </div>
+        </div>
       </div>
     </section>
 

@@ -2693,52 +2693,33 @@ stdout run()
     loop();
   }
 
-  /* ---------- Unified 2-Mode Hero Showcase: 15s Swarm Walkthrough + Live WASM Compiler ---------- */
-  function initHeroCarousel() {
-    const dotsEl = document.getElementById("hc-dots");
-    const dotsRowEl = document.getElementById("hc-dots-row");
-    const prevBtn = document.getElementById("hc-prev");
-    const nextBtn = document.getElementById("hc-next");
-    const kickerEl = document.getElementById("hc-kicker");
-    const fileEl = document.getElementById("hc-file");
-    const titleEl = document.getElementById("hc-title");
-    const descEl = document.getElementById("hc-desc");
-    const resetBtn = document.getElementById("hc-reset-btn");
-    const runBtn = document.getElementById("hc-run-btn");
-    const gutterEl = document.getElementById("hc-gutter");
-    const highlightEl = document.getElementById("hc-highlight");
-    const textareaEl = document.getElementById("hc-textarea");
-    const statusEl = document.getElementById("hc-status");
-    const outBodyEl = document.getElementById("hc-out-body");
-    const fullLinkEl = document.getElementById("hc-full-link");
-    const carouselBox = document.querySelector(".hero-carousel");
-
-    const modeBtns = document.querySelectorAll("[data-hc-mode]");
-    const paneSwarm = document.getElementById("hc-pane-swarm");
-    const paneWasm = document.getElementById("hc-pane-wasm");
-    const modeDot = document.getElementById("hc-mode-dot");
-    const modeStatusText = document.getElementById("hc-mode-status-text");
-    const switchToWasmBtn = document.getElementById("hero-switch-to-wasm");
-
-    const swarmStepBtns = document.querySelectorAll("[data-hero-swarm-step]");
-    const swarmToggleBtn = document.getElementById("hero-swarm-toggle");
-    const swarmCaptionEl = document.getElementById("hero-swarm-caption");
-    const swarmRevEl = document.getElementById("hero-swarm-rev");
-    const swarmCodeMetaEl = document.getElementById("hero-swarm-code-meta");
-    const swarmCodeEl = document.getElementById("hero-swarm-code");
-    const swarmTraceTitleEl = document.getElementById("hero-swarm-trace-title");
-    const swarmTraceMsEl = document.getElementById("hero-swarm-trace-ms");
-    const swarmTraceEl = document.getElementById("hero-swarm-trace");
-
-    if (!dotsEl || !textareaEl || !runBtn) return;
+  /* ---------- Carousel 1 (Hero): 15s Concurrent Swarm Walkthrough (index.html) ---------- */
+  function initHeroSwarmCarousel() {
+    const box = document.getElementById("hero-swarm-carousel");
+    const dotsEl = document.getElementById("swarm-dots");
+    const prevBtn = document.getElementById("swarm-prev");
+    const nextBtn = document.getElementById("swarm-next");
+    const toggleBtn = document.getElementById("hero-swarm-toggle");
+    const kickerEl = document.getElementById("swarm-kicker");
+    const fileEl = document.getElementById("swarm-file");
+    const titleEl = document.getElementById("swarm-title");
+    const descEl = document.getElementById("swarm-desc");
+    const revEl = document.getElementById("hero-swarm-rev");
+    const codeMetaEl = document.getElementById("hero-swarm-code-meta");
+    const codeEl = document.getElementById("hero-swarm-code");
+    const traceTitleEl = document.getElementById("hero-swarm-trace-title");
+    const traceMsEl = document.getElementById("hero-swarm-trace-ms");
+    const traceEl = document.getElementById("hero-swarm-trace");
+    if (!box || !dotsEl || !codeEl || !traceEl) return;
 
     const SWARM_AUTO_MS = 3800;
     const HERO_SWARM_STEPS = [
       {
-        statusText: "2 agents · router.ch · trunk rev 4",
-        statusOk: false,
-        caption:
-          "<strong>Two agents edit the same file concurrently:</strong> <code>worker-a</code> claims <code>[#12]</code> and <code>worker-b</code> claims <code>[#19]</code> in <code>router.ch</code> via private copy-on-write RAM overlays &mdash; zero disk locks.",
+        kicker: "01 / CLAIM · SWARM WALKTHROUGH",
+        file: "router.ch · 2 concurrent agents",
+        headline: "Two agents edit the same file concurrently.",
+        desc:
+          "<code>worker-a</code> claims <code>[#12]</code> and <code>worker-b</code> claims <code>[#19]</code> in <code>router.ch</code> via private copy-on-write RAM overlays &mdash; zero disk locks.",
         revBadge: "trunk rev 4 · 2 claims",
         revCls: "",
         codeMeta: "disjoint [#12] & [#19]",
@@ -2776,10 +2757,11 @@ stdout run()
         ]
       },
       {
-        statusText: "worker-b overlay · E0503 caught before trunk",
-        statusOk: false,
-        caption:
-          "<strong>Specializer catches a data race in RAM:</strong> <code>worker-b</code> patches <code>[#19]</code> to share a thread-local <code>heap(0)</code> across threads. <code>LlmReporter</code> rejects it with <code>E0503</code> &amp; <code>enclosing: [#19]</code>; Shared Trunk stays clean.",
+        kicker: "02 / GUARDRAIL · SPECIALIZER GATE",
+        file: "router.ch#19 · worker-b overlay",
+        headline: "!Send data race caught before reaching Shared Trunk.",
+        desc:
+          "<code>worker-b</code> patches <code>[#19]</code> to capture thread-local <code>heap(0)</code> across threads. <code>LlmReporter</code> rejects it with <code>E0503</code> &amp; <code>enclosing: [#19]</code>.",
         revBadge: "E0503 · trunk rev 4 safe",
         revCls: "is-err",
         codeMeta: "worker-b CoW overlay",
@@ -2817,10 +2799,11 @@ stdout run()
         ]
       },
       {
-        statusText: "worker-a merged rev 5 · worker-b fixed [#19]",
-        statusOk: false,
-        caption:
-          "<strong>1-turn surgical repair:</strong> guided by <code>E0503</code>, <code>worker-b</code> patches only <code>[#19]</code> to <code>atomic.AtomicI64(0)</code>. Meanwhile, <code>worker-a</code> already fast-forward merged <code>[#12]</code> to <code>rev 5</code> in <code>3.0 ms</code>.",
+        kicker: "03 / FIX · SURGICAL [#id] PATCH",
+        file: "router.ch#19 · 1-turn repair",
+        headline: "Guided by E0503, worker-b fixes only [#19].",
+        desc:
+          "<code>worker-b</code> swaps <code>heap(0)</code> to <code>atomic.AtomicI64(0)</code> in one patch, while <code>worker-a</code> already fast-forward merged <code>[#12]</code> to <code>rev 5</code> in <code>3.0 ms</code>.",
         revBadge: "trunk rev 5 · overlay clean",
         revCls: "",
         codeMeta: "worker-b overlay passes",
@@ -2858,10 +2841,11 @@ stdout run()
         ]
       },
       {
-        statusText: "trunk rev 6 · 0 merge conflicts · 0 broken disk writes",
-        statusOk: true,
-        caption:
-          "<strong>Conflict-free semantic AST rebase:</strong> <code>worker-b</code> calls <code>chop_merge</code>. The daemon replays <code>[#19]</code> cleanly onto <code>rev 5</code>, verifies types &amp; <code>Send</code> across the full graph, and commits <code>rev 6</code>.",
+        kicker: "04 / REBASE · CONFLICT-FREE MERGE",
+        file: "router.ch · rev 4 → 5 → 6",
+        headline: "Disjoint AST edits auto-rebase with zero conflicts.",
+        desc:
+          "<code>worker-b</code> calls <code>chop_merge</code>. The daemon replays <code>[#19]</code> onto <code>rev 5</code>, verifies types &amp; <code>Send</code> across the graph, and commits <code>rev 6</code>.",
         revBadge: "trunk rev 6 · 0 conflicts",
         revCls: "is-ok",
         codeMeta: "both edits live on rev 6",
@@ -2899,6 +2883,152 @@ stdout run()
         ]
       }
     ];
+
+    let stepIdx = 0;
+    let autoEnabled = !prefersReducedMotion();
+    let timer = null;
+
+    function clearTimer() {
+      if (timer) {
+        clearTimeout(timer);
+        timer = null;
+      }
+    }
+
+    function scheduleAuto() {
+      clearTimer();
+      if (!autoEnabled) return;
+      timer = setTimeout(() => {
+        if (!autoEnabled) return;
+        renderStep(stepIdx + 1, true);
+      }, SWARM_AUTO_MS);
+    }
+
+    function renderDots() {
+      dotsEl.innerHTML = HERO_SWARM_STEPS.map((s, idx) => {
+        const active = idx === stepIdx;
+        const modeCls = active ? (autoEnabled ? "is-auto" : "is-paused") : "";
+        return `
+          <button
+            type="button"
+            role="tab"
+            class="hc-dot ${active ? "is-active" : ""} ${modeCls}"
+            style="--hc-interval:${SWARM_AUTO_MS}ms"
+            data-swarm-dot="${idx}"
+            aria-selected="${active}"
+            aria-label="${escapeHtml(s.kicker + " — " + s.headline)}"
+            title="${escapeHtml(s.headline)}"
+          ><span class="hc-dot-fill"></span></button>
+        `;
+      }).join("");
+
+      dotsEl.querySelectorAll("[data-swarm-dot]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          autoEnabled = false;
+          renderStep(Number(btn.dataset.swarmDot), true);
+        });
+      });
+    }
+
+    function renderStep(idx, animate) {
+      stepIdx = (idx + HERO_SWARM_STEPS.length) % HERO_SWARM_STEPS.length;
+      const st = HERO_SWARM_STEPS[stepIdx];
+
+      if (kickerEl) kickerEl.textContent = st.kicker;
+      if (fileEl) fileEl.textContent = st.file;
+      if (titleEl) titleEl.textContent = st.headline;
+      if (descEl) descEl.innerHTML = st.desc;
+      if (revEl) {
+        revEl.textContent = st.revBadge;
+        revEl.className = "swarm-rev-badge" + (st.revCls ? " " + st.revCls : "");
+      }
+      if (codeMetaEl) codeMetaEl.textContent = st.codeMeta;
+      if (traceTitleEl) traceTitleEl.textContent = st.traceTitle;
+      if (traceMsEl) traceMsEl.textContent = st.traceMs;
+
+      if (toggleBtn) {
+        toggleBtn.textContent = autoEnabled ? "Pause" : "Play";
+        toggleBtn.setAttribute("aria-label", autoEnabled ? "Pause walkthrough" : "Play walkthrough");
+      }
+
+      codeEl.innerHTML = st.blocks
+        .map(
+          (b) => `
+          <div class="swarm-ast-block ${b.cls}">
+            <div class="swarm-ast-tag-row">
+              <span class="swarm-node-id">${escapeHtml(b.id)}</span>
+              <span class="swarm-node-owner ${b.ownerCls}">${escapeHtml(b.owner)}</span>
+            </div>
+            <pre class="swarm-ast-pre"><code>${highlightChop(b.code)}</code></pre>
+          </div>
+        `
+        )
+        .join("");
+
+      traceEl.innerHTML = st.traces
+        .map(
+          (t) => `
+          <div class="swarm-trace-block">
+            <div class="swarm-trace-label ${t.cls}">
+              <span>${escapeHtml(t.label)}</span>
+              <span>${escapeHtml(t.meta)}</span>
+            </div>
+            <pre class="swarm-trace-pre ${t.cls}"><code>${escapeHtml(t.body)}</code></pre>
+          </div>
+        `
+        )
+        .join("");
+
+      renderDots();
+      if (animate) {
+        animateSwap(box.querySelector(".hc-ad-copy"));
+        animateSwap(traceEl);
+      }
+      scheduleAuto();
+    }
+
+    if (prevBtn) {
+      prevBtn.addEventListener("click", () => {
+        autoEnabled = false;
+        renderStep(stepIdx - 1, true);
+      });
+    }
+    if (nextBtn) {
+      nextBtn.addEventListener("click", () => {
+        autoEnabled = false;
+        renderStep(stepIdx + 1, true);
+      });
+    }
+    if (toggleBtn) {
+      toggleBtn.addEventListener("click", () => {
+        autoEnabled = !autoEnabled;
+        renderStep(stepIdx, false);
+      });
+    }
+
+    renderStep(0, false);
+  }
+
+  /* ---------- Carousel 2: Live WebAssembly Compiler (index.html & index_prev.html) ---------- */
+  function initHeroCarousel() {
+    const dotsEl = document.getElementById("hc-dots");
+    const prevBtn = document.getElementById("hc-prev");
+    const nextBtn = document.getElementById("hc-next");
+    const kickerEl = document.getElementById("hc-kicker");
+    const fileEl = document.getElementById("hc-file");
+    const titleEl = document.getElementById("hc-title");
+    const descEl = document.getElementById("hc-desc");
+    const resetBtn = document.getElementById("hc-reset-btn");
+    const runBtn = document.getElementById("hc-run-btn");
+    const gutterEl = document.getElementById("hc-gutter");
+    const highlightEl = document.getElementById("hc-highlight");
+    const textareaEl = document.getElementById("hc-textarea");
+    const statusEl = document.getElementById("hc-status");
+    const outBodyEl = document.getElementById("hc-out-body");
+    const fullLinkEl = document.getElementById("hc-full-link");
+    const carouselBox =
+      document.getElementById("wasm-carousel") || document.querySelector(".hero-carousel");
+    if (!dotsEl || !textareaEl || !runBtn) return;
 
     const AUTO_MS = 7500;
     const CURATED_SLIDES = [
@@ -2938,115 +3068,13 @@ stdout run()
     const kbdEl = runBtn.querySelector(".pg-kbd");
     if (kbdEl) kbdEl.textContent = isMac ? "⌘+Enter" : "Ctrl+Enter";
 
-    let activeMode = paneSwarm ? "swarm" : "wasm";
-    let swarmIdx = 0;
-    let swarmAuto = !prefersReducedMotion();
-    let swarmTimer = null;
-
     let wasmMod = null;
-    let wasmReady = false;
     let slides = [];
     let slideIdx = 0;
     let currentBuf = textareaEl.value || "";
     let userEditedBeforeWasm = false;
     let autoEnabled = !prefersReducedMotion();
     let autoTimer = null;
-
-    function updateModeStatus() {
-      if (!modeStatusText || !modeDot) return;
-      if (activeMode === "swarm") {
-        const st = HERO_SWARM_STEPS[swarmIdx];
-        modeStatusText.textContent = st.statusText;
-        modeDot.classList.toggle("is-ok", Boolean(st.statusOk));
-      } else {
-        modeStatusText.textContent = wasmReady
-          ? `chop_wasm ready · ${slides.length} live examples`
-          : "pre-rendered · loading chop_wasm…";
-        modeDot.classList.toggle("is-ok", wasmReady);
-      }
-    }
-
-    function clearSwarmTimer() {
-      if (swarmTimer) {
-        clearTimeout(swarmTimer);
-        swarmTimer = null;
-      }
-    }
-
-    function scheduleSwarmAuto() {
-      clearSwarmTimer();
-      if (activeMode !== "swarm" || !swarmAuto) return;
-      swarmTimer = setTimeout(() => {
-        if (activeMode !== "swarm" || !swarmAuto) return;
-        renderSwarmStep((swarmIdx + 1) % HERO_SWARM_STEPS.length, true);
-      }, SWARM_AUTO_MS);
-    }
-
-    function renderSwarmStep(idx, animate) {
-      if (!swarmCodeEl || !swarmTraceEl) return;
-      swarmIdx = (idx + HERO_SWARM_STEPS.length) % HERO_SWARM_STEPS.length;
-      const st = HERO_SWARM_STEPS[swarmIdx];
-
-      swarmStepBtns.forEach((btn) => {
-        const i = Number(btn.dataset.heroSwarmStep);
-        const on = i === swarmIdx;
-        btn.classList.remove("is-active", "is-auto", "is-paused");
-        if (on) {
-          void btn.offsetWidth;
-          btn.classList.add("is-active", swarmAuto && activeMode === "swarm" ? "is-auto" : "is-paused");
-        }
-        btn.setAttribute("aria-selected", String(on));
-      });
-
-      if (swarmToggleBtn) {
-        swarmToggleBtn.textContent = swarmAuto ? "Pause" : "Play";
-        swarmToggleBtn.setAttribute("aria-label", swarmAuto ? "Pause walkthrough" : "Play walkthrough");
-      }
-
-      if (swarmCaptionEl) swarmCaptionEl.innerHTML = st.caption;
-      if (swarmRevEl) {
-        swarmRevEl.textContent = st.revBadge;
-        swarmRevEl.className = "swarm-rev-badge" + (st.revCls ? " " + st.revCls : "");
-      }
-      if (swarmCodeMetaEl) swarmCodeMetaEl.textContent = st.codeMeta;
-      if (swarmTraceTitleEl) swarmTraceTitleEl.textContent = st.traceTitle;
-      if (swarmTraceMsEl) swarmTraceMsEl.textContent = st.traceMs;
-
-      swarmCodeEl.innerHTML = st.blocks
-        .map(
-          (b) => `
-          <div class="swarm-ast-block ${b.cls}">
-            <div class="swarm-ast-tag-row">
-              <span class="swarm-node-id">${escapeHtml(b.id)}</span>
-              <span class="swarm-node-owner ${b.ownerCls}">${escapeHtml(b.owner)}</span>
-            </div>
-            <pre class="swarm-ast-pre"><code>${highlightChop(b.code)}</code></pre>
-          </div>
-        `
-        )
-        .join("");
-
-      swarmTraceEl.innerHTML = st.traces
-        .map(
-          (t) => `
-          <div class="swarm-trace-block">
-            <div class="swarm-trace-label ${t.cls}">
-              <span>${escapeHtml(t.label)}</span>
-              <span>${escapeHtml(t.meta)}</span>
-            </div>
-            <pre class="swarm-trace-pre ${t.cls}"><code>${escapeHtml(t.body)}</code></pre>
-          </div>
-        `
-        )
-        .join("");
-
-      if (animate) {
-        animateSwap(swarmTraceEl);
-      }
-
-      updateModeStatus();
-      scheduleSwarmAuto();
-    }
 
     function stopAuto() {
       autoEnabled = false;
@@ -3062,9 +3090,9 @@ stdout run()
         clearTimeout(autoTimer);
         autoTimer = null;
       }
-      if (activeMode !== "wasm" || !autoEnabled || slides.length < 2) return;
+      if (!autoEnabled || slides.length < 2) return;
       autoTimer = setTimeout(() => {
-        if (activeMode !== "wasm" || !autoEnabled) return;
+        if (!autoEnabled) return;
         selectSlide(slideIdx + 1, true, false);
       }, AUTO_MS);
     }
@@ -3115,11 +3143,7 @@ stdout run()
       dotsEl.innerHTML = slides
         .map((s, idx) => {
           const active = idx === slideIdx;
-          const modeCls = active
-            ? autoEnabled && activeMode === "wasm"
-              ? "is-auto"
-              : "is-paused"
-            : "";
+          const modeCls = active ? (autoEnabled ? "is-auto" : "is-paused") : "";
           return `
             <button
               type="button"
@@ -3166,72 +3190,14 @@ stdout run()
       runSlide(animate);
 
       if (animate && carouselBox) {
-        animateSwap(document.querySelector(".hc-ad-copy"));
+        animateSwap(carouselBox.querySelector(".hc-ad-copy"));
       }
       scheduleAuto();
-    }
-
-    function setHeroMode(nextMode) {
-      if (!paneSwarm || !paneWasm) return;
-      activeMode = nextMode === "wasm" ? "wasm" : "swarm";
-      modeBtns.forEach((b) => {
-        const on = b.dataset.hcMode === activeMode;
-        b.classList.toggle("is-active", on);
-        b.setAttribute("aria-selected", String(on));
-      });
-      paneSwarm.hidden = activeMode !== "swarm";
-      paneWasm.hidden = activeMode !== "wasm";
-      if (dotsRowEl) dotsRowEl.hidden = activeMode !== "wasm";
-
-      if (activeMode === "swarm") {
-        if (autoTimer) {
-          clearTimeout(autoTimer);
-          autoTimer = null;
-        }
-        renderSwarmStep(swarmIdx, false);
-      } else {
-        clearSwarmTimer();
-        syncVisuals(textareaEl.value);
-        renderDots();
-        scheduleAuto();
-      }
-      updateModeStatus();
-    }
-
-    modeBtns.forEach((btn) => {
-      btn.addEventListener("click", () => {
-        setHeroMode(btn.dataset.hcMode);
-      });
-    });
-
-    if (switchToWasmBtn) {
-      switchToWasmBtn.addEventListener("click", () => {
-        setHeroMode("wasm");
-      });
-    }
-
-    swarmStepBtns.forEach((btn) => {
-      btn.addEventListener("click", () => {
-        swarmAuto = false;
-        renderSwarmStep(Number(btn.dataset.heroSwarmStep), true);
-      });
-    });
-
-    if (swarmToggleBtn) {
-      swarmToggleBtn.addEventListener("click", () => {
-        swarmAuto = !swarmAuto;
-        renderSwarmStep(swarmIdx, false);
-      });
     }
 
     // Pre-render the WASM editor synchronously at 0 ms before WASM resolves
     if (currentBuf) {
       syncVisuals(currentBuf);
-    }
-
-    // Render Swarm Walkthrough immediately at 0 ms
-    if (paneSwarm) {
-      renderSwarmStep(0, false);
     }
 
     textareaEl.addEventListener("focus", stopAuto);
@@ -3288,7 +3254,6 @@ stdout run()
 
     loadChopWasmBundle().then(({ mod, examples }) => {
       wasmMod = mod;
-      wasmReady = true;
       slides = CURATED_SLIDES.map((c) => {
         const found = examples.find((e) => e.id === c.id);
         return found ? { ...c, example: found } : null;
@@ -3309,7 +3274,6 @@ stdout run()
       } else {
         selectSlide(0, false, false);
       }
-      updateModeStatus();
     });
   }
 
@@ -4895,6 +4859,7 @@ stdout s"primes=\${total.load()}"`
     initNav();
     initCopyButtons();
     initHeroAmbient();
+    initHeroSwarmCarousel();
     initHeroCarousel();
     initLlmDiagShowcase();
     initSyntaxCheck();
