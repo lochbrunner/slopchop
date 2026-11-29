@@ -2451,10 +2451,10 @@ eval:  42`
       memory: "Content-Addressed Cache",
       threadSafety: "Composable Effects",
       target: "Native + WASM",
-      summary: "Programmable `$import` effect pipeline: compose filesystem, GitHub remote fetching, IR caching, and RAM overlays in Chop.",
+      summary: "Programmable `$import` effect pipeline: compose local files, precompiled `.chm` modules, text assets, RAM overlays, GitHub, or any custom Chop resolver.",
       overview: [
-        "Chop has no separate package manager or static manifest DSL. Module resolution for `$import` is an ordinary Chop lexical environment effect (`set import := ...`), implemented in `std/dev/importer.ch`.",
-        "Build scripts (`build.ch`) and tools compose `FileImporter`, `GitHubImporter`, `CachedImporter`, `MemoryImporter`, `VirtualOverlay`, and `ChainImporter` freely — enabling pinned `github:owner/repo@ref/path.ch` imports, offline IR caches, and instant in-memory testing."
+        "Chop has no rigid package manager or static manifest DSL. Module resolution for `$import` is an ordinary Chop lexical environment effect (`set import := ...`) — any object implementing `resolve(spec, from_id)` and `load(id)` can act as an import source inside your `build.ch` or compiler tool.",
+        "`std/dev/importer.ch` ships composable building blocks — `FileImporter`, `IrImporter` (`.chm` binary modules), `TextImporter` (raw assets), `MemoryImporter`, `VirtualOverlay`, `GitHubImporter` (one built-in remote provider), `CachedImporter`, and `ChainImporter` — so you can mix local directories, binary artifacts, RAM overlays, remote GitHub repos, or custom private registries freely."
       ],
       members: [
         {
@@ -2462,24 +2462,36 @@ eval:  42`
           name: "FileImporter / ChainImporter",
           kind: "Constructor",
           syntax: "FileImporter(root_dirs: Array<string>) -> Importer\nChainImporter(primary: Importer, fallback: Importer) -> Importer",
-          summary: "Resolves local `.ch` files from `root_dirs` or chains multiple importers with deterministic fallback order.",
+          summary: "Resolves local `.ch` files from `root_dirs` or chains multiple import sources with deterministic fallback order.",
           params: [
             { name: "root_dirs", type: "Array<string>", desc: "Ordered list of local directories searched for module paths." },
-            { name: "primary", type: "Importer", desc: "First importer queried (for example, a RAM `VirtualOverlay`)." },
+            { name: "primary", type: "Importer", desc: "First importer queried (for example, a RAM `VirtualOverlay` or custom resolver)." },
             { name: "fallback", type: "Importer", desc: "Secondary importer queried when `primary` does not own the spec." }
           ],
           returns: "Composable `Importer` object suitable for `set import := ...`."
         },
         {
+          id: "imp-ir-text",
+          name: "IrImporter / TextImporter",
+          kind: "Constructor",
+          syntax: "IrImporter(root_dirs: Array<string>) -> Importer\nTextImporter(inner: Importer) -> Importer",
+          summary: "Imports precompiled `.chm` binary AST modules directly (`IrImporter`) or exposes `.txt` / raw assets as Chop modules exporting `content` (`TextImporter`).",
+          params: [
+            { name: "root_dirs", type: "Array<string>", desc: "Directories searched for precompiled `.chm` binary modules." },
+            { name: "inner", type: "Importer", desc: "Underlying importer wrapped to turn `.txt` resources into importable modules." }
+          ],
+          returns: "Composable `Importer` object."
+        },
+        {
           id: "imp-github-cache",
           name: "GitHubImporter / CachedImporter",
           kind: "Constructor",
-          syntax: "GitHubImporter(opts: { ref?, token? }) -> Importer\nCachedImporter(inner: Importer, cache_dir: string) -> Importer",
-          summary: "Fetches `github:owner/repo@ref/file.ch` modules directly and caches resolved source/IR artifacts under `cache_dir`.",
+          syntax: "GitHubImporter(opts: { default_ref?, cache_dir?, offline? }) -> Importer\nCachedImporter(inner: Importer, cache_dir: string) -> Importer",
+          summary: "One built-in remote source fetching `github:owner/repo@ref/file.ch`, plus content-addressed `.chm` AST caching around any importer.",
           params: [
-            { name: "opts", type: "Record", desc: "Configuration such as default git `ref` (`\"main\"`) and optional auth `token`." },
-            { name: "inner", type: "Importer", desc: "Underlying importer whose results are cached on disk." },
-            { name: "cache_dir", type: "string", desc: "Cache folder (use `default_cache_dir()` or `default_github_cache_dir()`)." }
+            { name: "opts", type: "Record", desc: "Options such as `default_ref` (`\"main\"`), `cache_dir`, and `offline` mode." },
+            { name: "inner", type: "Importer", desc: "Any built-in or custom importer whose compiled ASTs are cached on disk." },
+            { name: "cache_dir", type: "string", desc: "Cache folder (use `default_cache_dir()` or a custom project path)." }
           ],
           returns: "Remote or disk-cached `Importer` with automatic content-hash validation."
         },
@@ -2488,7 +2500,7 @@ eval:  42`
           name: "VirtualOverlay / MemoryImporter",
           kind: "Constructor",
           syntax: "VirtualOverlay() -> Overlay\nMemoryImporter(entries: Record) -> Importer",
-          summary: "Provides in-memory module resolution for tests, WebAssembly sandboxes, and unsaved MCP/LSP buffers.",
+          summary: "Provides in-memory module resolution for tests, code generators, WebAssembly sandboxes, and unsaved MCP/LSP buffers.",
           params: [
             { name: "entries", type: "Record", desc: "Map of virtual file paths to Chop source strings." }
           ],
@@ -2510,8 +2522,8 @@ eval:  42`
       remarks: [
         {
           kind: "note",
-          title: "Zero external package manager required",
-          body: "Pinning a dependency is just a commit SHA or branch in `$import github:lochbrunner/slopchop@main/...` combined with `CachedImporter` in your `build.ch`."
+          title: "Bring your own import source",
+          body: "Any Chop object exposing `resolve(spec, from_id)` and `load(id)` works with `set import := ...` — whether it reads from disk, precompiled `.chm`, GitHub (`github:owner/repo@ref/...`), an internal HTTP registry, or generated source in RAM."
         },
         {
           kind: "important",
@@ -2521,26 +2533,26 @@ eval:  42`
       ],
       examples: [
         {
-          title: "Build script with local + cached GitHub fallback",
-          desc: "Configure `set import` in `build.ch` to resolve local files first and fall back to cached remote GitHub modules.",
+          title: "Compose multiple import sources in build.ch",
+          desc: "Chain local `.ch` files, text assets, precompiled `.chm` modules, and cached GitHub fallback inside `build.ch`.",
           code: `importer := $import std/dev/importer.ch
 
-set import := importer.ChainImporter(
-    importer.FileImporter(["."]),
-    importer.CachedImporter(
-        importer.GitHubImporter({ ref :+ "main" }),
-        importer.default_cache_dir()
-    )
+local := importer.ChainImporter(
+    importer.TextImporter(importer.FileImporter(["src", "."])),
+    importer.IrImporter(["prebuilt"])
+)
+set import := importer.CachedImporter(
+    importer.ChainImporter(local, importer.GitHubImporter({ default_ref :+ "main" })),
+    importer.default_cache_dir()
 )
 
-// Now any file can import directly from GitHub:
-//   json := $import github:lochbrunner/slopchop@main/std/text/json.ch
+// Resolves local files, .txt assets, .chm binaries, or github:owner/repo@ref/...
 stdout s"cache dir = \${importer.default_cache_dir()}"`,
           output: "cache dir = /home/user/.cache/chop/modules"
         },
         {
-          title: "In-memory module graph with MemoryImporter",
-          desc: "Resolve synthetic modules purely in RAM — perfect for compiler tests and embedded scripting.",
+          title: "In-memory & custom module graphs with MemoryImporter",
+          desc: "Resolve synthetic or generated modules purely in RAM — perfect for compiler tests, build-time codegen, and embedded scripting.",
           code: `importer := $import std/dev/importer.ch
 
 mem := importer.MemoryImporter({

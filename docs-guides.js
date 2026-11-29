@@ -495,7 +495,7 @@ stdout s"ans = \${ans}"`,
         {
           kind: "note",
           title: "Same syntax for user code and build scripts",
-          body: "A `build.ch` script configures GitHub imports via `set import := importer.ChainImporter(...)` using the exact same language feature your application uses for logging or request tracing."
+          body: "A `build.ch` script customizes module sources (`set import`), diagnostics (`set reporter`), and typing hooks (`set on_typed`) using the exact same language feature your application uses for logging or request tracing."
         }
       ],
       examples: [
@@ -655,15 +655,16 @@ chop> fib(10)
       navTitle: "Build as Code & Cache",
       title: "Build as Code (build.ch) & Incremental Caching",
       tag: "BUILD",
-      summary: "No YAML, TOML, or external package manager: write build pipelines as normal Chop scripts with programmable `$import`, direct GitHub modules, and 5-layer content-addressed caching.",
+      summary: "No YAML, TOML, or rigid package manager: every stage of building, importing, diagnosing, and compiling can be customized in plain Chop with pluggable import sources (files, RAM, `.chm`, assets, GitHub, or custom providers) and 5-layer caching.",
       meta: [
         { k: "Build Script", v: "build.ch (Plain Chop)" },
-        { k: "Dependencies", v: "github:owner/repo@ref" },
-        { k: "Cache Layers", v: ".chm / .chs / .o / .so" },
+        { k: "Import Sources", v: "Files, RAM, .chm, GitHub, Custom" },
+        { k: "Pipeline Hooks", v: "import / reporter / on_typed / lower" },
         { k: "Bootstrap", v: "Stage 0 == 1 == 2 IR" }
       ],
       overview: [
-        "Chop treats build configuration as regular Chop code. The unified `chop` executable interprets your `build.ch` script and exposes native host builtins — `build(...)`, `interpret(..., capture = true)`, `lower(...)`, `compile_chm(...)`, `inspect_chm(...)`, and compile-time `$args` — so custom multi-binary builds, code generators, and test harnesses need zero Makefiles or plugin DSLs.",
+        "Chop treats the entire build and compile process as regular Chop code. The unified `chop` executable runs your `build.ch` and exposes composable environment hooks — `set import`, `set reporter`, and `set on_typed` — alongside native host builtins (`build(...)`, `interpret(..., capture = true)`, `lower(...)`, `compile_chm(...)`, `inspect_chm(...)`, and compile-time `$args`). Everything from where modules come from to how diagnostics are formatted, how typed ASTs are inspected, and how binaries or LLVM IR are lowered can be customized without Makefiles or plugin DSLs.",
+        "Module resolution is not tied to any single registry: `std/dev/importer.ch` provides composable `FileImporter`, `MemoryImporter`, `VirtualOverlay`, `IrImporter` (precompiled `.chm`), `TextImporter` (raw assets), `GitHubImporter` (one built-in remote source), `CachedImporter`, and `ChainImporter` — and any Chop object implementing `resolve(spec, from_id)` + `load(id)` can serve modules from private HTTP APIs, internal monorepos, or code generators.",
         "To keep rebuilds fast even for self-hosting the 14 MB compiler itself, `chop` maintains a **5-layer content-addressed cache** under `$CHOP_CACHE_DIR` with automatic LRU pruning (`CHOP_CACHE_MAX_MB`). Unchanged modules short-circuit parsing (`.chm`), specialization with early-cutoff export hashing (`.chs`), and 48-function split LLVM object compilation (`obj/`), cutting self-hosted `cchop` rebuilds from `24.3s` cold to `6.1s` warm."
       ],
       tables: [
@@ -701,27 +702,39 @@ chop> fib(10)
         },
         {
           kind: "important",
-          title: "Pin remote GitHub dependencies directly in source",
-          body: "Combine `importer.GitHubImporter` with `importer.CachedImporter` in your `build.ch`, then import pinned revisions directly: `$import github:lochbrunner/slopchop@main/std/text/json.ch`."
+          title: "Multiple import sources & full compile-pipeline control",
+          body: "GitHub (`GitHubImporter`) is only one built-in source alongside `FileImporter`, `IrImporter` (`.chm`), `MemoryImporter`, `VirtualOverlay`, `TextImporter`, and any custom `{ resolve, load }` provider. Combine `set import`, `set reporter`, `set on_typed`, `build(...)`, and `lower(...)` to tailor the entire compilation pipeline in Chop."
         }
       ],
       examples: [
         {
-          title: "Custom project build.ch with local + cached GitHub imports",
-          desc: "Configure module resolution with `set import` and compile two targets in plain Chop.",
+          title: "Custom build.ch composing multiple import sources & compile hooks",
+          desc: "Chain local files, raw text assets, precompiled `.chm` modules, and remote GitHub fallback — and customize diagnostics, typing hooks, and LLVM lowering in plain Chop.",
           code: `// build.ch — Run with: ./chop build.ch
-importer := $import std/dev/importer.ch
+importer    := $import std/dev/importer.ch
+diagnostics := $import std/dev/diagnostics.ch
+typed_dump  := $import std/dev/typed_dump.ch
 
-set import := importer.ChainImporter(
-    importer.FileImporter(["src", "."]),
-    importer.CachedImporter(
-        importer.GitHubImporter({ ref :+ "main" }),
-        importer.default_cache_dir()
-    )
+// 1. Compose any combination of built-in or custom import sources
+local_and_assets := importer.ChainImporter(
+    importer.TextImporter(importer.FileImporter(["src", "."])),
+    importer.IrImporter(["prebuilt"])
 )
+sources := importer.ChainImporter(
+    local_and_assets,
+    importer.GitHubImporter({ default_ref :+ "main" })
+)
+set import   := importer.CachedImporter(sources, importer.default_cache_dir())
 
-build("src/server.ch", out = "dist/server", opt = 2)
-build("src/cli.ch",    out = "dist/cli",    opt = 2)
+// 2. Customize diagnostics and post-specializer inspection hooks
+set reporter := diagnostics.from_name("llm", 25).reporter
+set on_typed := typed_dump.Disabled()
+
+// 3. Control compilation, execution, and LLVM lowering directly
+srv := build("src/server.ch")
+cli := build("src/cli.ch")
+lower(srv, "dist/server", opt = 2)
+lower(cli, "dist/cli",    opt = 2)
 stdout "built dist/server and dist/cli"`,
           output: `built dist/server and dist/cli`
         },

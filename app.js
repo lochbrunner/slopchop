@@ -223,25 +223,24 @@ type-check: 0 errors · Send check: clean · LSP clients notified`,
     },
     build: {
       filename: "build.ch",
-      caption: "Build configuration as Chop code + direct GitHub imports",
+      caption: "Fully adjustable compile pipeline & pluggable import sources",
       hasSafetyToggle: false,
-      safeCode: `importer := $import std/dev/importer.ch
+      safeCode: `importer    := $import std/dev/importer.ch
+diagnostics := $import std/dev/diagnostics.ch
 
-// Fetch pinned modules directly from GitHub — no package manager needed
-set import := importer.ChainImporter(
-    importer.FileImporter(["."]),
-    importer.CachedImporter(
-        importer.GitHubImporter({ ref :+ "main" }),
-        importer.default_cache_dir()
-    )
+// Chain local files, precompiled .chm, RAM overlays, assets, GitHub, or any custom resolver
+sources := importer.ChainImporter(
+    importer.TextImporter(importer.FileImporter(["src", "."])),
+    importer.GitHubImporter({ default_ref :+ "main" })
 )
+set import   := importer.CachedImporter(sources, importer.default_cache_dir())
+set reporter := diagnostics.from_name("llm", 25).reporter
 
-// Inside your program:
-//   json := $import github:lochbrunner/slopchop@main/std/text/json.ch
-
-build("app.ch", out = "dist/app", opt = 2)`,
-      safeOutput: "built dist/app (cached .chm/.chs IR + split LLVM object units)",
-      safeMeta: "Programmable Importer · content-addressed caching"
+// Full control over check, interpret, LLVM emit, or native lowering
+prog := build("src/app.ch")
+lower(prog, "dist/app", opt = 2)`,
+      safeOutput: "built dist/app (custom import chain + LLM reporter + cached .chm/.chs IR)",
+      safeMeta: "Every compile stage adjustable in Chop · pluggable import sources"
     }
   };
 
@@ -334,8 +333,8 @@ full-project check: PASS · claims released · ready for chop_flush(format="nati
       stage: "Stage 01",
       name: "Parse & Modules",
       time: "19 ms parse",
-      title: "Fast single-pass parser & programmable $import resolution",
-      desc: "Resolves local files, embedded std/ modules, and direct github:owner/repo@ref/path.ch imports through composable Importer hooks with content-addressed .chm AST caching.",
+      title: "Fast single-pass parser & pluggable $import sources",
+      desc: "Resolves modules through any composable Chop Importer installed via set import — local files, embedded std/, RAM overlays, precompiled .chm modules, text assets, GitHub repos, or custom providers — with content-addressed caching.",
       file: "chop/parser.ch · chop/module.ch"
     },
     {
