@@ -779,8 +779,9 @@ button {
   font-size: 13.5px;
   line-height: 1.5;
   color: var(--ink-muted);
-  max-width: 190px;
+  max-width: 215px;
   margin: 0 auto;
+  text-wrap: balance;
 }
 
 /* ---------- Editorial Design Pillars ---------- */
