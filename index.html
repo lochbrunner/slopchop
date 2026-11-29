@@ -193,7 +193,7 @@
           </div>
           <div>
             <div class="metric-value"><span data-count-to="21" data-decimals="0">21</span><span class="unit"> MCP</span></div>
-            <p class="metric-label">AST-indexed &amp; multi-agent swarm tools — 51% fewer tokens than CLI</p>
+            <p class="metric-label">AST-indexed &amp; swarm tools — 65% fewer tokens, 80% smaller peak context</p>
           </div>
           <div>
             <div class="metric-value"><span data-count-to="43.8" data-decimals="1">43.8</span><span class="unit">&times;</span></div>
@@ -313,11 +313,11 @@
         <div class="agent-traits">
           <article class="agent-trait">
             <span class="agent-trait-label">01 · Proven Efficiency</span>
-            <h3>2.5&times; faster, 51% fewer tokens</h3>
+            <h3>&minus;65% tokens, 2.6&times; fewer turns</h3>
             <p>
-              Across an 8-module, 567-LOC project benchmark, live AST patching, cached
-              <code>chop_module_api</code>, and <code>chop_patch_batch</code> beat direct file + CLI
-              with zero broken disk states.
+              Across our 24-module, 1,563-LOC LedgerGrid sprint, Single-Agent MCP cuts tokens by
+              65% and runs 1.37&times; faster, while a 4-worker Swarm slashes peak context by 80%
+              and auto-rebases 3 concurrent edits to <code>router.ch</code> with zero broken disk states.
             </p>
           </article>
 
@@ -428,60 +428,52 @@
       </div>
     </section>
 
-    <!-- Measured Benchmarks -->
+    <!-- Measured Agent Benchmarks: Direct File + CLI vs. Single-Agent MCP vs. Multi-Agent Swarm -->
     <section id="benchmarks" class="section section-divider reveal">
       <div class="container">
         <div class="section-header">
-          <span class="eyebrow">Measured Performance</span>
-          <h2 class="section-title">Fast to run. Fast to self-compile. Fast for agents.</h2>
+          <span class="eyebrow">Agent Workflow Benchmarks</span>
+          <h2 class="section-title">Direct File + CLI vs. Single-Agent MCP vs. MCP Swarm.</h2>
           <p class="section-lead">
-            Real measurements from running workloads on the hybrid VM, compiling the
-            self-hosted compiler itself, and driving a multi-module project through MCP.
+            Measured end-to-end on <strong>LedgerGrid</strong> (24 modules, 1,563 LOC, 26 verified
+            assertions) — comparing old-school direct disk editing &amp; bash CLI against one agent
+            on <code>chop mcp.ch</code> and a 4-worker + orchestrator MCP swarm.
           </p>
         </div>
 
         <div class="bench-shell">
           <div class="segmented-wrap">
-            <div class="segmented" role="tablist" aria-label="Benchmark category">
+            <div class="segmented" role="tablist" aria-label="Agent benchmark view">
               <button
-                id="bench-tab-hybrid"
+                id="bench-tab-overview"
                 type="button"
                 role="tab"
                 class="seg-btn is-active"
-                data-bench-tab="hybrid"
+                data-bench-tab="overview"
                 aria-selected="true"
               >
-                Hybrid VM Speedups
+                Overview
               </button>
               <button
-                id="bench-tab-compiler"
+                id="bench-tab-stages"
                 type="button"
                 role="tab"
                 class="seg-btn"
-                data-bench-tab="compiler"
+                data-bench-tab="stages"
                 aria-selected="false"
               >
-                Self-Hosting Compile Times
-              </button>
-              <button
-                id="bench-tab-mcp"
-                type="button"
-                role="tab"
-                class="seg-btn"
-                data-bench-tab="mcp"
-                aria-selected="false"
-              >
-                Agent MCP vs. Direct CLI
+                Stage Breakdown
               </button>
             </div>
           </div>
 
           <div class="bench-panel">
+            <div id="bench-legend" class="mcp-bench-legend"></div>
             <div id="bench-list" class="bench-list"></div>
             <div class="bench-footnote">
               <span id="bench-footnote"></span>
-              <a id="bench-footnote-link" class="qs-link" href="./docs.html#toolchain">
-                Toolchain &amp; execution guide &rarr;
+              <a id="bench-footnote-link" class="qs-link" href="./agents.html#mcp-benchmarks">
+                Full methodology &amp; 3-way table &rarr;
               </a>
             </div>
           </div>

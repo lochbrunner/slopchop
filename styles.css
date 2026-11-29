@@ -4438,16 +4438,20 @@ body.page-playground .pg-files-bar {
 }
 
 .mcp-bench-shell {
-  max-width: 960px;
+  max-width: 1040px;
   margin: 0 auto;
 }
 
+.bench-shell .bar-label,
 .mcp-bench-shell .bar-label {
   width: 112px;
+  white-space: nowrap;
 }
 
+.bench-shell .bar-val,
 .mcp-bench-shell .bar-val {
-  width: 72px;
+  width: 78px;
+  white-space: nowrap;
 }
 
 .mcp-bench-legend {
@@ -4503,22 +4507,33 @@ body.page-playground .pg-files-bar {
 .mcp-bench-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13.5px;
+  font-size: 13px;
   text-align: left;
   font-variant-numeric: tabular-nums;
 }
 
 .mcp-bench-table th,
 .mcp-bench-table td {
-  padding: 13px 16px;
+  padding: 12px 12px;
   border-bottom: 1px solid var(--border-subtle);
   vertical-align: middle;
+}
+
+.mcp-bench-table td:first-child,
+.mcp-bench-table th:first-child {
+  padding-left: 16px;
+  white-space: nowrap;
+}
+
+.mcp-bench-table td:last-child,
+.mcp-bench-table th:last-child {
+  padding-right: 16px;
 }
 
 .mcp-bench-table thead th {
   background: var(--bg-subtle);
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 500;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -4535,7 +4550,7 @@ body.page-playground .pg-files-bar {
 .mcp-bench-table th.is-num {
   text-align: right;
   font-family: var(--font-mono);
-  font-size: 12.5px;
+  font-size: 12px;
   white-space: nowrap;
 }
 
@@ -4590,12 +4605,14 @@ body.page-playground .pg-files-bar {
   .mcp-kpi-cell:last-child {
     border-bottom: none;
   }
+  .bench-shell .bar-label,
   .mcp-bench-shell .bar-label {
-    width: 88px;
+    width: 86px;
     font-size: 10.5px;
   }
+  .bench-shell .bar-val,
   .mcp-bench-shell .bar-val {
-    width: 62px;
+    width: 66px;
     font-size: 11px;
   }
 }

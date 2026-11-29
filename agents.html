@@ -90,8 +90,9 @@
         <h1 class="subhero-title">Made for agents as first-class citizens<span class="accent-period">.</span></h1>
         <p class="subhero-lead">
           Chop ships a 21-tool AST-indexed MCP server (<code>chop mcp.ch</code>) and a shared
-          multi-agent RAM workspace directly inside the compiler — 2.5&times; faster and 51% fewer
-          tokens than direct file + CLI workflows.
+          multi-agent RAM workspace directly inside the compiler — up to 65% fewer total tokens,
+          80% smaller peak context per agent, and 2.6&times; fewer critical-path turns than direct
+          file + CLI workflows.
         </p>
         <div class="subhero-actions">
           <a class="btn btn-primary" href="#mcp-benchmarks">
@@ -185,37 +186,37 @@
       </div>
     </section>
 
-    <!-- Measured MCP vs. Direct File + CLI Benchmarks -->
-    <section id="mcp-benchmarks" class="section section-divider reveal" aria-label="Measured MCP vs Direct CLI benchmarks">
+    <!-- Measured 3-Way Benchmarks: Direct File + CLI vs. Single-Agent MCP vs. 4-Worker Swarm -->
+    <section id="mcp-benchmarks" class="section section-divider reveal" aria-label="Measured 3-way benchmarks: Direct File + CLI vs Single-Agent MCP vs Multi-Agent MCP Swarm">
       <div class="container">
         <div class="section-header">
-          <span class="eyebrow">Measured Efficiency</span>
-          <h2 class="section-title">MCP vs. Direct File + CLI on a real 8-module project.</h2>
+          <span class="eyebrow">Measured 3-Way Efficiency</span>
+          <h2 class="section-title">Direct File + CLI vs. Single-Agent MCP vs. 4-Worker Swarm.</h2>
           <p class="section-lead">
-            End-to-end benchmark building, extending, renaming, debugging, and concurrently
-            merging <strong>TaskFlow</strong> (8 modules, 567 LOC — JSON codec, CLI, store, query,
-            analytics, and 5-test suite) through <code>chop mcp.ch</code> vs. direct disk reads/writes
-            and <code>chop build.ch</code> CLI invocations.
+            End-to-end 7-stage sprint on <strong>LedgerGrid</strong> (24 Chop modules, 1,563 LOC,
+            26 verified assertions): 4 parallelizable feature streams modifying disjoint handlers in the
+            exact same <code>router.ch</code>, a 15-file semantic rename, static <code>E0403</code>
+            contract bug fix &amp; formatting, and full verification.
           </p>
         </div>
 
         <div class="mcp-bench-shell">
-          <div class="mcp-kpi-grid" aria-label="Headline MCP efficiency gains">
+          <div class="mcp-kpi-grid" aria-label="Headline 3-way efficiency gains">
             <div class="mcp-kpi-cell">
-              <div class="mcp-kpi-val">2.5<span class="unit">&times;</span></div>
-              <p class="mcp-kpi-label">Faster session execution vs. Direct CLI (<code>2.75s</code> vs. <code>6.87s</code>; <code>1.41&times;</code> even incl. 2.1s boot)</p>
+              <div class="mcp-kpi-val">&minus;65<span class="unit">%</span></div>
+              <p class="mcp-kpi-label">Fewer total LLM tokens in Single-Agent MCP (<code>13.3k</code> vs. <code>37.9k</code> CLI; <code>&minus;58%</code> across all 5 swarm agents)</p>
             </div>
             <div class="mcp-kpi-cell">
-              <div class="mcp-kpi-val">&minus;51<span class="unit">%</span></div>
-              <p class="mcp-kpi-label">Fewer estimated LLM tokens across all 4 workflows (<code>10.5k</code> vs. <code>21.6k</code> tokens)</p>
+              <div class="mcp-kpi-val">&minus;80<span class="unit">%</span></div>
+              <p class="mcp-kpi-label">Smaller peak context window per agent in 4-Worker Swarm (<code>7.7k</code> orch, <code>1.9k&ndash;2.3k</code>/worker vs. <code>37.9k</code> CLI)</p>
             </div>
             <div class="mcp-kpi-cell">
-              <div class="mcp-kpi-val">9.3<span class="unit">&times;</span></div>
-              <p class="mcp-kpi-label">Faster iterative feature + live eval cycle (<code>140 ms</code> vs. <code>1,308 ms</code> on W2)</p>
+              <div class="mcp-kpi-val">2.6<span class="unit">&times;</span></div>
+              <p class="mcp-kpi-label">Fewer critical-path turns blocking completion in Swarm (<code>27</code> turns vs. <code>70</code> Direct CLI &amp; <code>36</code> Single MCP)</p>
             </div>
             <div class="mcp-kpi-cell">
               <div class="mcp-kpi-val">0<span class="unit"> broken</span></div>
-              <p class="mcp-kpi-label">Intermediate broken disk states across refactors &amp; debugging (vs. <code>3</code> in Direct CLI)</p>
+              <p class="mcp-kpi-label">Broken intermediate disk writes in MCP &amp; Swarm (vs. <code>15</code> in CLI), plus <code>3</code> automatic same-file AST rebases on <code>router.ch</code></p>
             </div>
           </div>
 
@@ -229,7 +230,7 @@
                 data-mcp-bench-tab="latency"
                 aria-selected="true"
               >
-                Latency (ms)
+                Latency
               </button>
               <button
                 id="mcp-bench-tab-tokens"
@@ -239,7 +240,7 @@
                 data-mcp-bench-tab="tokens"
                 aria-selected="false"
               >
-                LLM Tokens
+                Tokens
               </button>
               <button
                 id="mcp-bench-tab-swarm"
@@ -249,7 +250,7 @@
                 data-mcp-bench-tab="swarm"
                 aria-selected="false"
               >
-                Swarm Mode
+                Swarm
               </button>
             </div>
           </div>
@@ -259,7 +260,7 @@
             <div id="mcp-bench-list" class="bench-list"></div>
             <div class="bench-footnote">
               <span id="mcp-bench-footnote"></span>
-              <span class="mcp-group-badge">TaskFlow · 8 modules · 567 LOC</span>
+              <span class="mcp-group-badge">LedgerGrid · 24 modules · 1,563 LOC</span>
             </div>
           </div>
 
@@ -268,87 +269,90 @@
               <thead>
                 <tr>
                   <th>Approach</th>
-                  <th class="is-num">Session Time (W1&ndash;W4)</th>
-                  <th class="is-num">Incl. Warm Boot</th>
-                  <th class="is-num">Est. Tokens</th>
-                  <th class="is-num">Calls</th>
-                  <th class="is-num">Broken Disk Writes</th>
+                  <th class="is-num">Tool Time</th>
+                  <th class="is-num">Incl. Boot</th>
+                  <th class="is-num">Total Tok</th>
+                  <th class="is-num">Peak / Agent</th>
+                  <th class="is-num">Crit. Turns</th>
+                  <th class="is-num">Broken Writes</th>
                 </tr>
               </thead>
               <tbody>
                 <tr>
-                  <td>Old-School Direct File + CLI</td>
-                  <td class="is-num">6,873 ms</td>
-                  <td class="is-num">6,873 ms</td>
-                  <td class="is-num">21,627</td>
-                  <td class="is-num">34</td>
-                  <td class="is-num">3</td>
+                  <td>Direct File + Bash CLI</td>
+                  <td class="is-num">6,602 ms</td>
+                  <td class="is-num">6,602 ms</td>
+                  <td class="is-num">37,933</td>
+                  <td class="is-num">37,933</td>
+                  <td class="is-num">70</td>
+                  <td class="is-num">15 (29 disk)</td>
                 </tr>
                 <tr>
-                  <td>MCP Baseline (before optimizations)</td>
-                  <td class="is-num">14,426 ms</td>
-                  <td class="is-num">~16,500 ms</td>
-                  <td class="is-num">25,165</td>
-                  <td class="is-num">28</td>
-                  <td class="is-num">0</td>
-                </tr>
-                <tr>
-                  <td>MCP Optimized (drop-in, same 28 calls)</td>
-                  <td class="is-num is-win">3,808 ms</td>
-                  <td class="is-num is-win">5,884 ms</td>
-                  <td class="is-num is-win">12,426 (&minus;43%)</td>
-                  <td class="is-num">28</td>
-                  <td class="is-num is-win">0</td>
+                  <td><strong>Single-Agent MCP</strong> (stdio)</td>
+                  <td class="is-num is-win">4,830 ms (1.37&times;)</td>
+                  <td class="is-num">6,756 ms</td>
+                  <td class="is-num is-win">13,340 (&minus;65%)</td>
+                  <td class="is-num is-win">13,340 (&minus;65%)</td>
+                  <td class="is-num is-win">36 (1.9&times;)</td>
+                  <td class="is-num is-win">0 (1 flush)</td>
                 </tr>
                 <tr class="is-highlight">
-                  <td><strong>MCP Optimized + <code>chop_patch_batch</code></strong></td>
-                  <td class="is-num is-win">2,748 ms (2.5&times;)</td>
-                  <td class="is-num is-win">4,872 ms (1.4&times;)</td>
-                  <td class="is-num is-win">10,514 (&minus;51%)</td>
-                  <td class="is-num is-win">20 (&minus;41%)</td>
-                  <td class="is-num is-win">0</td>
+                  <td><strong>MCP Swarm</strong> (4 Workers + Orch)</td>
+                  <td class="is-num is-win">6,580 ms (3 rebases)</td>
+                  <td class="is-num">8,864 ms</td>
+                  <td class="is-num is-win">15,853 (&minus;58%)</td>
+                  <td class="is-num is-win">7,688 (&minus;80%)</td>
+                  <td class="is-num is-win">27 (2.6&times;)</td>
+                  <td class="is-num is-win">0 (1 flush)</td>
                 </tr>
               </tbody>
             </table>
           </div>
 
           <p class="mcp-bench-note">
-            <strong>Startup amortization:</strong> <code>chop mcp.ch</code> pays a one-time ~2.08s
-            warm boot to keep the compiler and AST warm in RAM. Because direct CLI spawns
-            <code>chop build.ch</code> (~700 ms per check/run), MCP breaks even after just
-            <strong>~3 compiler checks</strong> and stays 4&times;&ndash;9&times; faster on every
-            edit/eval iteration thereafter.
+            <strong>Boot amortization &amp; real-world LLM wall-clock:</strong>
+            <code>chop mcp.ch</code> pays a one-time warm boot (<code>1.93s</code> stdio /
+            <code>2.28s</code> HTTP swarm) to keep the compiler and AST warm in RAM. Even at
+            <code>0 ms</code> LLM wait, Single-Agent MCP cuts tool latency by <code>1.37&times;</code>
+            and 4-Worker Swarm beats Direct CLI across S1&ndash;S4 (<code>2.06s</code> vs.
+            <code>2.88s</code>) with 3 automatic same-file AST rebases on <code>router.ch</code>.
+            With realistic LLM inference latency (~2s per turn), shrinking critical-path depth from
+            <strong>70 &rarr; 36 &rarr; 27 turns</strong> reduces end-to-end sprint duration from
+            <strong>~147s (CLI) &rarr; ~79s (Single MCP) &rarr; ~63s (4-Worker Swarm)</strong> while
+            keeping every worker under <code>2.3k</code> tokens. (Also validated on our 8-module,
+            567-LOC TaskFlow sprint: <code>2.5&times;</code> faster tool session, <code>&minus;51%</code>
+            tokens, <code>9.3&times;</code> faster iterative RAM eval.)
           </p>
 
           <div class="agent-traits">
             <article class="agent-trait">
-              <span class="agent-trait-label">01 · Incremental .chs Cache</span>
-              <h3>Sub-100ms checks &amp; &lt;1ms API hits</h3>
+              <span class="agent-trait-label">01 · Parse-Only &amp; Dep-Graph Hooks</span>
+              <h3>Sub-2ms outlines &amp; 6.3&times; faster refs</h3>
               <p>
-                <code>overlay_imp</code> shares the content-addressed <code>.chs</code> spec cache,
-                cutting <code>chop_eval</code> by 3.4&times;&ndash;4.5&times; and serving cached
-                <code>chop_module_api</code> lookups in <code>&lt; 1 ms</code> at 85% fewer tokens
-                than reading raw <code>std/</code> files.
+                Dedicated <code>parse_only</code> and <code>dep_graph_only</code> compiler hooks let
+                <code>chop_outline</code>, <code>chop_view(typed=false)</code>, <code>chop_claim</code>,
+                <code>chop_format</code>, and <code>chop_refs</code> skip full specialization across
+                all 24 modules.
               </p>
             </article>
 
             <article class="agent-trait">
-              <span class="agent-trait-label">02 · Single-Pass Refactors</span>
-              <h3>4.3&times; faster rename &amp; instant flush</h3>
+              <span class="agent-trait-label">02 · Exact Interpolation Spans</span>
+              <h3>Atomic 13-file semantic rename</h3>
               <p>
-                <code>chop_rename</code> validates multi-file symbol renames in a single compiler
-                pass (<code>672 ms</code> vs. <code>2,884 ms</code>), while verified-revision
-                tracking makes <code>chop_flush</code> complete in <code>&lt; 4 ms</code>.
+                Exact byte/line/col span tracking inside <code>s&quot;...${expr}...&quot;</code>
+                interpolations lets <code>chop_rename</code> rewrite all 22 call sites in one pass
+                at <code>&minus;70%</code> fewer tokens and zero broken disk writes.
               </p>
             </article>
 
             <article class="agent-trait">
-              <span class="agent-trait-label">03 · Compact Outlines &amp; Batching</span>
-              <h3>87%&ndash;95% smaller patch responses</h3>
+              <span class="agent-trait-label">03 · Same-File AST Rebase &amp; .chs Cache</span>
+              <h3>4 concurrent workers on one file</h3>
               <p>
-                Folded structural types and affected-node patch summaries keep context lean, while
-                <code>chop_patch_batch</code> stages and verifies all 8 modules atomically in
-                <code>316 ms</code>.
+                Isolated CoW overlays share content-addressed <code>.chs</code> caches and auto-rebase
+                disjoint handlers in <code>router.ch</code> (<code>rev 1 &rarr; 4</code>) while
+                rejecting overlapping advisory claims in <code>22.8 ms</code>.
               </p>
             </article>
           </div>
