@@ -249,21 +249,82 @@ button {
   padding: 0;
 }
 
+@keyframes chopSettleWash {
+  0% {
+    transform: scaleY(0);
+    opacity: 0;
+  }
+  26% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scaleY(0.05);
+    opacity: 0;
+  }
+}
+
 .nav-links a {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
-  padding: 6px 12px;
+  padding: 7px 12px;
   font-size: 14px;
   font-weight: 450;
   color: var(--ink-secondary);
   border-radius: 0;
-  transition: color 160ms var(--ease), background-color 160ms var(--ease);
+  transition: color 180ms var(--ease);
+}
+
+.nav-links a::before,
+.nav-ghost::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: rgba(212, 74, 38, 0.14);
+  transform-origin: bottom center;
+  transform: scaleY(0);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.nav-links a::after,
+.nav-ghost::after {
+  content: "";
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 0;
+  height: 2px;
+  background: var(--accent);
+  transform-origin: right center;
+  transform: scaleX(0);
+  transition: transform 320ms var(--ease);
+  pointer-events: none;
 }
 
 .nav-links a:hover,
 .nav-links a.is-active {
-  color: var(--accent);
-  background: rgba(212, 74, 38, 0.11);
+  color: var(--ink);
+}
+
+.nav-links a.is-active {
+  font-weight: 500;
+}
+
+.nav-links a:hover::before,
+.nav-ghost:hover::before {
+  animation: chopSettleWash 480ms var(--ease) forwards;
+}
+
+.nav-links a:hover::after,
+.nav-links a.is-active::after,
+.nav-ghost:hover::after {
+  transform-origin: left center;
+  transform: scaleX(1);
 }
 
 .nav-actions {
@@ -274,6 +335,9 @@ button {
 }
 
 .nav-ghost {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -282,30 +346,67 @@ button {
   font-weight: 500;
   color: var(--ink-secondary);
   border-radius: 0;
-  transition: color 160ms var(--ease), background-color 160ms var(--ease);
+  transition: color 180ms var(--ease);
 }
 
 .nav-ghost:hover {
-  color: var(--accent);
-  background: rgba(212, 74, 38, 0.11);
+  color: var(--ink);
 }
 
 .nav-cta {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 7px 16px;
+  padding: 8px 17px;
   font-size: 13.5px;
   font-weight: 500;
   color: #ffffff;
   background: var(--ink);
-  border-radius: var(--radius-pill);
+  border-radius: 0;
   transition: background-color 180ms var(--ease), transform 180ms var(--ease);
 }
 
+.nav-cta::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: rgba(212, 74, 38, 0.32);
+  transform-origin: bottom center;
+  transform: scaleY(0);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.nav-cta::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--accent);
+  transform-origin: right center;
+  transform: scaleX(0);
+  transition: transform 320ms var(--ease);
+  pointer-events: none;
+}
+
 .nav-cta:hover {
-  background: #232730;
+  background: #171a21;
   transform: translateY(-0.5px);
+}
+
+.nav-cta:hover::before {
+  animation: chopSettleWash 460ms var(--ease) forwards;
+}
+
+.nav-cta:hover::after {
+  transform-origin: left center;
+  transform: scaleX(1);
 }
 
 .nav-toggle {
@@ -459,6 +560,9 @@ button {
 }
 
 .btn {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -468,7 +572,7 @@ button {
   font-size: 15px;
   font-weight: 500;
   letter-spacing: -0.01em;
-  border-radius: var(--radius-pill);
+  border-radius: 0;
   border: 1px solid transparent;
   cursor: pointer;
   transition:
@@ -479,14 +583,52 @@ button {
     box-shadow 180ms var(--ease);
 }
 
+.btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  transform-origin: bottom center;
+  transform: scaleY(0);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.btn::after {
+  content: "";
+  position: absolute;
+  left: -1px;
+  right: -1px;
+  bottom: -1px;
+  height: 2px;
+  background: var(--accent);
+  transform-origin: right center;
+  transform: scaleX(0);
+  transition: transform 320ms var(--ease);
+  pointer-events: none;
+}
+
+.btn:hover::before {
+  animation: chopSettleWash 480ms var(--ease) forwards;
+}
+
+.btn:hover::after {
+  transform-origin: left center;
+  transform: scaleX(1);
+}
+
 .btn-primary {
   background: var(--ink);
   color: #ffffff;
   box-shadow: 0 1px 2px rgba(15, 17, 21, 0.14);
 }
 
+.btn-primary::before {
+  background: rgba(212, 74, 38, 0.32);
+}
+
 .btn-primary:hover {
-  background: #232730;
+  background: #171a21;
   transform: translateY(-1px);
   box-shadow: 0 8px 20px -8px rgba(15, 17, 21, 0.35);
 }
@@ -494,6 +636,14 @@ button {
 .btn-accent {
   background: var(--accent);
   color: #ffffff;
+}
+
+.btn-accent::before {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.btn-accent::after {
+  background: var(--ink);
 }
 
 .btn-accent:hover {
@@ -508,9 +658,13 @@ button {
   box-shadow: var(--shadow-xs);
 }
 
+.btn-secondary::before {
+  background: rgba(212, 74, 38, 0.13);
+}
+
 .btn-secondary:hover {
-  background: var(--bg-subtle);
-  border-color: rgba(15, 17, 21, 0.22);
+  background: var(--bg);
+  border-color: rgba(15, 17, 21, 0.24);
   transform: translateY(-1px);
 }
 
@@ -620,6 +774,9 @@ button {
 }
 
 .icon-btn {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -629,15 +786,50 @@ button {
   color: var(--ink-secondary);
   background: #ffffff;
   border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+  border-radius: 0;
   cursor: pointer;
   transition: border-color 160ms var(--ease), color 160ms var(--ease), background-color 160ms var(--ease);
+}
+
+.icon-btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: rgba(212, 74, 38, 0.13);
+  transform-origin: bottom center;
+  transform: scaleY(0);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.icon-btn::after {
+  content: "";
+  position: absolute;
+  left: -1px;
+  right: -1px;
+  bottom: -1px;
+  height: 2px;
+  background: var(--accent);
+  transform-origin: right center;
+  transform: scaleX(0);
+  transition: transform 280ms var(--ease);
+  pointer-events: none;
 }
 
 .icon-btn:hover {
   color: var(--ink);
   border-color: var(--border-strong);
   background: #ffffff;
+}
+
+.icon-btn:not(.is-copied):hover::before {
+  animation: chopSettleWash 440ms var(--ease) forwards;
+}
+
+.icon-btn:not(.is-copied):hover::after {
+  transform-origin: left center;
+  transform: scaleX(1);
 }
 
 .icon-btn.is-copied {
@@ -1013,33 +1205,72 @@ button {
 
 .segmented {
   display: inline-flex;
-  padding: 4px;
+  padding: 3px;
   background: var(--bg-subtle);
   border: 1px solid var(--border);
-  border-radius: var(--radius-pill);
-  gap: 4px;
+  border-radius: 0;
+  gap: 3px;
 }
 
 .seg-btn {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   padding: 8px 18px;
   border: none;
   background: transparent;
-  border-radius: var(--radius-pill);
+  border-radius: 0;
   font-size: 13.5px;
   font-weight: 500;
   color: var(--ink-secondary);
   cursor: pointer;
-  transition: all 180ms var(--ease);
+  transition: color 180ms var(--ease), background-color 180ms var(--ease);
+}
+
+.seg-btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: rgba(212, 74, 38, 0.13);
+  transform-origin: bottom center;
+  transform: scaleY(0);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.seg-btn::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--accent);
+  transform-origin: right center;
+  transform: scaleX(0);
+  transition: transform 300ms var(--ease);
+  pointer-events: none;
 }
 
 .seg-btn:hover {
   color: var(--ink);
 }
 
+.seg-btn:hover::before {
+  animation: chopSettleWash 460ms var(--ease) forwards;
+}
+
+.seg-btn:hover::after,
+.seg-btn.is-active::after {
+  transform-origin: left center;
+  transform: scaleX(1);
+}
+
 .seg-btn.is-active {
   background: #ffffff;
   color: var(--ink);
-  box-shadow: 0 1px 3px rgba(15, 17, 21, 0.08), 0 0 0 1px rgba(15, 17, 21, 0.05);
+  box-shadow: 0 1px 2px rgba(15, 17, 21, 0.06);
 }
 
 .bench-panel {
@@ -1755,8 +1986,17 @@ button {
   .hero-subtitle,
   .hero-actions,
   .code-showcase,
-  .is-swapping {
-    animation: none;
+  .is-swapping,
+  .nav-links a::before,
+  .nav-ghost::before,
+  .nav-cta::before,
+  .btn::before,
+  .icon-btn::before,
+  .seg-btn::before,
+  .pg-run-btn::before,
+  .hc-dot-arrow::before,
+  .lang-pill::before {
+    animation: none !important;
   }
   .reveal,
   .reveal .pillar-cell,
@@ -1997,6 +2237,9 @@ button {
 }
 
 .pg-run-btn {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -2007,13 +2250,48 @@ button {
   color: #ffffff;
   font-size: 13px;
   font-weight: 500;
-  border-radius: var(--radius-sm);
+  border-radius: 0;
   cursor: pointer;
   transition: background-color 160ms var(--ease), transform 140ms var(--ease);
 }
 
-.pg-run-btn:hover {
-  background: #232730;
+.pg-run-btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: rgba(212, 74, 38, 0.34);
+  transform-origin: bottom center;
+  transform: scaleY(0);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.pg-run-btn::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--accent);
+  transform-origin: right center;
+  transform: scaleX(0);
+  transition: transform 280ms var(--ease);
+  pointer-events: none;
+}
+
+.pg-run-btn:hover:not(:disabled) {
+  background: #171a21;
+}
+
+.pg-run-btn:hover:not(:disabled)::before {
+  animation: chopSettleWash 450ms var(--ease) forwards;
+}
+
+.pg-run-btn:hover:not(:disabled)::after {
+  transform-origin: left center;
+  transform: scaleX(1);
 }
 
 .pg-run-btn:active {
@@ -3122,6 +3400,9 @@ button {
 }
 
 .hc-dot-arrow {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -3135,9 +3416,44 @@ button {
   transition: color 150ms var(--ease), border-color 150ms var(--ease);
 }
 
+.hc-dot-arrow::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: rgba(212, 74, 38, 0.14);
+  transform-origin: bottom center;
+  transform: scaleY(0);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.hc-dot-arrow::after {
+  content: "";
+  position: absolute;
+  left: -1px;
+  right: -1px;
+  bottom: -1px;
+  height: 2px;
+  background: var(--accent);
+  transform-origin: right center;
+  transform: scaleX(0);
+  transition: transform 260ms var(--ease);
+  pointer-events: none;
+}
+
 .hc-dot-arrow:hover {
   color: var(--ink);
   border-color: var(--border-strong);
+}
+
+.hc-dot-arrow:hover::before {
+  animation: chopSettleWash 420ms var(--ease) forwards;
+}
+
+.hc-dot-arrow:hover::after {
+  transform-origin: left center;
+  transform: scaleX(1);
 }
 
 .hc-cta-row {
@@ -4652,6 +4968,9 @@ body.page-playground .pg-files-bar {
 }
 
 .lang-pill {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   appearance: none;
   border: 1px solid var(--border);
   background: var(--bg);
@@ -4660,14 +4979,50 @@ body.page-playground .pg-files-bar {
   font-size: 12.5px;
   font-weight: 500;
   padding: 6px 12px;
-  border-radius: 999px;
+  border-radius: 0;
   cursor: pointer;
   transition: border-color 0.16s ease, color 0.16s ease, background 0.16s ease;
 }
 
+.lang-pill::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: rgba(212, 74, 38, 0.14);
+  transform-origin: bottom center;
+  transform: scaleY(0);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.lang-pill::after {
+  content: "";
+  position: absolute;
+  left: -1px;
+  right: -1px;
+  bottom: -1px;
+  height: 2px;
+  background: var(--accent);
+  transform-origin: right center;
+  transform: scaleX(0);
+  transition: transform 280ms var(--ease);
+  pointer-events: none;
+}
+
 .lang-pill:hover {
-  border-color: var(--ink);
+  border-color: var(--border-strong);
   color: var(--ink);
+}
+
+.lang-pill:not(.is-active):hover::before {
+  animation: chopSettleWash 440ms var(--ease) forwards;
+}
+
+.lang-pill:hover::after,
+.lang-pill.is-active::after {
+  transform-origin: left center;
+  transform: scaleX(1);
 }
 
 .lang-pill.is-active {
