@@ -430,41 +430,41 @@
       </div>
     </section>
 
-    <!-- Measured Agent Benchmarks: Direct File + CLI vs. Single-Agent MCP vs. Multi-Agent Swarm -->
+    <!-- Measured Benchmarks: Agent Workflows & Chop vs. Rust & Python -->
     <section id="benchmarks" class="section section-divider reveal">
       <div class="container">
         <div class="section-header">
-          <span class="eyebrow">Agent Workflow Benchmarks</span>
-          <h2 class="section-title">Direct File + CLI vs. Single-Agent MCP vs. MCP Swarm.</h2>
+          <span class="eyebrow">Measured Benchmarks</span>
+          <h2 class="section-title">Faster agent workflows. Compiled native speed.</h2>
           <p class="section-lead">
-            Measured end-to-end on <strong>LedgerGrid</strong> (24 modules, 1,563 LOC, 26 verified
-            assertions) — comparing old-school direct disk editing &amp; bash CLI against one agent
-            on <code>chop mcp.ch</code> and a 4-worker + orchestrator MCP swarm.
+            Compare old-school direct disk editing &amp; bash CLI against Single-Agent MCP and a
+            4-worker MCP swarm on <strong>LedgerGrid</strong>, or compare native Chop against Rust
+            and Python 3.12 across 4 verified programs.
           </p>
         </div>
 
         <div class="bench-shell">
           <div class="segmented-wrap">
-            <div class="segmented" role="tablist" aria-label="Agent benchmark view">
+            <div class="segmented" role="tablist" aria-label="Benchmark category">
               <button
-                id="bench-tab-overview"
+                id="bench-tab-workflows"
                 type="button"
                 role="tab"
                 class="seg-btn is-active"
-                data-bench-tab="overview"
+                data-bench-tab="workflows"
                 aria-selected="true"
               >
-                Overview
+                Agent Workflows
               </button>
               <button
-                id="bench-tab-stages"
+                id="bench-tab-languages"
                 type="button"
                 role="tab"
                 class="seg-btn"
-                data-bench-tab="stages"
+                data-bench-tab="languages"
                 aria-selected="false"
               >
-                Stage Breakdown
+                Chop vs. Rust &amp; Python
               </button>
             </div>
           </div>
@@ -474,8 +474,8 @@
             <div id="bench-list" class="bench-list"></div>
             <div class="bench-footnote">
               <span id="bench-footnote"></span>
-              <a id="bench-footnote-link" class="qs-link" href="./agents.html#mcp-benchmarks">
-                Full methodology &amp; 3-way table &rarr;
+              <a id="bench-footnote-link" class="qs-link" href="./benchmarks.html#stage-breakdown">
+                Stage breakdown &amp; full benchmarks &rarr;
               </a>
             </div>
           </div>
@@ -557,7 +557,7 @@
               <li><a href="./playground.html">Playground</a></li>
               <li><a href="./agents.html">For Agents</a></li>
               <li><a href="#language">Design Pillars</a></li>
-              <li><a href="#benchmarks">Benchmarks</a></li>
+              <li><a href="./benchmarks.html">Benchmarks</a></li>
             </ul>
           </div>
 

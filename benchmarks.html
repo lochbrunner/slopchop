@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Benchmarks — Chop (Humanity’s Last Coding Language)</title>
+  <meta
+    name="description"
+    content="Measured stage-by-stage LedgerGrid agent workflow benchmarks (Direct CLI vs. Single-Agent MCP vs. 4-Worker Swarm) and side-by-side Chop vs. Rust vs. Python 3.12 native performance comparisons."
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;450;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet"
+  />
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M4 5.5L13.5 3L10.5 21L4 18.5V5.5Z' fill='%230F1115'/%3E%3Cpath d='M15.2 5.2L20 7.2V16.8L12.8 19.6L15.2 5.2Z' fill='%23D44A26'/%3E%3C/svg%3E"
+  />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- Sticky Frosted-Glass Navigation -->
+  <header id="site-header" class="site-header">
+    <div class="container nav-inner">
+      <a href="./index.html" id="nav-brand" class="brand" aria-label="Chop Home">
+        <svg class="brand-mark" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M4 5.5L13.5 3L10.5 21L4 18.5V5.5Z" fill="#0F1115" />
+          <path d="M15.2 5.2L20 7.2V16.8L12.8 19.6L15.2 5.2Z" fill="#D44A26" />
+        </svg>
+        <span>Chop</span>
+      </a>
+
+      <ul class="nav-links" role="navigation" aria-label="Primary">
+        <li><a href="./playground.html">Playground</a></li>
+        <li><a href="./agents.html">For Agents</a></li>
+        <li><a href="./docs.html">Docs</a></li>
+        <li><a href="./index.html#language">Language</a></li>
+        <li><a href="./benchmarks.html" class="is-active" aria-current="page">Benchmarks</a></li>
+      </ul>
+
+      <div class="nav-actions">
+        <a
+          id="nav-github-link"
+          class="nav-ghost"
+          href="https://github.com/lochbrunner/slopchop"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          GitHub
+        </a>
+        <a id="nav-get-started" class="nav-cta" href="./docs.html#getting-started">Get Started</a>
+        <button
+          id="nav-toggle"
+          class="nav-toggle"
+          type="button"
+          aria-label="Toggle navigation menu"
+          aria-expanded="false"
+          aria-controls="mobile-drawer"
+        >
+          <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+            <path d="M2.5 5.5H15.5M2.5 12.5H15.5" stroke="#0F1115" stroke-width="1.5" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+    </div>
+    <div id="scroll-progress" class="scroll-progress" aria-hidden="true"></div>
+  </header>
+
+  <!-- Mobile Frosted Drawer -->
+  <div id="mobile-drawer" class="mobile-drawer">
+    <nav aria-label="Mobile navigation">
+      <a href="./index.html">Overview</a>
+      <a href="./playground.html">Playground</a>
+      <a href="./agents.html">For Agents</a>
+      <a href="./benchmarks.html">Benchmarks</a>
+      <a href="./docs.html#getting-started">Getting Started</a>
+      <a href="./docs.html#language">Language</a>
+      <a href="./docs.html#toolchain">Toolchain</a>
+      <a href="./docs.html#library">Library</a>
+      <a href="https://github.com/lochbrunner/slopchop" target="_blank" rel="noopener noreferrer">GitHub</a>
+    </nav>
+  </div>
+
+  <main id="top">
+    <!-- Subpage Hero -->
+    <section class="subhero">
+      <div class="container">
+        <span class="eyebrow">Measured Performance</span>
+        <h1 class="subhero-title">Stage breakdowns &amp; Chop vs. Rust vs. Python<span class="accent-period">.</span></h1>
+        <p class="subhero-lead">
+          Every figure below is measured live on the same Linux x86_64 machine with byte-for-byte
+          verified output parity — covering the 7-stage <strong>LedgerGrid</strong> agent sprint and
+          4 identical compute &amp; multithreading programs in Chop, Rust, and Python 3.12.
+        </p>
+        <div class="subhero-actions">
+          <a class="btn btn-primary" href="#language-benchmarks">
+            <span>Chop vs. Rust &amp; Python</span>
+            <span class="btn-arrow" aria-hidden="true">&rarr;</span>
+          </a>
+          <a class="btn btn-secondary" href="#stage-breakdown">
+            LedgerGrid Stage Breakdown
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 1: Chop vs. Rust vs. Python 3.12 -->
+    <section id="language-benchmarks" class="section section-divider reveal" aria-label="Chop versus Rust and Python language benchmarks">
+      <div class="container">
+        <div class="section-header">
+          <span class="eyebrow">Language Runtime Comparison</span>
+          <h2 class="section-title">Chop vs. Rust vs. Python 3.12.</h2>
+          <p class="section-lead">
+            Four distinct workloads — floating-point escape grids, bitwise recursive backtracking,
+            mutable byte-buffer sieves, and 4-thread parallel prime counting — compiled to native
+            binaries with Chop (<code>cchop</code>, LLVM <code>-O2</code>) and Rust
+            (<code>rustc 1.100.0 -O</code>), compared against CPython <code>3.12.16</code>.
+          </p>
+        </div>
+
+        <div class="mcp-bench-shell">
+          <div class="mcp-kpi-grid" aria-label="Chop vs Rust and Python summary metrics">
+            <div class="mcp-kpi-cell">
+              <div class="mcp-kpi-val">7.5<span class="unit">&times;</span></div>
+              <p class="mcp-kpi-label">Geometric mean speedup of native Chop (LLVM <code>-O2</code>) over Python 3.12 across all 4 workloads</p>
+            </div>
+            <div class="mcp-kpi-cell">
+              <div class="mcp-kpi-val">13.5<span class="unit">&times;</span></div>
+              <p class="mcp-kpi-label">Peak speedup on Prime Sieve 5M (<code>94.5 ms</code> Chop vs. <code>1,272 ms</code> Python; <code>3.5&times;</code> Rust&rsquo;s <code>26.8 ms</code>)</p>
+            </div>
+            <div class="mcp-kpi-cell">
+              <div class="mcp-kpi-val">8.4<span class="unit">&times;</span></div>
+              <p class="mcp-kpi-label">Faster 4-thread Parallel Primes (<code>260 ms</code> Chop vs. <code>2,193 ms</code> Python GIL) in 26% fewer LOC than Rust</p>
+            </div>
+            <div class="mcp-kpi-cell">
+              <div class="mcp-kpi-val">206<span class="unit"> ms</span></div>
+              <p class="mcp-kpi-label">Fast native LLVM compile times (<code>206&ndash;416 ms</code> Chop vs. <code>138&ndash;349 ms</code> <code>rustc -O</code>), zero tracing GC</p>
+            </div>
+          </div>
+
+          <div class="bench-panel">
+            <div id="lang-bench-legend" class="mcp-bench-legend"></div>
+            <div id="lang-bench-list" class="bench-list"></div>
+            <div class="bench-footnote">
+              <span id="lang-bench-footnote"></span>
+              <span class="mcp-group-badge">4 programs · byte-for-byte verified stdout</span>
+            </div>
+          </div>
+
+          <div class="mcp-table-wrap">
+            <table class="mcp-bench-table">
+              <thead>
+                <tr>
+                  <th>Benchmark Program</th>
+                  <th class="is-num">Rust (<code>-O</code>)</th>
+                  <th class="is-num">Chop (<code>LLVM -O2</code>)</th>
+                  <th class="is-num">Python 3.12</th>
+                  <th class="is-num">vs. Python</th>
+                  <th class="is-num">LOC (ch / rs / py)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Prime Sieve</strong> (5,000,000)</td>
+                  <td class="is-num">26.8 ms</td>
+                  <td class="is-num is-win">94.5 ms</td>
+                  <td class="is-num">1,272.1 ms</td>
+                  <td class="is-num is-win">13.5&times; faster</td>
+                  <td class="is-num">30 / 30 / 22</td>
+                </tr>
+                <tr class="is-highlight">
+                  <td><strong>Parallel Primes</strong> (1M, 4 threads)</td>
+                  <td class="is-num">47.2 ms</td>
+                  <td class="is-num is-win">260.4 ms</td>
+                  <td class="is-num">2,192.8 ms</td>
+                  <td class="is-num is-win">8.4&times; faster</td>
+                  <td class="is-num is-win">35 / 47 / 30</td>
+                </tr>
+                <tr>
+                  <td><strong>Mandelbrot Grid</strong> (1000&times;1000, 100 iters)</td>
+                  <td class="is-num">96.0 ms</td>
+                  <td class="is-num is-win">672.1 ms</td>
+                  <td class="is-num">3,576.4 ms</td>
+                  <td class="is-num is-win">5.3&times; faster</td>
+                  <td class="is-num">38 / 34 / 26</td>
+                </tr>
+                <tr>
+                  <td><strong>N-Queens Bitmask</strong> (N = 13)</td>
+                  <td class="is-num">48.0 ms</td>
+                  <td class="is-num is-win">494.8 ms</td>
+                  <td class="is-num">2,604.3 ms</td>
+                  <td class="is-num is-win">5.3&times; faster</td>
+                  <td class="is-num">25 / 24 / 19</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <p class="mcp-bench-note">
+            <strong>Honest trade-offs &amp; methodology:</strong>
+            Median of 7 warm native runs (Chop &amp; Rust) and 3 warm runs (Python 3.12.16) on a
+            2-core Intel Xeon 2.30 GHz Linux VM (reproducible via
+            <code>python3 benchmarks/lang_compare/run.py</code>). Chop runs
+            <strong>5.3&times;&ndash;13.5&times; faster than Python</strong> with scripting-grade
+            conciseness (<code>128</code> total LOC in Chop vs. <code>135</code> in Rust) and real
+            <code>Send</code>-checked OS threads (no GIL). Optimized Rust (<code>rustc -O</code>)
+            remains <code>3.5&times;&ndash;10.3&times;</code> faster on raw compute because Rust
+            lowers to specialized <code>i64</code>/<code>u32</code>/<code>u8</code> registers and
+            SIMD auto-vectorization, whereas Chop currently uses uniform <code>%ChopVal</code> /
+            <code>f64</code> numeric values with unboxed fast paths.
+          </p>
+        </div>
+
+        <!-- Interactive Side-by-Side Source Code Explorer (full container width for comfortable 3-column reading) -->
+        <div id="lang-code-explorer" class="lang-explorer" aria-label="Side-by-side Chop, Rust, and Python source code">
+          <div class="lang-explorer-head">
+            <div id="lang-program-pills" class="lang-pills" role="tablist" aria-label="Choose benchmark program"></div>
+            <div class="segmented" role="tablist" aria-label="Choose code comparison view">
+              <button type="button" role="tab" class="seg-btn is-active" data-lang-view="all" aria-selected="true">Side-by-Side</button>
+              <button type="button" role="tab" class="seg-btn" data-lang-view="chop" aria-selected="false">Chop</button>
+              <button type="button" role="tab" class="seg-btn" data-lang-view="rust" aria-selected="false">Rust</button>
+              <button type="button" role="tab" class="seg-btn" data-lang-view="python" aria-selected="false">Python</button>
+            </div>
+          </div>
+
+          <div id="lang-code-grid" class="lang-code-grid"></div>
+
+          <div id="lang-verified-bar" class="lang-verified-bar"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: LedgerGrid 7-Stage Breakdown (Moved from Main Page) -->
+    <section id="stage-breakdown" class="section section-divider reveal" aria-label="LedgerGrid 7-stage workflow breakdown">
+      <div class="container">
+        <div class="section-header">
+          <span class="eyebrow">LedgerGrid · Stage Breakdown</span>
+          <h2 class="section-title">Stage-by-stage: Direct CLI vs. Single MCP vs. 4-Worker Swarm.</h2>
+          <p class="section-lead">
+            Full breakdown across all 7 stages of the 24-module, 1,563-LOC
+            <strong>LedgerGrid</strong> engineering sprint — 4 parallel feature streams modifying
+            disjoint handlers in shared <code>router.ch</code>, a 15-file semantic rename including
+            standalone test roots, static <code>E0403</code> contract bug fix &amp; formatting, and
+            full 26-assertion verification.
+          </p>
+        </div>
+
+        <div class="mcp-bench-shell">
+          <div class="bench-panel">
+            <div id="stage-bench-legend" class="mcp-bench-legend"></div>
+            <div id="stage-bench-list" class="bench-list"></div>
+            <div class="bench-footnote">
+              <span id="stage-bench-footnote"></span>
+              <a class="qs-link" href="./agents.html#mcp-benchmarks">
+                Full MCP architecture &amp; 3-way summary &rarr;
+              </a>
+            </div>
+          </div>
+
+          <div class="mcp-table-wrap">
+            <table class="mcp-bench-table">
+              <thead>
+                <tr>
+                  <th>Stage</th>
+                  <th class="is-num">Direct CLI</th>
+                  <th class="is-num">Single MCP</th>
+                  <th class="is-num">4-Worker Swarm</th>
+                  <th class="is-num">Highlight</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>S1&ndash;S4</strong> · 4 streams on <code>router.ch</code></td>
+                  <td class="is-num">707ms / 19.2k</td>
+                  <td class="is-num is-win">1,372ms / 6.1k</td>
+                  <td class="is-num is-win">1,482ms / 6.8k</td>
+                  <td class="is-num is-win">&minus;68% tok · 3 rebases</td>
+                </tr>
+                <tr class="is-highlight">
+                  <td><strong>S5</strong> · 15-file rename + tests</td>
+                  <td class="is-num">194ms / 17.2k</td>
+                  <td class="is-num is-win">533ms / 1.2k</td>
+                  <td class="is-num is-win">567ms / 1.9k</td>
+                  <td class="is-num is-win">&minus;93% tok · 0 broken</td>
+                </tr>
+                <tr>
+                  <td><strong>S6</strong> · <code>E0403</code> fix &amp; format</td>
+                  <td class="is-num">238ms / 1.4k</td>
+                  <td class="is-num is-win">195ms / 1.0k</td>
+                  <td class="is-num is-win">222ms / 1.1k</td>
+                  <td class="is-num is-win">1.22&times; · 4ms merge</td>
+                </tr>
+                <tr>
+                  <td><strong>S7</strong> · Verify 26 tests &amp; flush</td>
+                  <td class="is-num">254ms / 192</td>
+                  <td class="is-num">276ms / 811</td>
+                  <td class="is-num">268ms / 812</td>
+                  <td class="is-num is-win">1 clean flush</td>
+                </tr>
+                <tr>
+                  <td><strong>Total</strong> (incl. boot &amp; turns)</td>
+                  <td class="is-num">1.39s / 37.9k (70t)</td>
+                  <td class="is-num is-win">2.43s / 9.1k (28t)</td>
+                  <td class="is-num is-win">2.90s / 10.6k (19t)</td>
+                  <td class="is-num is-win">&minus;90% peak · 3.7&times;</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="section-cta-row">
+            <a class="btn btn-primary" href="./agents.html#mcp-benchmarks">
+              <span>Explore Agent MCP &amp; Swarm</span>
+              <span class="btn-arrow" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="btn btn-secondary" href="./index.html#benchmarks">
+              Back to Main Overview
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Quiet Minimal Footer -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-inner">
+        <div class="footer-brand">
+          <a href="./index.html" class="brand">
+            <svg class="brand-mark" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M4 5.5L13.5 3L10.5 21L4 18.5V5.5Z" fill="#0F1115" />
+              <path d="M15.2 5.2L20 7.2V16.8L12.8 19.6L15.2 5.2Z" fill="#D44A26" />
+            </svg>
+            <span>Chop</span>
+          </a>
+          <p>
+            Humanity&rsquo;s last coding language — an all-purpose language built for humans
+            to read and AI agents to command as first-class citizens, from scripts to native LLVM.
+          </p>
+        </div>
+
+        <div class="footer-cols">
+          <div class="footer-col">
+            <h3>Explore</h3>
+            <ul>
+              <li><a href="./index.html">Overview</a></li>
+              <li><a href="./playground.html">Full Playground</a></li>
+              <li><a href="./agents.html">For Agents (MCP)</a></li>
+              <li><a href="./benchmarks.html">Benchmarks</a></li>
+            </ul>
+          </div>
+
+          <div class="footer-col">
+            <h3>Docs</h3>
+            <ul>
+              <li><a href="./docs.html#getting-started">Getting Started</a></li>
+              <li><a href="./docs.html#language">Language</a></li>
+              <li><a href="./docs.html#toolchain">Toolchain</a></li>
+              <li><a href="./docs.html#library">Library</a></li>
+            </ul>
+          </div>
+
+          <div class="footer-col">
+            <h3>Project</h3>
+            <ul>
+              <li><a href="https://github.com/lochbrunner/slopchop" target="_blank" rel="noopener noreferrer">GitHub Repository</a></li>
+              <li><a href="#language-benchmarks">Chop vs. Rust &amp; Python</a></li>
+              <li><a href="#stage-breakdown">LedgerGrid Breakdown</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>Chop — Humanity&rsquo;s Last Coding Language</span>
+        <span>All-Purpose · Agent-Native MCP · Hybrid &amp; Native LLVM</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>

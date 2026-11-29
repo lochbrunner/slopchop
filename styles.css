@@ -4623,3 +4623,207 @@ body.page-playground .pg-files-bar {
   }
 }
 
+/* ---------- Chop vs. Rust vs. Python Code Explorer (benchmarks.html) ---------- */
+.lang-explorer {
+  margin-top: 32px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.lang-explorer-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-subtle);
+}
+
+.lang-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.lang-pill {
+  appearance: none;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--ink-secondary);
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 500;
+  padding: 6px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: border-color 0.16s ease, color 0.16s ease, background 0.16s ease;
+}
+
+.lang-pill:hover {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.lang-pill.is-active {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #ffffff;
+}
+
+.lang-code-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.lang-code-grid.is-single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.lang-code-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-right: 1px solid var(--border);
+}
+
+.lang-code-card:last-child {
+  border-right: none;
+}
+
+.lang-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  background: #fafafa;
+}
+
+.lang-card-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.lang-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  flex: none;
+}
+
+.lang-dot.is-chop { background: var(--accent); }
+.lang-dot.is-rust { background: var(--ink); }
+.lang-dot.is-python { background: #9aa1ad; }
+
+.lang-file {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lang-card-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+.lang-stat-pill {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-secondary);
+  background: rgba(15, 17, 21, 0.05);
+  padding: 2px 7px;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+
+.lang-stat-pill.is-chop {
+  color: var(--accent);
+  background: rgba(212, 74, 38, 0.09);
+  font-weight: 500;
+}
+
+.lang-copy-btn {
+  appearance: none;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--ink-secondary);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.lang-copy-btn:hover {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.lang-code-pre {
+  margin: 0;
+  padding: 14px;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.56;
+  color: var(--ink);
+  background: var(--bg);
+  flex: 1;
+}
+
+.lang-code-grid.is-single .lang-code-pre {
+  font-size: 12.5px;
+  padding: 18px 20px;
+}
+
+.lang-code-pre .kw { color: var(--syn-kw); font-weight: 500; }
+.lang-code-pre .ty { color: var(--syn-type); }
+.lang-code-pre .str { color: var(--syn-str); }
+.lang-code-pre .num { color: var(--syn-num); }
+.lang-code-pre .com { color: var(--syn-com); font-style: italic; }
+.lang-code-pre .op { color: var(--ink-secondary); }
+
+.lang-verified-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 11px 16px;
+  border-top: 1px solid var(--border);
+  background: var(--bg-subtle);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ink-secondary);
+}
+
+.lang-verified-bar strong {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+@media (max-width: 1080px) {
+  .lang-code-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lang-code-card {
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+  }
+  .lang-code-card:last-child {
+    border-bottom: none;
+  }
+}
+
+
