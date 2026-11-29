@@ -27,7 +27,17 @@
   }
 
   function renderInlineCode(text) {
-    return escapeHtml(text).replace(/`([^`]+)`/g, "<code>$1</code>");
+    return String(text || "")
+      .split(/(`[^`]+`)/g)
+      .map((part) => {
+        if (part.startsWith("`") && part.endsWith("`") && part.length >= 2) {
+          return `<code>${escapeHtml(part.slice(1, -1))}</code>`;
+        }
+        return escapeHtml(part)
+          .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+          .replace(/\*([^*\s][^*]*?)\*/g, "<em>$1</em>");
+      })
+      .join("");
   }
 
   function highlightChop(src) {
@@ -432,7 +442,7 @@ full-project check: PASS · claims released · ready for chop_flush(format="nati
     }
   };
 
-  /* API & Standard Library data lives in ./docs-data.js (loaded by docs.html) */
+  /* Library & guide docs data live in ./docs-data.js and ./docs-guides.js (loaded by docs.html) */
 
 
   /* ---------- Clipboard Helper ---------- */
@@ -772,9 +782,11 @@ full-project check: PASS · claims released · ready for chop_flush(format="nati
   function initDocsHub() {
     const treeEl = document.getElementById("docs-tree");
     const docPanels = document.querySelectorAll("[data-docs-panel]");
+    const guideRoot = document.getElementById("guide-root");
     const msdnRoot = document.getElementById("msdn-root");
     const filterInput = document.getElementById("docs-filter");
     const ref = window.CHOP_API_REF;
+    const guidesData = window.CHOP_DOCS_GUIDES;
     if (!treeEl || !docPanels.length || !msdnRoot || !ref) return;
 
     const GS_STEPS = [
@@ -784,19 +796,24 @@ full-project check: PASS · claims released · ready for chop_flush(format="nati
       { id: "gs-step-4", label: "04 Tooling & MCP" }
     ];
 
-    const validPanels = new Set(["getting-started", "api", "architecture"]);
+    const validPanels = new Set(["getting-started", "guide", "library"]);
     const totalModuleCount = Object.keys(ref.modules).length;
     const openGroups = {
       "getting-started": true,
-      api: true
+      language: true,
+      toolchain: true,
+      library: true
     };
     const openNs = {
       sync: true
     };
 
-    let activePanel = "getting-started";
+    let activePanel = "getting-started"; // "getting-started" | "guide" | "library"
     let activeGsStep = "gs-step-1";
-    let apiMode = "index"; // "index" | "namespace" | "module"
+    let guideMode = "article"; // "section" | "article"
+    let activeGuideSection = "language"; // "language" | "toolchain"
+    let activeGuideSlug = "syntax";
+    let libMode = "index"; // "index" | "namespace" | "module"
     let activeNsId = "sync";
     let activeModId = "sync/thread";
     let filterQuery = "";
@@ -810,34 +827,109 @@ full-project check: PASS · claims released · ready for chop_flush(format="nati
       });
     }
 
+    function highlightSnippet(code) {
+      const lines = code.split("\n");
+      const isShell = lines.some((l) => /^\s*(\$\s|#\s|chop>)/.test(l));
+      if (!isShell) return highlightChop(code);
+      return lines
+        .map((line) => {
+          if (/^\s*#/.test(line)) {
+            return `<span class="com">${escapeHtml(line)}</span>`;
+          }
+          if (/^\s*\$\s/.test(line)) {
+            const idx = line.indexOf("$");
+            return `${escapeHtml(line.slice(0, idx))}<span class="kw">$</span>${escapeHtml(line.slice(idx + 1))}`;
+          }
+          if (/^\s*chop>\s/.test(line)) {
+            const idx = line.indexOf("chop>");
+            return `${escapeHtml(line.slice(0, idx))}<span class="kw">chop&gt;</span>${highlightChop(line.slice(idx + 5))}`;
+          }
+          return escapeHtml(line);
+        })
+        .join("\n");
+    }
+
     function applyUrlState() {
       const raw = (window.location.hash || "").replace(/^#/, "").trim();
       if (!raw) {
         const qp = new URLSearchParams(window.location.search).get("tab");
-        if (qp === "stdlib" || qp === "api") {
-          activePanel = "api";
-          apiMode = "index";
-        } else if (qp && validPanels.has(qp)) {
-          activePanel = qp;
+        if (qp === "stdlib" || qp === "api" || qp === "library") {
+          activePanel = "library";
+          libMode = "index";
+        } else if (qp === "language" || qp === "toolchain") {
+          activePanel = "guide";
+          guideMode = "section";
+          activeGuideSection = qp;
+        } else if (qp === "architecture") {
+          activePanel = "guide";
+          guideMode = "article";
+          activeGuideSection = "toolchain";
+          activeGuideSlug = "pipeline";
+        } else if (qp === "getting-started") {
+          activePanel = "getting-started";
         }
         return;
       }
 
-      if (raw === "api" || raw === "stdlib") {
-        activePanel = "api";
-        apiMode = "index";
-        openGroups.api = true;
+      if (raw === "getting-started") {
+        activePanel = "getting-started";
+        openGroups["getting-started"] = true;
         return;
       }
 
-      if (raw.startsWith("api/") || raw.startsWith("stdlib/")) {
-        const sub = raw.startsWith("api/") ? raw.slice(4) : raw.slice(7);
-        activePanel = "api";
-        openGroups.api = true;
+      if (raw === "architecture") {
+        activePanel = "guide";
+        guideMode = "article";
+        activeGuideSection = "toolchain";
+        activeGuideSlug = "pipeline";
+        openGroups.toolchain = true;
+        return;
+      }
+
+      if (guidesData && (raw === "language" || raw === "toolchain")) {
+        activePanel = "guide";
+        guideMode = "section";
+        activeGuideSection = raw;
+        openGroups[raw] = true;
+        return;
+      }
+
+      if (guidesData && (raw.startsWith("language/") || raw.startsWith("toolchain/"))) {
+        const slash = raw.indexOf("/");
+        const sec = raw.slice(0, slash);
+        const slug = raw.slice(slash + 1);
+        const g = guidesData.resolveGuide(sec, slug);
+        activePanel = "guide";
+        openGroups[sec] = true;
+        activeGuideSection = sec;
+        if (g) {
+          guideMode = "article";
+          activeGuideSlug = g.slug;
+        } else {
+          guideMode = "section";
+        }
+        return;
+      }
+
+      if (raw === "library" || raw === "api" || raw === "stdlib") {
+        activePanel = "library";
+        libMode = "index";
+        openGroups.library = true;
+        return;
+      }
+
+      if (
+        raw.startsWith("library/") ||
+        raw.startsWith("api/") ||
+        raw.startsWith("stdlib/")
+      ) {
+        const sub = raw.slice(raw.indexOf("/") + 1);
+        activePanel = "library";
+        openGroups.library = true;
 
         const nsMatch = ref.getNamespace(sub);
         if (nsMatch) {
-          apiMode = "namespace";
+          libMode = "namespace";
           activeNsId = nsMatch.id;
           openNs[nsMatch.id] = true;
           return;
@@ -845,19 +937,14 @@ full-project check: PASS · claims released · ready for chop_flush(format="nati
 
         const modId = ref.resolveModuleId(sub);
         if (modId && ref.modules[modId]) {
-          apiMode = "module";
+          libMode = "module";
           activeModId = modId;
           activeNsId = ref.modules[modId].ns;
           openNs[activeNsId] = true;
           return;
         }
 
-        apiMode = "index";
-        return;
-      }
-
-      if (validPanels.has(raw)) {
-        activePanel = raw;
+        libMode = "index";
       }
     }
 
@@ -890,30 +977,61 @@ greet("Chop")`);
       return hay.includes(q);
     }
 
-    function navigateApi(mode, targetId, animate, updateHash) {
-      activePanel = "api";
-      openGroups.api = true;
-      apiMode = mode;
+    function guideMatchesFilter(g, sec, q) {
+      if (!q) return true;
+      const tableText = (g.tables || [])
+        .flatMap((t) => [t.heading, ...t.rows.flat()])
+        .join(" ");
+      const hay = [g.navTitle, g.title, g.tag, g.summary, sec.label, tableText]
+        .join(" ")
+        .toLowerCase();
+      return hay.includes(q);
+    }
 
-      let hashStr = "#api";
+    function navigateGuide(sectionId, slug, animate, updateHash) {
+      if (!guidesData || !guideRoot) return;
+      activePanel = "guide";
+      openGroups[sectionId] = true;
+      activeGuideSection = sectionId;
+
+      let hashStr = `#${sectionId}`;
+      if (slug && guidesData.guides[`${sectionId}/${slug}`]) {
+        guideMode = "article";
+        activeGuideSlug = slug;
+        hashStr = `#${sectionId}/${slug}`;
+      } else {
+        guideMode = "section";
+      }
+
+      renderGuide(animate);
+      setPanel("guide", false, updateHash ? hashStr : null);
+      window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
+    }
+
+    function navigateLibrary(mode, targetId, animate, updateHash) {
+      activePanel = "library";
+      openGroups.library = true;
+      libMode = mode;
+
+      let hashStr = "#library";
       if (mode === "namespace" && ref.getNamespace(targetId)) {
         activeNsId = targetId;
         openNs[targetId] = true;
-        hashStr = `#api/${targetId}`;
+        hashStr = `#library/${targetId}`;
       } else if (mode === "module") {
         const resolved = ref.resolveModuleId(targetId) || targetId;
         if (ref.modules[resolved]) {
           activeModId = resolved;
           activeNsId = ref.modules[resolved].ns;
           openNs[activeNsId] = true;
-          hashStr = `#api/${resolved}`;
+          hashStr = `#library/${resolved}`;
         } else {
-          apiMode = "index";
+          libMode = "index";
         }
       }
 
       renderMsdn(animate);
-      setPanel("api", false, updateHash ? hashStr : null);
+      setPanel("library", false, updateHash ? hashStr : null);
       window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
     }
 
@@ -932,6 +1050,53 @@ greet("Chop")`);
         `
       ).join("");
 
+      const guideSectionsHtml = (guidesData ? guidesData.sections : [])
+        .map((sec) => {
+          const matchedItems = sec.items
+            .map((slug) => guidesData.guides[`${sec.id}/${slug}`])
+            .filter((g) => g && guideMatchesFilter(g, sec, q));
+
+          if (q && matchedItems.length === 0) return "";
+
+          const secOpen = q ? true : Boolean(openGroups[sec.id]);
+          const secActive =
+            activePanel === "guide" && activeGuideSection === sec.id;
+
+          const itemsHtml = matchedItems
+            .map((g) => {
+              const isLeafActive =
+                secActive && guideMode === "article" && activeGuideSlug === g.slug;
+              return `
+                <button
+                  type="button"
+                  class="app-tree-child ${isLeafActive ? "is-active" : ""}"
+                  data-tree-guide-sec="${sec.id}"
+                  data-tree-guide-slug="${g.slug}"
+                >
+                  <span>${escapeHtml(g.navTitle)}</span>
+                  <span class="app-tree-tag">${escapeHtml(g.tag)}</span>
+                </button>
+              `;
+            })
+            .join("");
+
+          return `
+            <div class="app-tree-group ${secOpen ? "is-open" : ""}">
+              <button
+                type="button"
+                class="app-tree-root ${secActive ? "is-active" : ""}"
+                data-tree-root="${sec.id}"
+                aria-expanded="${secOpen}"
+              >
+                <span>${escapeHtml(sec.label)}</span>
+                <span class="app-tree-caret" aria-hidden="true">&rsaquo;</span>
+              </button>
+              <div class="app-tree-children">${itemsHtml}</div>
+            </div>
+          `;
+        })
+        .join("");
+
       let matchCount = 0;
       const nsBlocksHtml = ref.namespaces
         .map((ns) => {
@@ -944,12 +1109,12 @@ greet("Chop")`);
 
           const isOpen = q ? true : Boolean(openNs[ns.id]);
           const isNsActive =
-            activePanel === "api" && apiMode === "namespace" && activeNsId === ns.id;
+            activePanel === "library" && libMode === "namespace" && activeNsId === ns.id;
 
           const leavesHtml = mods
             .map((m) => {
               const activeLeaf =
-                activePanel === "api" && apiMode === "module" && activeModId === m.id;
+                activePanel === "library" && libMode === "module" && activeModId === m.id;
               return `
                 <button
                   type="button"
@@ -980,83 +1145,94 @@ greet("Chop")`);
         })
         .join("");
 
-      const allActive = activePanel === "api" && apiMode === "index";
-      const apiChildrenHtml = `
-        <button
-          type="button"
-          class="app-tree-child ${allActive ? "is-active" : ""}"
-          data-tree-api-index="1"
-        >
-          <span>All Namespaces</span>
-          <span class="app-tree-tag">${q ? matchCount : totalModuleCount}</span>
-        </button>
-        ${
-          nsBlocksHtml ||
-          `<div class="app-tree-child" style="cursor:default;color:var(--ink-subtle);">No matching modules</div>`
-        }
-      `;
+      const allActive = activePanel === "library" && libMode === "index";
+      const libOpen = q ? matchCount > 0 : openGroups.library;
+      const libGroupHtml =
+        q && matchCount === 0
+          ? ""
+          : `
+            <div class="app-tree-group ${libOpen ? "is-open" : ""}">
+              <button
+                type="button"
+                class="app-tree-root ${activePanel === "library" ? "is-active" : ""}"
+                data-tree-root="library"
+                aria-expanded="${libOpen}"
+              >
+                <span>Library</span>
+                <span class="app-tree-caret" aria-hidden="true">&rsaquo;</span>
+              </button>
+              <div class="app-tree-children">
+                <button
+                  type="button"
+                  class="app-tree-child ${allActive ? "is-active" : ""}"
+                  data-tree-lib-index="1"
+                >
+                  <span>All Namespaces</span>
+                  <span class="app-tree-tag">${q ? matchCount : totalModuleCount}</span>
+                </button>
+                ${nsBlocksHtml}
+              </div>
+            </div>
+          `;
 
-      const apiOpen = q ? true : openGroups.api;
+      const emptySearchHtml =
+        q && !guideSectionsHtml && !libGroupHtml
+          ? `<div class="app-tree-child" style="cursor:default;color:var(--ink-subtle);padding:12px 20px;">No matching docs or modules</div>`
+          : "";
 
       treeEl.innerHTML = `
-        <div class="app-tree-group ${!q && openGroups["getting-started"] ? "is-open" : ""}">
-          <button
-            type="button"
-            class="app-tree-root ${activePanel === "getting-started" ? "is-active" : ""}"
-            data-tree-root="getting-started"
-            aria-expanded="${!q && openGroups["getting-started"]}"
-          >
-            <span>Getting Started</span>
-            <span class="app-tree-caret" aria-hidden="true">&rsaquo;</span>
-          </button>
-          <div class="app-tree-children">${gsItemsHtml}</div>
-        </div>
-
-        <div class="app-tree-group ${apiOpen ? "is-open" : ""}">
-          <button
-            type="button"
-            class="app-tree-root ${activePanel === "api" ? "is-active" : ""}"
-            data-tree-root="api"
-            aria-expanded="${apiOpen}"
-          >
-            <span>API &amp; Stdlib</span>
-            <span class="app-tree-caret" aria-hidden="true">&rsaquo;</span>
-          </button>
-          <div class="app-tree-children">${apiChildrenHtml}</div>
-        </div>
-
-        <div class="app-tree-group">
-          <button
-            type="button"
-            class="app-tree-root ${activePanel === "architecture" ? "is-active" : ""}"
-            data-tree-root="architecture"
-          >
-            <span>Compiler Pipeline</span>
-            <span class="app-tree-tag">LLVM</span>
-          </button>
-        </div>
+        ${
+          q
+            ? ""
+            : `
+          <div class="app-tree-group ${openGroups["getting-started"] ? "is-open" : ""}">
+            <button
+              type="button"
+              class="app-tree-root ${activePanel === "getting-started" ? "is-active" : ""}"
+              data-tree-root="getting-started"
+              aria-expanded="${openGroups["getting-started"]}"
+            >
+              <span>Getting Started</span>
+              <span class="app-tree-caret" aria-hidden="true">&rsaquo;</span>
+            </button>
+            <div class="app-tree-children">${gsItemsHtml}</div>
+          </div>
+        `
+        }
+        ${guideSectionsHtml}
+        ${libGroupHtml}
+        ${emptySearchHtml}
       `;
 
       treeEl.querySelectorAll("[data-tree-root]").forEach((btn) => {
         btn.addEventListener("click", () => {
-          const panel = btn.dataset.treeRoot;
-          if (panel === "api") {
-            if (activePanel === "api" && apiMode === "index") {
-              openGroups.api = !openGroups.api;
+          const root = btn.dataset.treeRoot;
+          if (root === "library") {
+            if (activePanel === "library" && libMode === "index") {
+              openGroups.library = !openGroups.library;
               renderTree();
               return;
             }
-            navigateApi("index", null, true, true);
+            navigateLibrary("index", null, true, true);
             return;
           }
-          if (panel in openGroups) {
-            if (activePanel === panel) {
-              openGroups[panel] = !openGroups[panel];
-            } else {
-              openGroups[panel] = true;
+          if (root === "language" || root === "toolchain") {
+            if (activePanel === "guide" && activeGuideSection === root && guideMode === "section") {
+              openGroups[root] = !openGroups[root];
+              renderTree();
+              return;
             }
+            navigateGuide(root, null, true, true);
+            return;
           }
-          setPanel(panel, true, `#${panel}`);
+          if (root === "getting-started") {
+            if (activePanel === "getting-started") {
+              openGroups["getting-started"] = !openGroups["getting-started"];
+            } else {
+              openGroups["getting-started"] = true;
+            }
+            setPanel("getting-started", true, "#getting-started");
+          }
         });
       });
 
@@ -1068,9 +1244,15 @@ greet("Chop")`);
         });
       });
 
-      treeEl.querySelectorAll("[data-tree-api-index]").forEach((btn) => {
+      treeEl.querySelectorAll("[data-tree-guide-sec]").forEach((btn) => {
         btn.addEventListener("click", () => {
-          navigateApi("index", null, true, true);
+          navigateGuide(btn.dataset.treeGuideSec, btn.dataset.treeGuideSlug, true, true);
+        });
+      });
+
+      treeEl.querySelectorAll("[data-tree-lib-index]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          navigateLibrary("index", null, true, true);
         });
       });
 
@@ -1078,57 +1260,345 @@ greet("Chop")`);
         btn.addEventListener("click", () => {
           const nsId = btn.dataset.treeNs;
           const alreadyHere =
-            activePanel === "api" && apiMode === "namespace" && activeNsId === nsId;
+            activePanel === "library" && libMode === "namespace" && activeNsId === nsId;
           if (alreadyHere) {
             openNs[nsId] = !openNs[nsId];
             renderTree();
           } else {
             openNs[nsId] = true;
-            navigateApi("namespace", nsId, true, true);
+            navigateLibrary("namespace", nsId, true, true);
           }
         });
       });
 
       treeEl.querySelectorAll("[data-tree-mod]").forEach((btn) => {
         btn.addEventListener("click", () => {
-          navigateApi("module", btn.dataset.treeMod, true, true);
+          navigateLibrary("module", btn.dataset.treeMod, true, true);
         });
       });
     }
 
-    function wireMsdnInteractions() {
-      msdnRoot.querySelectorAll("[data-nav-index]").forEach((btn) => {
-        btn.addEventListener("click", () => navigateApi("index", null, true, true));
+    function wireContainerInteractions(root) {
+      root.querySelectorAll("[data-nav-index]").forEach((btn) => {
+        btn.addEventListener("click", () => navigateLibrary("index", null, true, true));
       });
-      msdnRoot.querySelectorAll("[data-nav-ns]").forEach((btn) => {
+      root.querySelectorAll("[data-nav-ns]").forEach((btn) => {
         btn.addEventListener("click", () =>
-          navigateApi("namespace", btn.dataset.navNs, true, true)
+          navigateLibrary("namespace", btn.dataset.navNs, true, true)
         );
       });
-      msdnRoot.querySelectorAll("[data-nav-mod]").forEach((btn) => {
+      root.querySelectorAll("[data-nav-mod]").forEach((btn) => {
         btn.addEventListener("click", () =>
-          navigateApi("module", btn.dataset.navMod, true, true)
+          navigateLibrary("module", btn.dataset.navMod, true, true)
         );
       });
-      msdnRoot.querySelectorAll("[data-scroll-to]").forEach((el) => {
+      root.querySelectorAll("[data-nav-guide-sec]").forEach((btn) => {
+        btn.addEventListener("click", () =>
+          navigateGuide(
+            btn.dataset.navGuideSec,
+            btn.dataset.navGuideSlug || null,
+            true,
+            true
+          )
+        );
+      });
+      root.querySelectorAll("[data-scroll-to]").forEach((el) => {
         el.addEventListener("click", (e) => {
           e.preventDefault();
-          const target = document.getElementById(el.dataset.scrollTo);
-          scrollToEl(target);
+          scrollToEl(document.getElementById(el.dataset.scrollTo));
         });
       });
-      msdnRoot.querySelectorAll("[data-copy-import]").forEach((btn) => {
+      root.querySelectorAll("[data-copy-import]").forEach((btn) => {
         btn.addEventListener("click", () => {
           copyText(btn.dataset.copyImport, btn, "Copy $import");
         });
       });
-      msdnRoot.querySelectorAll("[data-copy-ex]").forEach((btn) => {
+      root.querySelectorAll("[data-copy-ex]").forEach((btn) => {
         btn.addEventListener("click", () => {
           copyText(btn.dataset.copyEx, btn, "Copy");
         });
       });
     }
 
+    /* ---------- Language & Toolchain Guide Renderer ---------- */
+    function renderGuideSectionOverview(secId) {
+      if (!guidesData || !guideRoot) return;
+      const sec = guidesData.getSection(secId) || guidesData.sections[0];
+      const rowsHtml = sec.items
+        .map((slug) => {
+          const g = guidesData.guides[`${sec.id}/${slug}`];
+          if (!g) return "";
+          return `
+            <tr>
+              <td>
+                <button
+                  type="button"
+                  class="msdn-link-btn"
+                  data-nav-guide-sec="${sec.id}"
+                  data-nav-guide-slug="${g.slug}"
+                >${escapeHtml(g.navTitle)}</button>
+              </td>
+              <td style="white-space:nowrap;"><code>${escapeHtml(g.tag)}</code></td>
+              <td>${renderInlineCode(g.summary)}</td>
+            </tr>
+          `;
+        })
+        .join("");
+
+      const peerSec = guidesData.sections.find((s) => s.id !== sec.id);
+
+      guideRoot.innerHTML = `
+        <div class="msdn-crumb" aria-label="Breadcrumb">
+          <span class="cur">${escapeHtml(sec.label)}</span>
+        </div>
+
+        <h2 class="msdn-title">Chop ${escapeHtml(sec.label)} Guide<span class="accent-period">.</span></h2>
+        <p class="msdn-lead">${renderInlineCode(sec.summary)}</p>
+
+        <div class="msdn-meta-grid">
+          <div class="msdn-meta-cell">
+            <span class="msdn-meta-k">Section</span>
+            <span class="msdn-meta-v">${escapeHtml(sec.label)}</span>
+          </div>
+          <div class="msdn-meta-cell">
+            <span class="msdn-meta-k">Topics</span>
+            <span class="msdn-meta-v">${sec.items.length} Guides</span>
+          </div>
+          <div class="msdn-meta-cell">
+            <span class="msdn-meta-k">Memory Model</span>
+            <span class="msdn-meta-v">Zero-GC RAII (~)</span>
+          </div>
+          <div class="msdn-meta-cell">
+            <span class="msdn-meta-k">Implementation</span>
+            <span class="msdn-meta-v">Self-Hosted LLVM</span>
+          </div>
+        </div>
+
+        <section class="msdn-section">
+          <h3 class="msdn-h3">Topics in ${escapeHtml(sec.label)}</h3>
+          <div class="msdn-table-wrap">
+            <table class="msdn-table">
+              <thead>
+                <tr>
+                  <th style="width:26%;">Topic</th>
+                  <th style="width:12%;">Area</th>
+                  <th>Overview</th>
+                </tr>
+              </thead>
+              <tbody>${rowsHtml}</tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="msdn-section">
+          <h3 class="msdn-h3">Continue Reading</h3>
+          <div class="msdn-see-also">
+            ${
+              peerSec
+                ? `<button type="button" class="msdn-see-btn" data-nav-guide-sec="${peerSec.id}">${escapeHtml(peerSec.label)} Guide</button>`
+                : ""
+            }
+            <button type="button" class="msdn-see-btn" data-nav-index="1">Library Reference (23 modules)</button>
+            <a class="msdn-see-btn" href="./playground.html">Open Playground &rarr;</a>
+          </div>
+        </section>
+      `;
+    }
+
+    function renderGuideArticle(secId, slug) {
+      if (!guidesData || !guideRoot) return;
+      const sec = guidesData.getSection(secId);
+      const g = guidesData.resolveGuide(secId, slug);
+      if (!sec || !g) {
+        renderGuideSectionOverview(secId);
+        return;
+      }
+
+      const metaHtml = (g.meta || [])
+        .map(
+          (m) => `
+          <div class="msdn-meta-cell">
+            <span class="msdn-meta-k">${escapeHtml(m.k)}</span>
+            <span class="msdn-meta-v">${escapeHtml(m.v)}</span>
+          </div>
+        `
+        )
+        .join("");
+
+      const tocEntries = [
+        `<a href="#guide-sec-overview" data-scroll-to="guide-sec-overview">Overview</a>`,
+        ...(g.embedPipeline
+          ? [`<a href="#guide-sec-pipeline" data-scroll-to="guide-sec-pipeline">Interactive Pipeline</a>`]
+          : []),
+        ...(g.tables || []).map(
+          (t) =>
+            `<a href="#guide-tbl-${t.id}" data-scroll-to="guide-tbl-${t.id}">${escapeHtml(t.heading)}</a>`
+        ),
+        `<a href="#guide-sec-remarks" data-scroll-to="guide-sec-remarks">Remarks</a>`,
+        `<a href="#guide-sec-examples" data-scroll-to="guide-sec-examples">Examples</a>`,
+        `<a href="#guide-sec-seealso" data-scroll-to="guide-sec-seealso">See Also</a>`
+      ].join("");
+
+      const overviewHtml = (g.overview || [])
+        .map((p) => `<p class="msdn-prose">${renderInlineCode(p)}</p>`)
+        .join("");
+
+      const pipelineHtml = g.embedPipeline
+        ? `
+          <section id="guide-sec-pipeline" class="msdn-section">
+            <h3 class="msdn-h3">Interactive 4-Stage Pipeline</h3>
+            <div class="pipeline-wrap">
+              <div id="pipeline-steps" class="pipeline-steps" role="group" aria-label="Compiler pipeline stages"></div>
+              <div class="pipe-detail" aria-live="polite">
+                <div class="pipe-detail-copy">
+                  <h4 id="pipe-detail-title" class="pipe-detail-title"></h4>
+                  <p id="pipe-detail-desc" class="pipe-detail-desc"></p>
+                </div>
+                <span id="pipe-detail-file" class="pipe-detail-file"></span>
+              </div>
+            </div>
+          </section>
+        `
+        : "";
+
+      const tablesHtml = (g.tables || [])
+        .map((t) => {
+          const ths = t.columns.map((c) => `<th>${escapeHtml(c)}</th>`).join("");
+          const trs = t.rows
+            .map(
+              (r) =>
+                `<tr>${r.map((cell) => `<td>${renderInlineCode(cell)}</td>`).join("")}</tr>`
+            )
+            .join("");
+          return `
+            <section id="guide-tbl-${t.id}" class="msdn-section">
+              <h3 class="msdn-h3">${escapeHtml(t.heading)}</h3>
+              <div class="msdn-table-wrap">
+                <table class="msdn-table">
+                  <thead><tr>${ths}</tr></thead>
+                  <tbody>${trs}</tbody>
+                </table>
+              </div>
+            </section>
+          `;
+        })
+        .join("");
+
+      const remarksHtml = (g.remarks || [])
+        .map(
+          (r) => `
+          <div class="msdn-callout ${r.kind === "important" ? "is-important" : ""}">
+            <span class="msdn-callout-title">${escapeHtml(r.kind === "important" ? "Important" : "Note")} &middot; ${escapeHtml(r.title)}</span>
+            <div>${renderInlineCode(r.body)}</div>
+          </div>
+        `
+        )
+        .join("");
+
+      const examplesHtml = (g.examples || [])
+        .map((ex, idx) => {
+          const pgBtn = ex.playgroundId
+            ? `<a class="icon-btn" href="./playground.html?ex=${encodeURIComponent(ex.playgroundId)}">Try in Playground &rarr;</a>`
+            : "";
+          return `
+            <article class="msdn-example">
+              <div class="msdn-ex-head">
+                <div>
+                  <h4 class="msdn-ex-title">Example ${idx + 1}: ${escapeHtml(ex.title)}</h4>
+                  <p class="msdn-ex-desc">${renderInlineCode(ex.desc)}</p>
+                </div>
+                <div class="msdn-ex-actions">
+                  ${pgBtn}
+                  <button
+                    type="button"
+                    class="icon-btn"
+                    data-copy-ex="${escapeHtml(ex.code)}"
+                  >Copy</button>
+                </div>
+              </div>
+              <div class="msdn-ex-code">
+                <pre class="code-pre"><code>${highlightSnippet(ex.code)}</code></pre>
+              </div>
+              <div class="msdn-ex-out">
+                <span class="msdn-ex-out-label ${ex.isErr ? "is-err" : ""}">${ex.isErr ? "Compile Error" : "Output"}</span>
+                <pre style="margin:0;font-family:inherit;white-space:pre-wrap;">${escapeHtml(ex.output)}</pre>
+              </div>
+            </article>
+          `;
+        })
+        .join("");
+
+      const seeAlsoHtml = (g.seeAlso || [])
+        .map((item) => {
+          if (item.kind === "guide") {
+            const [sId, sl] = item.id.split("/");
+            return `<button type="button" class="msdn-see-btn" data-nav-guide-sec="${sId}" data-nav-guide-slug="${sl}">${escapeHtml(item.label)}</button>`;
+          }
+          if (item.kind === "module") {
+            return `<button type="button" class="msdn-see-btn" data-nav-mod="${item.id}">${escapeHtml(item.label)}</button>`;
+          }
+          return `<a class="msdn-see-btn" href="${escapeHtml(item.id)}">${escapeHtml(item.label)}</a>`;
+        })
+        .join("");
+
+      guideRoot.innerHTML = `
+        <div class="msdn-crumb" aria-label="Breadcrumb">
+          <button type="button" data-nav-guide-sec="${sec.id}">${escapeHtml(sec.label)}</button>
+          <span class="sep">/</span>
+          <span class="cur">${escapeHtml(g.navTitle)}</span>
+        </div>
+
+        <h2 class="msdn-title">${escapeHtml(g.title)}<span class="accent-period">.</span></h2>
+        <p class="msdn-lead">${renderInlineCode(g.summary)}</p>
+
+        <div class="msdn-meta-grid">${metaHtml}</div>
+
+        <div class="msdn-toc" aria-label="In this article">
+          <span class="msdn-toc-label">In this article</span>
+          ${tocEntries}
+        </div>
+
+        <section id="guide-sec-overview" class="msdn-section">
+          <h3 class="msdn-h3">Overview</h3>
+          ${overviewHtml}
+        </section>
+
+        ${pipelineHtml}
+        ${tablesHtml}
+
+        <section id="guide-sec-remarks" class="msdn-section">
+          <h3 class="msdn-h3">Remarks</h3>
+          <div class="msdn-callouts">${remarksHtml}</div>
+        </section>
+
+        <section id="guide-sec-examples" class="msdn-section">
+          <h3 class="msdn-h3">Examples</h3>
+          <div class="msdn-examples">${examplesHtml}</div>
+        </section>
+
+        <section id="guide-sec-seealso" class="msdn-section">
+          <h3 class="msdn-h3">See Also</h3>
+          <div class="msdn-see-also">${seeAlsoHtml}</div>
+        </section>
+      `;
+
+      if (g.embedPipeline) {
+        initPipeline();
+      }
+    }
+
+    function renderGuide(animate) {
+      if (!guideRoot || !guidesData) return;
+      if (guideMode === "section") {
+        renderGuideSectionOverview(activeGuideSection);
+      } else {
+        renderGuideArticle(activeGuideSection, activeGuideSlug);
+      }
+      wireContainerInteractions(guideRoot);
+      if (animate) animateSwap(guideRoot);
+    }
+
+    /* ---------- Library Reference Renderer ---------- */
     function renderIndexView() {
       const tocLinks = ref.namespaces
         .map(
@@ -1192,10 +1662,10 @@ greet("Chop")`);
 
       msdnRoot.innerHTML = `
         <div class="msdn-crumb" aria-label="Breadcrumb">
-          <span class="cur">API &amp; Standard Library</span>
+          <span class="cur">Library</span>
         </div>
 
-        <h2 class="msdn-title">Chop API &amp; Standard Library Reference<span class="accent-period">.</span></h2>
+        <h2 class="msdn-title">Chop Library Reference<span class="accent-period">.</span></h2>
         <p class="msdn-lead">
           All <strong>${totalModuleCount} pure-Chop modules</strong> across <strong>${ref.namespaces.length} namespaces</strong>
           are embedded directly in both the native <code>chop</code> binary and the WebAssembly bundle.
@@ -1271,7 +1741,7 @@ greet("Chop")`);
 
       msdnRoot.innerHTML = `
         <div class="msdn-crumb" aria-label="Breadcrumb">
-          <button type="button" data-nav-index="1">API &amp; Standard Library</button>
+          <button type="button" data-nav-index="1">Library</button>
           <span class="sep">/</span>
           <span class="cur">${escapeHtml(ns.label)}</span>
         </div>
@@ -1467,7 +1937,7 @@ greet("Chop")`);
 
       msdnRoot.innerHTML = `
         <div class="msdn-crumb" aria-label="Breadcrumb">
-          <button type="button" data-nav-index="1">API &amp; Standard Library</button>
+          <button type="button" data-nav-index="1">Library</button>
           <span class="sep">/</span>
           <button type="button" data-nav-ns="${mod.ns}">${escapeHtml(ns ? ns.label : "std/" + mod.ns)}</button>
           <span class="sep">/</span>
@@ -1563,14 +2033,14 @@ greet("Chop")`);
     }
 
     function renderMsdn(animate) {
-      if (apiMode === "module") {
+      if (libMode === "module") {
         renderModuleView(activeModId);
-      } else if (apiMode === "namespace") {
+      } else if (libMode === "namespace") {
         renderNamespaceView(activeNsId);
       } else {
         renderIndexView();
       }
-      wireMsdnInteractions();
+      wireContainerInteractions(msdnRoot);
       if (animate) animateSwap(msdnRoot);
     }
 
@@ -1599,24 +2069,33 @@ greet("Chop")`);
       link.addEventListener("click", (e) => {
         e.preventDefault();
         const rawTarget = link.dataset.openDocs;
-        const target = rawTarget === "stdlib" ? "api" : rawTarget;
-        if (target === "api") {
-          navigateApi("index", null, true, true);
+        if (rawTarget === "library" || rawTarget === "api" || rawTarget === "stdlib") {
+          navigateLibrary("index", null, true, true);
           return;
         }
-        if (target in openGroups) openGroups[target] = true;
-        setPanel(target, true, `#${target}`);
+        if (rawTarget === "language" || rawTarget === "toolchain") {
+          navigateGuide(rawTarget, null, true, true);
+          return;
+        }
+        if (rawTarget === "architecture") {
+          navigateGuide("toolchain", "pipeline", true, true);
+          return;
+        }
+        openGroups["getting-started"] = true;
+        setPanel("getting-started", true, "#getting-started");
         window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
       });
     });
 
     window.addEventListener("hashchange", () => {
       applyUrlState();
-      renderMsdn(false);
+      if (activePanel === "guide") renderGuide(false);
+      if (activePanel === "library") renderMsdn(false);
       setPanel(activePanel, true);
     });
 
     applyUrlState();
+    renderGuide(false);
     renderMsdn(false);
     setPanel(activePanel, false);
   }

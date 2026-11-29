@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Docs &amp; API — Chop (Humanity’s Last Coding Language)</title>
+  <title>Docs — Chop (Humanity’s Last Coding Language)</title>
   <meta
     name="description"
-    content="Getting Started guide, unified MSDN-style API &amp; Standard Library reference covering all 23 embedded pure-Chop modules, and 4-stage self-hosted LLVM compiler pipeline."
+    content="Chop documentation: Getting Started, Core Language features, Execution &amp; Build Toolchain, and the 23-module embedded pure-Chop Library."
   />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -36,7 +36,7 @@
       <ul class="nav-links" role="navigation" aria-label="Primary">
         <li><a href="./playground.html">Playground</a></li>
         <li><a href="./agents.html">For Agents</a></li>
-        <li><a href="./docs.html" class="is-active" aria-current="page">Docs &amp; API</a></li>
+        <li><a href="./docs.html" class="is-active" aria-current="page">Docs</a></li>
         <li><a href="./index.html#language">Language</a></li>
         <li><a href="./index.html#benchmarks">Benchmarks</a></li>
       </ul>
@@ -73,11 +73,12 @@
   <div id="mobile-drawer" class="mobile-drawer">
     <nav aria-label="Mobile navigation">
       <a href="./index.html">Overview</a>
-      <a href="./playground.html">Full Playground</a>
-      <a href="./agents.html">For Agents (MCP)</a>
+      <a href="./playground.html">Playground</a>
+      <a href="./agents.html">For Agents</a>
       <a href="#getting-started" data-open-docs="getting-started">Getting Started</a>
-      <a href="#api" data-open-docs="api">API &amp; Standard Library</a>
-      <a href="#architecture" data-open-docs="architecture">Compiler Pipeline</a>
+      <a href="#language" data-open-docs="language">Language</a>
+      <a href="#toolchain" data-open-docs="toolchain">Toolchain</a>
+      <a href="#library" data-open-docs="library">Library</a>
       <a href="https://github.com/lochbrunner/slopchop" target="_blank" rel="noopener noreferrer">GitHub</a>
     </nav>
   </div>
@@ -87,15 +88,15 @@
     <aside class="app-sidebar" aria-label="Documentation navigation">
       <div class="app-sidebar-head">
         <div>
-          <span class="app-sidebar-kicker">Documentation</span>
+          <span class="app-sidebar-kicker">Docs</span>
           <h1 class="app-sidebar-title">Chop Reference</h1>
         </div>
         <input
           id="docs-filter"
           type="search"
           class="pg-search"
-          placeholder="Filter 23 modules..."
-          aria-label="Filter API and standard library modules"
+          placeholder="Filter docs &amp; library..."
+          aria-label="Filter docs, language guides, toolchain, and library modules"
           autocomplete="off"
         />
       </div>
@@ -238,38 +239,21 @@ greet(&quot;Chop&quot;)"
           </div>
         </div>
 
-        <!-- Panel 2: Unified MSDN-Style API & Standard Library Reference -->
-        <div id="docs-panel-api" class="docs-panel" data-docs-panel="api">
-          <div id="msdn-root" aria-live="polite"></div>
+        <!-- Panel 2: Core Language & Execution/Build Toolchain Guides -->
+        <div id="docs-panel-guide" class="docs-panel" data-docs-panel="guide">
+          <div id="guide-root" aria-live="polite"></div>
         </div>
 
-        <!-- Panel 3: Compiler Pipeline Architecture -->
-        <div id="docs-panel-architecture" class="docs-panel" data-docs-panel="architecture">
-          <div class="docs-view-head">
-            <span class="eyebrow">Compiler Architecture</span>
-            <h2 class="docs-view-title">One IR, instant start, native speed<span class="accent-period">.</span></h2>
-            <p class="docs-view-lead">
-              Inspect how a <code>.ch</code> source file moves through Chop&rsquo;s unified
-              self-hosted pipeline from lexical analysis to native LLVM machine code.
-            </p>
-          </div>
-
-          <div class="pipeline-wrap">
-            <div id="pipeline-steps" class="pipeline-steps" role="group" aria-label="Compiler pipeline stages"></div>
-            <div class="pipe-detail" aria-live="polite">
-              <div class="pipe-detail-copy">
-                <h3 id="pipe-detail-title" class="pipe-detail-title"></h3>
-                <p id="pipe-detail-desc" class="pipe-detail-desc"></p>
-              </div>
-              <span id="pipe-detail-file" class="pipe-detail-file"></span>
-            </div>
-          </div>
+        <!-- Panel 3: Library Reference (8 Namespaces, 23 Pure-Chop Modules) -->
+        <div id="docs-panel-library" class="docs-panel" data-docs-panel="library">
+          <div id="msdn-root" aria-live="polite"></div>
         </div>
       </div>
     </main>
   </div>
 
   <script src="./docs-data.js" defer></script>
+  <script src="./docs-guides.js" defer></script>
   <script src="./app.js" defer></script>
 </body>
 </html>

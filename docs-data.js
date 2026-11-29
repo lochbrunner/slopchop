@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Chop API & Standard Library Reference Data (MSDN / Microsoft Learn Style)
+   Chop Library Reference Data (MSDN / Microsoft Learn Style)
    23 embedded pure-Chop modules across 8 namespaces.
    Loaded exclusively by docs.html before app.js.
    ========================================================================== */
