@@ -3055,7 +3055,7 @@ button {
 }
 
 .hc-editor-wrap {
-  height: 256px;
+  height: 360px;
 }
 
 .hc-controls {
@@ -5359,6 +5359,9 @@ body.page-playground .pg-files-bar {
 }
 
 @media (max-width: 640px) {
+  .hc-editor-wrap {
+    height: 300px;
+  }
   .hero-carousel .hc-ad-head {
     height: 272px;
     min-height: 272px;
