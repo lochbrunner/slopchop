@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>For Agents (MCP) — Chop (Humanity’s Last Coding Language)</title>
+  <meta
+    name="description"
+    content="Chop is built for AI agents as first-class citizens: 20 AST-indexed MCP tools, isolated per-agent copy-on-write RAM overlays, advisory AST claims, and atomic semantic merges."
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;450;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet"
+  />
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M4 5.5L13.5 3L10.5 21L4 18.5V5.5Z' fill='%230F1115'/%3E%3Cpath d='M15.2 5.2L20 7.2V16.8L12.8 19.6L15.2 5.2Z' fill='%23D44A26'/%3E%3C/svg%3E"
+  />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- Sticky Frosted-Glass Navigation -->
+  <header id="site-header" class="site-header">
+    <div class="container nav-inner">
+      <a href="./index.html" id="nav-brand" class="brand" aria-label="Chop Home">
+        <svg class="brand-mark" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M4 5.5L13.5 3L10.5 21L4 18.5V5.5Z" fill="#0F1115" />
+          <path d="M15.2 5.2L20 7.2V16.8L12.8 19.6L15.2 5.2Z" fill="#D44A26" />
+        </svg>
+        <span>Chop</span>
+      </a>
+
+      <ul class="nav-links" role="navigation" aria-label="Primary">
+        <li><a href="./playground.html">Playground</a></li>
+        <li><a href="./agents.html" class="is-active" aria-current="page">For Agents</a></li>
+        <li><a href="./docs.html">Docs &amp; API</a></li>
+        <li><a href="./index.html#language">Language</a></li>
+        <li><a href="./index.html#benchmarks">Benchmarks</a></li>
+      </ul>
+
+      <div class="nav-actions">
+        <a
+          id="nav-github-link"
+          class="nav-ghost"
+          href="https://github.com/lochbrunner/slopchop"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          GitHub
+        </a>
+        <a id="nav-get-started" class="nav-cta" href="./docs.html#getting-started">Get Started</a>
+        <button
+          id="nav-toggle"
+          class="nav-toggle"
+          type="button"
+          aria-label="Toggle navigation menu"
+          aria-expanded="false"
+          aria-controls="mobile-drawer"
+        >
+          <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+            <path d="M2.5 5.5H15.5M2.5 12.5H15.5" stroke="#0F1115" stroke-width="1.5" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+    </div>
+    <div id="scroll-progress" class="scroll-progress" aria-hidden="true"></div>
+  </header>
+
+  <!-- Mobile Frosted Drawer -->
+  <div id="mobile-drawer" class="mobile-drawer">
+    <nav aria-label="Mobile navigation">
+      <a href="./index.html">Overview</a>
+      <a href="./playground.html">Full Playground</a>
+      <a href="./agents.html">For Agents (MCP)</a>
+      <a href="./docs.html#getting-started">Getting Started</a>
+      <a href="./docs.html#api">API Reference</a>
+      <a href="./docs.html#stdlib">Standard Library</a>
+      <a href="https://github.com/lochbrunner/slopchop" target="_blank" rel="noopener noreferrer">GitHub</a>
+    </nav>
+  </div>
+
+  <main id="top">
+    <section class="subhero">
+      <div class="container">
+        <span class="eyebrow">Agent-First Architecture</span>
+        <h1 class="subhero-title">Made for agents as first-class citizens<span class="accent-period">.</span></h1>
+        <p class="subhero-lead">
+          Chop ships a 20-tool AST-indexed MCP server (<code>chop mcp.ch</code>) and a shared
+          multi-agent RAM workspace directly inside the compiler — no fragile line diffs, no blind rebuilds.
+        </p>
+        <div class="subhero-actions">
+          <a class="btn btn-primary" href="#mcp-workflow">
+            <span>Inspect Swarm Protocol</span>
+            <span class="btn-arrow" aria-hidden="true">&rarr;</span>
+          </a>
+          <a class="btn btn-secondary" href="#mcp-catalog">
+            Browse All 20 Tools
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive 4-Stage Swarm Protocol Inspector -->
+    <section id="mcp-workflow" class="section reveal" aria-label="4-stage MCP swarm workflow">
+      <div class="container">
+        <div class="section-header">
+          <span class="eyebrow">Swarm Lifecycle</span>
+          <h2 class="section-title">Claim, patch, verify, and merge in RAM.</h2>
+          <p class="section-lead">
+            Step through how concurrent AI agents coordinate on a shared Chop codebase without
+            ever corrupting each other&rsquo;s working buffers or breaking trunk.
+          </p>
+        </div>
+
+        <div class="agent-shell">
+          <div id="agent-steps" class="agent-steps" role="tablist" aria-label="Agent swarm workflow stages"></div>
+
+          <div class="agent-console" aria-live="polite">
+            <div class="agent-console-bar">
+              <span id="agent-console-title" class="agent-console-title"></span>
+              <span id="agent-console-meta" class="agent-console-meta"></span>
+            </div>
+
+            <div id="agent-console-pane" class="agent-console-pane">
+              <div>
+                <div class="agent-block-label">MCP Tool Invocation</div>
+                <pre class="agent-pre"><code id="agent-req-code"></code></pre>
+              </div>
+              <div>
+                <div class="agent-block-label">Live Compiler &amp; Swarm Response</div>
+                <pre class="agent-pre"><code id="agent-res-code"></code></pre>
+              </div>
+            </div>
+
+            <div class="agent-console-foot">
+              <div id="agent-cli-cmd" class="agent-cli-cmd">
+                <span class="prompt">$</span> ./chop mcp.ch -- --listen 127.0.0.1:7331
+              </div>
+              <button
+                id="agent-cli-copy"
+                type="button"
+                class="icon-btn"
+                data-copy-code="./chop mcp.ch -- --listen 127.0.0.1:7331"
+              >Copy</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="agent-traits">
+          <article class="agent-trait">
+            <span class="agent-trait-label">4-Tier Importer</span>
+            <h3>Isolated copy-on-write overlays</h3>
+            <p>
+              Each agent reads through transient virtual buffers &rarr; its private CoW overlay &rarr;
+              Shared Verified RAM Trunk &rarr; disk + content-addressed <code>.chm</code> AST cache.
+            </p>
+          </article>
+
+          <article class="agent-trait">
+            <span class="agent-trait-label">LlmReporter Diagnostics</span>
+            <h3>AST handles on every error</h3>
+            <p>
+              <code>chop_check</code> returns structured diagnostics annotated with enclosing
+              <code>[#id]</code> handles and specializer-inferred types so agents patch accurately on turn one.
+            </p>
+          </article>
+
+          <article class="agent-trait">
+            <span class="agent-trait-label">Human-in-the-Loop LSP</span>
+            <h3>Live hover claims in VS Code</h3>
+            <p>
+              <code>chop lsp.ch -- --connect</code> attaches your IDE directly to the swarm daemon,
+              surfacing active agent claims with TTL countdowns inline on hover.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3 Launch Modes -->
+    <section id="mcp-modes" class="section section-divider reveal" aria-label="MCP server launch modes">
+      <div class="container">
+        <div class="section-header">
+          <span class="eyebrow">Session Modes</span>
+          <h2 class="section-title">One server for solo agents, swarms, and IDEs.</h2>
+          <p class="section-lead">
+            Run <code>chop mcp.ch</code> over stdio for a single coding assistant or start a shared
+            Streamable HTTP daemon for concurrent multi-agent swarms and human editors.
+          </p>
+        </div>
+
+        <div class="mcp-modes-grid">
+          <article class="mcp-mode">
+            <span class="mcp-mode-tag">Mode 01 · Single Agent</span>
+            <h3>Direct Stdio MCP</h3>
+            <p>
+              Zero-config JSON-RPC over stdio for a single agent session. Keeps the entire AST and
+              dependency graph warm in RAM across edits and evaluations.
+            </p>
+            <div class="mcp-mode-cmd">
+              <code>./chop mcp.ch -- --entry app.ch</code>
+              <button type="button" class="icon-btn" data-copy-code="./chop mcp.ch -- --entry app.ch">Copy</button>
+            </div>
+          </article>
+
+          <article class="mcp-mode">
+            <span class="mcp-mode-tag">Mode 02 · Multi-Agent Swarm</span>
+            <h3>Shared HTTP Swarm Daemon</h3>
+            <p>
+              Hosts the Shared Verified RAM Trunk over Streamable HTTP with optional
+              <code>--orchestrator-only-flush</code> gating before writing to disk.
+            </p>
+            <div class="mcp-mode-cmd">
+              <code>./chop mcp.ch -- --listen 127.0.0.1:7331</code>
+              <button type="button" class="icon-btn" data-copy-code="./chop mcp.ch -- --listen 127.0.0.1:7331">Copy</button>
+            </div>
+          </article>
+
+          <article class="mcp-mode">
+            <span class="mcp-mode-tag">Mode 03 · Bridge &amp; IDE</span>
+            <h3>Stdio Worker Proxy &amp; LSP Sync</h3>
+            <p>
+              Connect stdio-only sub-agents (<code>--agent worker-1</code>) or your VS Code LSP
+              client to the exact same live swarm daemon URL.
+            </p>
+            <div class="mcp-mode-cmd">
+              <code>./chop lsp.ch -- --connect http://127.0.0.1:7331</code>
+              <button type="button" class="icon-btn" data-copy-code="./chop lsp.ch -- --connect http://127.0.0.1:7331">Copy</button>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Complete 20-Tool Reference Catalog -->
+    <section id="mcp-catalog" class="section section-divider reveal" aria-label="Complete 20-tool MCP catalog">
+      <div class="container">
+        <div class="section-header">
+          <span class="eyebrow">Tool Surface</span>
+          <h2 class="section-title">All 20 built-in MCP tools.</h2>
+          <p class="section-lead">
+            Every tool operates directly on the compiler&rsquo;s live AST and specializer state —
+            written in pure Chop across <code>mcp.ch</code>, <code>std/dev/workspace.ch</code>, and <code>std/dev/swarm.ch</code>.
+          </p>
+        </div>
+
+        <div class="mcp-catalog">
+          <div class="mcp-group">
+            <div class="mcp-group-head">
+              <h3 class="mcp-group-title">Core AST Workspace Tools</h3>
+              <span class="mcp-group-badge">14 tools · stdio &amp; swarm modes</span>
+            </div>
+            <div id="mcp-tools-core" class="mcp-tools-grid"></div>
+          </div>
+
+          <div class="mcp-group">
+            <div class="mcp-group-head">
+              <h3 class="mcp-group-title">Multi-Agent Swarm Coordination Tools</h3>
+              <span class="mcp-group-badge">6 tools · --listen / --connect</span>
+            </div>
+            <div id="mcp-tools-swarm" class="mcp-tools-grid"></div>
+          </div>
+        </div>
+
+        <div class="section-cta-row">
+          <a class="btn btn-primary" href="./playground.html?ex=send-safety">
+            <span>Test Compile-Time Guardrails Live</span>
+            <span class="btn-arrow" aria-hidden="true">&rarr;</span>
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Quiet Minimal Footer -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-inner">
+        <div class="footer-brand">
+          <a href="./index.html" class="brand">
+            <svg class="brand-mark" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M4 5.5L13.5 3L10.5 21L4 18.5V5.5Z" fill="#0F1115" />
+              <path d="M15.2 5.2L20 7.2V16.8L12.8 19.6L15.2 5.2Z" fill="#D44A26" />
+            </svg>
+            <span>Chop</span>
+          </a>
+          <p>
+            Humanity&rsquo;s last coding language — built for humans to read and AI agents
+            to command as first-class citizens, with zero GC and a self-hosted LLVM compiler.
+          </p>
+        </div>
+
+        <div class="footer-cols">
+          <div class="footer-col">
+            <h3>Explore</h3>
+            <ul>
+              <li><a href="./index.html">Overview</a></li>
+              <li><a href="./playground.html">Full Playground</a></li>
+              <li><a href="./agents.html">For Agents (MCP)</a></li>
+              <li><a href="./index.html#benchmarks">Benchmarks</a></li>
+            </ul>
+          </div>
+
+          <div class="footer-col">
+            <h3>Documentation</h3>
+            <ul>
+              <li><a href="./docs.html#getting-started">Getting Started</a></li>
+              <li><a href="./docs.html#api">API Reference</a></li>
+              <li><a href="./docs.html#stdlib">Standard Library</a></li>
+              <li><a href="./docs.html#architecture">Compiler Pipeline</a></li>
+            </ul>
+          </div>
+
+          <div class="footer-col">
+            <h3>Project</h3>
+            <ul>
+              <li><a href="https://github.com/lochbrunner/slopchop" target="_blank" rel="noopener noreferrer">GitHub Repository</a></li>
+              <li><a href="./playground.html?ex=send-safety">Live !Send Demo</a></li>
+              <li><a href="#mcp-catalog">20 MCP Tools</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>Chop — Humanity&rsquo;s Last Coding Language</span>
+        <span>Zero GC · Agent-Native MCP · Self-Hosted LLVM</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>

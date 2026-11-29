@@ -390,7 +390,7 @@ button {
   color: var(--ink);
 }
 
-.hero-title .accent-period {
+.accent-period {
   color: var(--accent);
 }
 
@@ -2471,6 +2471,472 @@ button {
   color: var(--ink);
 }
 
+/* ---------- Sub-Page Compact Editorial Header ---------- */
+
+.subhero {
+  padding: calc(var(--nav-h) + 56px) 0 44px;
+  text-align: center;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.subhero-title {
+  margin: 0 auto 14px;
+  max-width: 720px;
+  font-size: clamp(2.1rem, 4.4vw, 3.15rem);
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  line-height: 1.08;
+  color: var(--ink);
+}
+
+.subhero-lead {
+  margin: 0 auto;
+  max-width: 600px;
+  font-size: 1.05rem;
+  line-height: 1.62;
+  color: var(--ink-secondary);
+}
+
+.subhero-lead code {
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+  padding: 1px 5px;
+  background: rgba(15, 17, 21, 0.045);
+  color: var(--ink);
+}
+
+.subhero-actions {
+  margin-top: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.subpage-section {
+  padding: 56px 0 96px;
+}
+
+/* ---------- Curated Live WASM Demo Carousel (Main Page) ---------- */
+
+.demo-carousel {
+  max-width: 920px;
+  margin: 0 auto;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-window);
+}
+
+.dc-bar {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 16px;
+  background: var(--bg-subtle);
+  border-bottom: 1px solid var(--border);
+}
+
+.dc-pills {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.dc-pills::-webkit-scrollbar {
+  display: none;
+}
+
+.dc-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 12px 13px;
+  border: none;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 450;
+  color: var(--ink-muted);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 160ms var(--ease);
+}
+
+.dc-pill::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transition: transform 200ms var(--ease);
+}
+
+.dc-pill:hover {
+  color: var(--ink);
+}
+
+.dc-pill.is-active {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.dc-pill.is-active::after {
+  transform: scaleX(1);
+}
+
+.dc-pill-idx {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--ink-subtle);
+}
+
+.dc-pill.is-active .dc-pill-idx {
+  color: var(--accent);
+}
+
+.dc-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  padding: 6px 0;
+}
+
+.dc-count {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-subtle);
+  padding: 0 4px;
+}
+
+.dc-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--border-strong);
+  background: #ffffff;
+  color: var(--ink-secondary);
+  font-size: 13px;
+  cursor: pointer;
+  transition: color 150ms var(--ease), border-color 150ms var(--ease), transform 140ms var(--ease);
+}
+
+.dc-arrow:hover {
+  color: var(--ink);
+  border-color: var(--ink);
+}
+
+.dc-arrow:active {
+  transform: scale(0.95);
+}
+
+.dc-editor-wrap {
+  height: 248px;
+}
+
+.dc-foot {
+  padding: 13px 22px;
+  background: var(--bg);
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  font-size: 13.5px;
+  color: var(--ink-muted);
+}
+
+/* ---------- High-Level Agent Swarm Architecture Diagram (Main Page) ---------- */
+
+.agent-graph-card {
+  max-width: var(--max-w);
+  margin: 0 auto 28px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+}
+
+.agent-graph-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 22px;
+  background: var(--bg-subtle);
+  border-bottom: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+
+.agent-graph-stage {
+  padding: 26px 24px 22px;
+  background: #ffffff;
+  overflow-x: auto;
+}
+
+.agent-graph-svg {
+  width: 100%;
+  max-width: 940px;
+  height: auto;
+  display: block;
+  margin: 0 auto;
+}
+
+.agent-graph-foot {
+  padding: 14px 22px;
+  background: var(--bg-subtle);
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  font-size: 13.5px;
+  color: var(--ink-secondary);
+}
+
+.section-cta-row {
+  margin-top: 28px;
+  display: flex;
+  justify-content: center;
+}
+
+/* ---------- Closing Sub-Page Gateway Grid (Main Page) ---------- */
+
+.gateway-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+}
+
+.gateway-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 32px 28px 30px;
+  background: var(--bg);
+  transition: background-color 200ms var(--ease);
+}
+
+.gateway-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 280ms var(--ease);
+}
+
+.gateway-card:hover {
+  background: var(--bg-subtle);
+}
+
+.gateway-card:hover::before {
+  transform: scaleX(1);
+}
+
+.gateway-eyebrow {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 10px;
+}
+
+.gateway-title {
+  margin: 0 0 8px;
+  font-size: 1.15rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.gateway-desc {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--ink-secondary);
+}
+
+.gateway-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--ink);
+  transition: color 160ms var(--ease);
+}
+
+.gateway-card:hover .gateway-link {
+  color: var(--accent);
+}
+
+/* ---------- Dedicated Agents Sub-Page: Modes & 20-Tool Catalog ---------- */
+
+.mcp-modes-grid {
+  max-width: var(--max-w);
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+}
+
+.mcp-mode {
+  min-width: 0;
+  background: var(--bg);
+  padding: 24px 24px 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mcp-mode-tag {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.mcp-mode h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.mcp-mode p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--ink-secondary);
+  flex: 1;
+}
+
+.mcp-mode-cmd {
+  position: relative;
+  max-width: 100%;
+  background: var(--bg-code);
+  border: 1px solid var(--border);
+  padding: 10px 64px 10px 12px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: var(--ink);
+  overflow-x: auto;
+  white-space: nowrap;
+}
+
+.mcp-mode-cmd .icon-btn {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+}
+
+.mcp-catalog {
+  max-width: var(--max-w);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.mcp-group {
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.mcp-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 13px 20px;
+  background: var(--bg-subtle);
+  border-bottom: 1px solid var(--border);
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.mcp-group-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+
+.mcp-group-badge {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--accent);
+}
+
+.mcp-tools-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--border-subtle);
+}
+
+.mcp-tool-cell {
+  min-width: 0;
+  background: var(--bg);
+  padding: 14px 20px;
+  transition: background-color 160ms var(--ease);
+}
+
+.mcp-tool-cell:hover {
+  background: var(--bg-subtle);
+}
+
+.mcp-tool-name {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink);
+  margin-bottom: 4px;
+}
+
+.mcp-tool-desc {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.52;
+  color: var(--ink-secondary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dc-pill::after,
+  .gateway-card::before {
+    transition: none;
+  }
+}
+
 /* ---------- Responsive Breakpoints ---------- */
 
 @media (max-width: 900px) {
@@ -2484,14 +2950,17 @@ button {
     grid-template-columns: repeat(2, 1fr);
   }
   .agent-shell {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .agent-steps {
     border-right: none;
     border-bottom: 1px solid var(--border);
   }
-  .agent-traits {
-    grid-template-columns: 1fr;
+  .agent-traits,
+  .gateway-grid,
+  .mcp-modes-grid,
+  .mcp-tools-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
   .pg-shell {
     grid-template-columns: 1fr;
@@ -2535,6 +3004,9 @@ button {
   }
   .hero {
     padding: calc(var(--nav-h) + 56px) 0 64px;
+  }
+  .subhero {
+    padding: calc(var(--nav-h) + 40px) 0 32px;
   }
   .section {
     padding: 76px 0;
@@ -2582,9 +3054,15 @@ button {
   }
   .pg-head,
   .pg-out-bar,
-  .pg-highlights {
+  .pg-highlights,
+  .dc-foot,
+  .agent-graph-bar,
+  .agent-graph-foot {
     padding-left: 16px;
     padding-right: 16px;
+  }
+  .agent-graph-stage {
+    padding: 16px 12px;
   }
   .pg-out-body {
     padding-left: 16px;
@@ -2594,7 +3072,8 @@ button {
   .agent-console-bar,
   .agent-console-pane,
   .agent-console-foot,
-  .agent-trait {
+  .agent-trait,
+  .gateway-card {
     padding-left: 16px;
     padding-right: 16px;
   }

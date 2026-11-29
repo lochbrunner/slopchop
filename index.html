@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Chop — Human’s Last Coding Language</title>
+  <title>Chop — Humanity’s Last Coding Language</title>
   <meta
     name="description"
-    content="Human’s last coding language — built for humans to read and AI agents to command as first-class citizens, with zero GC, deterministic RAII, safe OS threads, and a live AST-indexed MCP swarm workspace."
+    content="Humanity’s last coding language — built for humans to read and AI agents to command as first-class citizens, with zero GC, deterministic RAII, safe OS threads, and an AST-indexed MCP swarm workspace."
   />
-  <meta property="og:title" content="Chop — Human’s Last Coding Language" />
+  <meta property="og:title" content="Chop — Humanity’s Last Coding Language" />
   <meta
     property="og:description"
     content="Zero-GC systems language built for humans and AI agent swarms: deterministic RAII, compile-time Send safety, hybrid LLVM execution, and a 20-tool AST-indexed MCP server."
@@ -31,7 +31,7 @@
   <!-- Sticky Frosted-Glass Navigation -->
   <header id="site-header" class="site-header">
     <div class="container nav-inner">
-      <a href="#top" id="nav-brand" class="brand" aria-label="Chop Home">
+      <a href="./index.html" id="nav-brand" class="brand" aria-label="Chop Home">
         <svg class="brand-mark" viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <path d="M4 5.5L13.5 3L10.5 21L4 18.5V5.5Z" fill="#0F1115" />
           <path d="M15.2 5.2L20 7.2V16.8L12.8 19.6L15.2 5.2Z" fill="#D44A26" />
@@ -40,24 +40,24 @@
       </a>
 
       <ul class="nav-links" role="navigation" aria-label="Primary">
-        <li><a href="#playground">Playground</a></li>
-        <li><a href="#agents">For Agents</a></li>
+        <li><a href="./playground.html">Playground</a></li>
+        <li><a href="./agents.html">For Agents</a></li>
+        <li><a href="./docs.html">Docs &amp; API</a></li>
         <li><a href="#language">Language</a></li>
         <li><a href="#benchmarks">Benchmarks</a></li>
-        <li><a href="#docs" data-open-docs="api">Docs &amp; API</a></li>
       </ul>
 
       <div class="nav-actions">
         <a
           id="nav-github-link"
           class="nav-ghost"
-          href="https://github.com/lochbrunner/chop-compiler-vibe"
+          href="https://github.com/lochbrunner/slopchop"
           target="_blank"
           rel="noopener noreferrer"
         >
           GitHub
         </a>
-        <a id="nav-get-started" class="nav-cta" href="#docs" data-open-docs="getting-started">Get Started</a>
+        <a id="nav-get-started" class="nav-cta" href="./docs.html#getting-started">Get Started</a>
         <button
           id="nav-toggle"
           class="nav-toggle"
@@ -78,15 +78,14 @@
   <!-- Mobile Frosted Drawer -->
   <div id="mobile-drawer" class="mobile-drawer">
     <nav aria-label="Mobile navigation">
-      <a href="#playground">Live Playground</a>
-      <a href="#agents">For Agents</a>
-      <a href="#language">Language</a>
-      <a href="#architecture">Architecture</a>
+      <a href="./playground.html">Full Playground</a>
+      <a href="./agents.html">For Agents (MCP)</a>
+      <a href="./docs.html#getting-started">Getting Started</a>
+      <a href="./docs.html#api">API Reference</a>
+      <a href="./docs.html#stdlib">Standard Library</a>
+      <a href="#language">Language Design</a>
       <a href="#benchmarks">Benchmarks</a>
-      <a href="#docs" data-open-docs="getting-started">Getting Started</a>
-      <a href="#docs" data-open-docs="api">API Reference</a>
-      <a href="#docs" data-open-docs="stdlib">Standard Library</a>
-      <a href="https://github.com/lochbrunner/chop-compiler-vibe" target="_blank" rel="noopener noreferrer">GitHub</a>
+      <a href="https://github.com/lochbrunner/slopchop" target="_blank" rel="noopener noreferrer">GitHub</a>
     </nav>
   </div>
 
@@ -103,7 +102,7 @@
         </div>
 
         <h1 class="hero-title">
-          Human&rsquo;s last<br />coding language<span class="accent-period">.</span>
+          Humanity&rsquo;s last<br />coding language<span class="accent-period">.</span>
         </h1>
 
         <p class="hero-subtitle">
@@ -113,11 +112,11 @@
         </p>
 
         <div class="hero-actions">
-          <a id="hero-install-cta" class="btn btn-primary" href="#playground">
-            <span>Try Live Playground</span>
+          <a id="hero-install-cta" class="btn btn-primary" href="./playground.html">
+            <span>Open Playground</span>
             <span class="btn-arrow" aria-hidden="true">&rarr;</span>
           </a>
-          <a id="hero-docs-cta" class="btn btn-secondary" href="#agents">
+          <a id="hero-docs-cta" class="btn btn-secondary" href="./agents.html">
             Explore Agent MCP
           </a>
         </div>
@@ -234,134 +233,190 @@
       </div>
     </section>
 
-    <!-- Live Interactive WebAssembly Playground -->
-    <section id="playground" class="section reveal" aria-label="Interactive Chop WebAssembly playground">
+    <!-- Curated Live WASM Demo Carousel -->
+    <section id="demo" class="section reveal" aria-label="Curated live Chop WebAssembly demo">
       <div class="container">
         <div class="section-header">
-          <span class="eyebrow">Live Playground</span>
-          <h2 class="section-title">Write and run Chop in your browser.</h2>
+          <span class="eyebrow">Live Demo</span>
+          <h2 class="section-title">Run real Chop right in your browser.</h2>
           <p class="section-lead">
-            Powered by the real Chop compiler, specializer, and embedded standard
-            library compiled to WebAssembly. Edit any example or press
-            <code>Ctrl+Enter</code> to execute locally.
+            Step through five highlights compiled and executed live in WebAssembly.
+            Edit any snippet or jump to the full workspace for all 19 examples and multi-file editing.
           </p>
         </div>
 
-        <div class="pg-shell">
-          <aside class="pg-sidebar" aria-label="Playground examples">
-            <div class="pg-sidebar-inner">
-              <div class="pg-search-wrap">
-                <input
-                  id="pg-filter"
-                  type="search"
-                  class="pg-search"
-                  placeholder="Filter 19 examples..."
-                  aria-label="Filter playground examples"
-                />
-              </div>
-              <div id="pg-list" class="pg-list" role="listbox" aria-label="Example programs"></div>
+        <div class="demo-carousel">
+          <div class="dc-bar">
+            <div id="dc-pills" class="dc-pills" role="tablist" aria-label="Curated demo examples"></div>
+            <div class="dc-nav">
+              <span id="dc-count" class="dc-count">1 / 5</span>
+              <button id="dc-prev" type="button" class="dc-arrow" aria-label="Previous example">&larr;</button>
+              <button id="dc-next" type="button" class="dc-arrow" aria-label="Next example">&rarr;</button>
             </div>
-          </aside>
+          </div>
 
-          <div class="pg-main">
-            <div class="pg-head">
-              <div class="pg-head-copy">
-                <div class="pg-title-row">
-                  <h3 id="pg-title" class="pg-title">Loading examples...</h3>
-                  <span id="pg-source-tag" class="pg-source-tag"></span>
-                </div>
-                <p id="pg-summary" class="pg-summary"></p>
+          <div class="pg-head">
+            <div class="pg-head-copy">
+              <div class="pg-title-row">
+                <h3 id="dc-title" class="pg-title">Loading examples...</h3>
+                <span id="dc-source-tag" class="pg-source-tag"></span>
               </div>
-              <div class="pg-actions">
-                <button id="pg-reset-btn" type="button" class="icon-btn">Reset</button>
-                <button id="pg-run-btn" type="button" class="pg-run-btn" disabled>
-                  <span>Run</span>
-                  <span class="pg-kbd">Ctrl+Enter</span>
-                </button>
+              <p id="dc-summary" class="pg-summary"></p>
+            </div>
+            <div class="pg-actions">
+              <button id="dc-reset-btn" type="button" class="icon-btn">Reset</button>
+              <button id="dc-run-btn" type="button" class="pg-run-btn" disabled>
+                <span>Run</span>
+                <span class="pg-kbd">Ctrl+Enter</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="pg-editor-wrap dc-editor-wrap">
+            <div id="dc-gutter" class="pg-gutter" aria-hidden="true">1</div>
+            <div class="pg-editor-stack">
+              <pre id="dc-highlight" class="pg-code-layer" aria-hidden="true"></pre>
+              <textarea
+                id="dc-textarea"
+                class="pg-textarea"
+                spellcheck="false"
+                autocomplete="off"
+                autocapitalize="off"
+                autocorrect="off"
+                aria-label="Live Chop demo editor"
+              ></textarea>
+            </div>
+          </div>
+
+          <div class="pg-output">
+            <div class="pg-out-bar">
+              <div class="pg-out-status-wrap">
+                <span id="dc-status" class="pg-status is-loading">Loading WASM</span>
+                <span class="pg-wasm-badge">chop_wasm · real compiler + stdlib</span>
               </div>
+              <span class="pg-editor-hint">Quick preview · 5 highlights</span>
             </div>
+            <pre id="dc-out-body" class="pg-out-body is-empty" aria-live="polite">Initializing Chop WebAssembly runtime...</pre>
+          </div>
 
-            <div class="pg-files-bar">
-              <div id="pg-file-tabs" class="pg-file-tabs" role="tablist" aria-label="Workspace files"></div>
-              <span class="pg-editor-hint">Tab: 4 spaces · Ctrl/⌘+Enter: run</span>
-            </div>
-
-            <div class="pg-editor-wrap">
-              <div id="pg-gutter" class="pg-gutter" aria-hidden="true">1</div>
-              <div class="pg-editor-stack">
-                <pre id="pg-highlight" class="pg-code-layer" aria-hidden="true"></pre>
-                <textarea
-                  id="pg-textarea"
-                  class="pg-textarea"
-                  spellcheck="false"
-                  autocomplete="off"
-                  autocapitalize="off"
-                  autocorrect="off"
-                  aria-label="Chop source code editor"
-                ></textarea>
-              </div>
-            </div>
-
-            <div class="pg-output">
-              <div class="pg-out-bar">
-                <div class="pg-out-status-wrap">
-                  <span id="pg-status" class="pg-status is-loading">Loading WASM</span>
-                  <span id="pg-wasm-badge" class="pg-wasm-badge">chop_wasm · in-memory</span>
-                </div>
-                <button id="pg-out-copy" type="button" class="icon-btn">Copy output</button>
-              </div>
-              <pre id="pg-out-body" class="pg-out-body is-empty" aria-live="polite">Initializing Chop WebAssembly runtime...</pre>
-            </div>
-
-            <div id="pg-highlights" class="pg-highlights"></div>
+          <div class="dc-foot">
+            <span>Want multi-file imports, search, and all 19 milestone demos?</span>
+            <a id="dc-full-link" class="qs-link" href="./playground.html">
+              Open Full Playground &rarr;
+            </a>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Agent-First Architecture -->
-    <section id="agents" class="section section-divider reveal" aria-label="Agents as first-class citizens">
+    <!-- High-Level Agent-First Architecture Overview -->
+    <section id="agents-overview" class="section section-divider reveal" aria-label="Agents as first-class citizens overview">
       <div class="container">
         <div class="section-header">
           <span class="eyebrow">Agent-First Architecture</span>
           <h2 class="section-title">Made for agents as first-class citizens.</h2>
           <p class="section-lead">
-            Other languages bolt AI onto brittle line diffs and slow rebuilds. Chop ships a
-            20-tool AST-indexed MCP server and multi-agent RAM workspace directly inside the compiler.
+            Multiple AI agents and your human IDE operate concurrently on one shared,
+            AST-indexed RAM trunk — no brittle line diffs, no merge conflicts.
           </p>
         </div>
 
-        <div class="agent-shell">
-          <div id="agent-steps" class="agent-steps" role="tablist" aria-label="Agent swarm workflow stages"></div>
+        <div class="agent-graph-card">
+          <div class="agent-graph-bar">
+            <span class="agent-console-title">High-Level Swarm Architecture</span>
+            <span class="agent-console-meta">chop mcp.ch --listen · chop lsp.ch --connect</span>
+          </div>
 
-          <div class="agent-console" aria-live="polite">
-            <div class="agent-console-bar">
-              <span id="agent-console-title" class="agent-console-title"></span>
-              <span id="agent-console-meta" class="agent-console-meta"></span>
-            </div>
+          <div class="agent-graph-stage">
+            <svg
+              class="agent-graph-svg"
+              viewBox="0 0 940 378"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+              role="img"
+              aria-label="High-level architecture diagram showing Agent Worker 1, Agent Worker 2, and Human IDE connecting via advisory AST claims and atomic semantic rebase to a Shared Verified RAM Trunk gated by the Chop Specializer, flushing to clean Chop source, cached IR, or native LLVM binaries."
+            >
+              <defs>
+                <marker id="arr-ink" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M1 1.2L7 4L1 6.8" stroke="#4A505C" stroke-width="1.3" fill="none" stroke-linecap="square" />
+                </marker>
+                <marker id="arr-accent" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M1 1.2L7 4L1 6.8" stroke="#D44A26" stroke-width="1.3" fill="none" stroke-linecap="square" />
+                </marker>
+              </defs>
 
-            <div id="agent-console-pane" class="agent-console-pane">
-              <div>
-                <div class="agent-block-label">MCP Tool Invocation</div>
-                <pre class="agent-pre"><code id="agent-req-code"></code></pre>
-              </div>
-              <div>
-                <div class="agent-block-label">Live Compiler &amp; Swarm Response</div>
-                <pre class="agent-pre"><code id="agent-res-code"></code></pre>
-              </div>
-            </div>
+              <!-- Tier 1: Concurrent Clients (Agents + Human IDE) -->
+              <rect x="20" y="16" width="276" height="84" fill="#FFFFFF" stroke="#0F1115" stroke-opacity="0.16" />
+              <rect x="20" y="16" width="276" height="2" fill="#D44A26" />
+              <text x="36" y="40" fill="#D44A26" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="500" letter-spacing="0.06em">AGENT WORKER 1</text>
+              <text x="36" y="62" fill="#0F1115" font-family="Inter, sans-serif" font-size="15" font-weight="600">Private CoW Overlay</text>
+              <text x="36" y="83" fill="#727887" font-family="JetBrains Mono, monospace" font-size="11">chop_claim · chop_patch · eval</text>
 
-            <div class="agent-console-foot">
-              <div id="agent-cli-cmd" class="agent-cli-cmd">
-                <span class="prompt">$</span> ./chop mcp.ch -- --listen 127.0.0.1:7331
-              </div>
-              <button
-                id="agent-cli-copy"
-                type="button"
-                class="icon-btn"
-                data-copy-code="./chop mcp.ch -- --listen 127.0.0.1:7331"
-              >Copy</button>
-            </div>
+              <rect x="332" y="16" width="276" height="84" fill="#FFFFFF" stroke="#0F1115" stroke-opacity="0.16" />
+              <rect x="332" y="16" width="276" height="2" fill="#D44A26" />
+              <text x="348" y="40" fill="#D44A26" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="500" letter-spacing="0.06em">AGENT WORKER 2</text>
+              <text x="348" y="62" fill="#0F1115" font-family="Inter, sans-serif" font-size="15" font-weight="600">Private CoW Overlay</text>
+              <text x="348" y="83" fill="#727887" font-family="JetBrains Mono, monospace" font-size="11">chop_rename · chop_check · merge</text>
+
+              <rect x="644" y="16" width="276" height="84" fill="#F8F8F7" stroke="#0F1115" stroke-opacity="0.16" />
+              <rect x="644" y="16" width="276" height="2" fill="#0F1115" />
+              <text x="660" y="40" fill="#4A505C" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="500" letter-spacing="0.06em">HUMAN IDE (VS CODE)</text>
+              <text x="660" y="62" fill="#0F1115" font-family="Inter, sans-serif" font-size="15" font-weight="600">Live LSP 3.17 Client</text>
+              <text x="660" y="83" fill="#727887" font-family="JetBrains Mono, monospace" font-size="11">hover claims · live semantic diff</text>
+
+              <!-- Connectors Tier 1 -> Tier 2 -->
+              <line x1="158" y1="100" x2="158" y2="156" stroke="#D44A26" stroke-width="1.25" marker-end="url(#arr-accent)" />
+              <rect x="86" y="117" width="144" height="22" fill="#FFFFFF" stroke="#0F1115" stroke-opacity="0.08" />
+              <text x="158" y="132" text-anchor="middle" fill="#4A505C" font-family="JetBrains Mono, monospace" font-size="10.5">AST [#id] patches</text>
+
+              <line x1="470" y1="100" x2="470" y2="156" stroke="#D44A26" stroke-width="1.25" marker-end="url(#arr-accent)" />
+              <rect x="394" y="117" width="152" height="22" fill="#FFFFFF" stroke="#0F1115" stroke-opacity="0.08" />
+              <text x="470" y="132" text-anchor="middle" fill="#4A505C" font-family="JetBrains Mono, monospace" font-size="10.5">atomic AST rebase</text>
+
+              <line x1="782" y1="104" x2="782" y2="156" stroke="#4A505C" stroke-width="1.25" marker-start="url(#arr-ink)" marker-end="url(#arr-ink)" />
+              <rect x="708" y="117" width="148" height="22" fill="#FFFFFF" stroke="#0F1115" stroke-opacity="0.08" />
+              <text x="782" y="132" text-anchor="middle" fill="#4A505C" font-family="JetBrains Mono, monospace" font-size="10.5">shared live state</text>
+
+              <!-- Tier 2: Shared Verified RAM Trunk -->
+              <rect x="20" y="160" width="900" height="96" fill="#FFFFFF" stroke="#0F1115" stroke-opacity="0.28" />
+              <rect x="20" y="160" width="4" height="96" fill="#D44A26" />
+
+              <text x="42" y="186" fill="#D44A26" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="500" letter-spacing="0.06em">CHOP MCP SWARM DAEMON · ZERO-DISK RAM WORKSPACE</text>
+              <text x="42" y="212" fill="#0F1115" font-family="Inter, sans-serif" font-size="18" font-weight="600">Shared Verified RAM Trunk (rev N → N+1)</text>
+              <text x="42" y="236" fill="#4A505C" font-family="Inter, sans-serif" font-size="13">Advisory AST claims, disjoint semantic merges, and instant LlmReporter feedback</text>
+
+              <!-- Embedded Specializer Gate -->
+              <rect x="614" y="176" width="286" height="64" fill="#F8F8F7" stroke="#0F1115" stroke-opacity="0.14" />
+              <text x="630" y="198" fill="#0F1115" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="500" letter-spacing="0.05em">SPECIALIZER GATE · ZERO GC</text>
+              <text x="630" y="220" fill="#4A505C" font-family="JetBrains Mono, monospace" font-size="11.5">Ownership · Types · !Send</text>
+
+              <!-- Connectors Tier 2 -> Tier 3 -->
+              <line x1="158" y1="256" x2="158" y2="302" stroke="#4A505C" stroke-width="1.25" marker-end="url(#arr-ink)" />
+              <line x1="470" y1="256" x2="470" y2="302" stroke="#4A505C" stroke-width="1.25" marker-end="url(#arr-ink)" />
+              <line x1="782" y1="256" x2="782" y2="302" stroke="#D44A26" stroke-width="1.25" marker-end="url(#arr-accent)" />
+              <rect x="412" y="268" width="116" height="20" fill="#FFFFFF" stroke="#0F1115" stroke-opacity="0.08" />
+              <text x="470" y="282" text-anchor="middle" fill="#727887" font-family="JetBrains Mono, monospace" font-size="10.5">chop_flush</text>
+
+              <!-- Tier 3: Verified Outputs -->
+              <rect x="20" y="306" width="276" height="56" fill="#FAFAF9" stroke="#0F1115" stroke-opacity="0.12" />
+              <text x="36" y="329" fill="#727887" font-family="JetBrains Mono, monospace" font-size="10.5">format = "chop"</text>
+              <text x="36" y="349" fill="#0F1115" font-family="Inter, sans-serif" font-size="14" font-weight="600">Lossless Formatted Source</text>
+
+              <rect x="332" y="306" width="276" height="56" fill="#FAFAF9" stroke="#0F1115" stroke-opacity="0.12" />
+              <text x="348" y="329" fill="#727887" font-family="JetBrains Mono, monospace" font-size="10.5">format = "chm" / "llvm"</text>
+              <text x="348" y="349" fill="#0F1115" font-family="Inter, sans-serif" font-size="14" font-weight="600">Cached AST &amp; Split LLVM IR</text>
+
+              <rect x="644" y="306" width="276" height="56" fill="#FDF1ED" stroke="#D44A26" stroke-opacity="0.32" />
+              <text x="660" y="329" fill="#D44A26" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="500">format = "native"</text>
+              <text x="660" y="349" fill="#0F1115" font-family="Inter, sans-serif" font-size="14" font-weight="600">Zero-GC Native Binary (-O2)</text>
+            </svg>
+          </div>
+
+          <div class="agent-graph-foot">
+            <span>20 built-in MCP tools (14 workspace + 6 swarm), copy-on-write overlays, and live LSP hover claims.</span>
+            <a class="qs-link" href="./agents.html">
+              Explore Agent MCP Details &rarr;
+            </a>
           </div>
         </div>
 
@@ -473,31 +528,6 @@
       </div>
     </section>
 
-    <!-- Architecture Pipeline Inspector -->
-    <section id="architecture" class="section section-divider reveal">
-      <div class="container">
-        <div class="section-header">
-          <span class="eyebrow">Architecture</span>
-          <h2 class="section-title">One IR, instant start, native speed.</h2>
-          <p class="section-lead">
-            Inspect how a <code>.ch</code> source file moves through Chop’s unified
-            self-hosted pipeline from lexical analysis to native LLVM machine code.
-          </p>
-        </div>
-
-        <div class="pipeline-wrap">
-          <div id="pipeline-steps" class="pipeline-steps" role="group" aria-label="Compiler pipeline stages"></div>
-          <div class="pipe-detail" aria-live="polite">
-            <div class="pipe-detail-copy">
-              <h3 id="pipe-detail-title" class="pipe-detail-title"></h3>
-              <p id="pipe-detail-desc" class="pipe-detail-desc"></p>
-            </div>
-            <span id="pipe-detail-file" class="pipe-detail-file"></span>
-          </div>
-        </div>
-      </div>
-    </section>
-
     <!-- Measured Benchmarks -->
     <section id="benchmarks" class="section section-divider reveal">
       <div class="container">
@@ -540,13 +570,8 @@
             <div id="bench-list" class="bench-list"></div>
             <div class="bench-footnote">
               <span id="bench-footnote"></span>
-              <a
-                class="qs-link"
-                href="https://github.com/lochbrunner/chop-compiler-vibe/blob/main/docs/performance.md"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Full benchmark report &rarr;
+              <a class="qs-link" href="./docs.html#architecture">
+                Compiler pipeline details &rarr;
               </a>
             </div>
           </div>
@@ -554,224 +579,50 @@
       </div>
     </section>
 
-    <!-- Unified Docs & API Hub -->
-    <section id="docs" class="section section-divider reveal">
+    <!-- Deep-Dive Sub-Pages Gateway -->
+    <section class="section section-divider reveal" aria-label="Explore Chop sub-pages">
       <div class="container">
         <div class="section-header">
-          <span class="eyebrow">Documentation</span>
-          <h2 class="section-title">Getting started &amp; API reference.</h2>
-          <p class="section-lead">
-            Go from cloning the repository to compiling native binaries, or browse
-            signatures and runnable examples across Chop’s standard library.
-          </p>
+          <span class="eyebrow">Go Deeper</span>
+          <h2 class="section-title">Explore the playground, agent MCP, and docs.</h2>
         </div>
 
-        <div class="docs-shell">
-          <div class="segmented-wrap">
-            <div class="segmented" role="tablist" aria-label="Documentation sections">
-              <button
-                id="docs-tab-getting-started"
-                type="button"
-                role="tab"
-                class="seg-btn is-active"
-                data-docs-tab="getting-started"
-                aria-selected="true"
-              >
-                Getting Started
-              </button>
-              <button
-                id="docs-tab-api"
-                type="button"
-                role="tab"
-                class="seg-btn"
-                data-docs-tab="api"
-                aria-selected="false"
-              >
-                API Reference
-              </button>
-              <button
-                id="docs-tab-stdlib"
-                type="button"
-                role="tab"
-                class="seg-btn"
-                data-docs-tab="stdlib"
-                aria-selected="false"
-              >
-                Standard Library
-              </button>
+        <div class="gateway-grid">
+          <a class="gateway-card" href="./playground.html">
+            <div>
+              <span class="gateway-eyebrow">WebAssembly IDE</span>
+              <h3 class="gateway-title">Full Interactive Playground</h3>
+              <p class="gateway-desc">
+                Browse and edit all 19 runnable milestone examples, multi-file imports, and
+                compile-time Send safety diagnostics right in your browser.
+              </p>
             </div>
-          </div>
+            <span class="gateway-link">Open Playground &rarr;</span>
+          </a>
 
-          <!-- Panel 1: Getting Started -->
-          <div id="docs-panel-getting-started" class="docs-panel is-active" data-docs-panel="getting-started">
-            <div class="gs-steps">
-              <article class="gs-step">
-                <div class="gs-step-head">
-                  <div class="gs-step-title-wrap">
-                    <span class="gs-step-num">01</span>
-                    <h3 class="gs-step-title">Build the bootstrap &amp; self-hosted binary</h3>
-                  </div>
-                  <span class="gs-step-note">Requires Rust &amp; Clang</span>
-                </div>
-                <p class="gs-step-desc">
-                  Compile the Rust bootstrap toolchain (<code>ichop</code> / <code>cchop</code>), then build the unified self-hosted <code>chop</code> binary from <code>chop/chop.ch</code>.
-                </p>
-                <div class="qs-terminal">
-                  <pre class="qs-code"><code><span class="prompt">$</span> git clone https://github.com/lochbrunner/chop-compiler-vibe.git
-<span class="prompt">$</span> cd chop-compiler-vibe
-<span class="prompt">$</span> cargo build --release
-<span class="prompt">$</span> ./target/release/cchop chop/chop.ch -o ./chop</code></pre>
-                  <button
-                    id="gs-copy-1"
-                    type="button"
-                    class="icon-btn qs-copy-btn"
-                    data-copy-code="git clone https://github.com/lochbrunner/chop-compiler-vibe.git
-cd chop-compiler-vibe
-cargo build --release
-./target/release/cchop chop/chop.ch -o ./chop"
-                  >Copy</button>
-                </div>
-              </article>
-
-              <article class="gs-step">
-                <div class="gs-step-head">
-                  <div class="gs-step-title-wrap">
-                    <span class="gs-step-num">02</span>
-                    <h3 class="gs-step-title">Write your first Chop program</h3>
-                  </div>
-                  <span class="gs-step-note">hello.ch</span>
-                </div>
-                <p class="gs-step-desc">
-                  Create <code>hello.ch</code>. Embedded <code>std/</code> modules resolve from any working directory, and <code>scope.defer</code> runs deterministically when leaving scope.
-                </p>
-                <div class="qs-terminal">
-                  <pre class="code-pre"><code id="gs-hello-code"></code></pre>
-                  <button
-                    id="gs-copy-2"
-                    type="button"
-                    class="icon-btn qs-copy-btn"
-                    data-copy-code="// hello.ch
-scope := $import std/core/scope.ch
-
-greet := name => {
-    _done := scope.defer { stdout &quot;done.&quot; }
-    stdout s&quot;Hello from ${name}!&quot;
-}
-
-greet(&quot;Chop&quot;)"
-                  >Copy</button>
-                </div>
-              </article>
-
-              <article class="gs-step">
-                <div class="gs-step-head">
-                  <div class="gs-step-title-wrap">
-                    <span class="gs-step-num">03</span>
-                    <h3 class="gs-step-title">Run, compile to native binary, or verify 3-stage parity</h3>
-                  </div>
-                  <span class="gs-step-note">Hybrid VM &amp; LLVM</span>
-                </div>
-                <p class="gs-step-desc">
-                  Execute directly with <code>./chop</code> (hybrid Tier-0 / Tier-1), compile an optimized standalone binary via <code>build.ch</code>, or run the interactive REPL.
-                </p>
-                <div class="qs-terminal">
-                  <pre class="qs-code"><code><span class="com"># Run directly on the hybrid native VM</span>
-<span class="prompt">$</span> ./chop hello.ch
-
-<span class="com"># Compile to a standalone zero-GC native binary via LLVM</span>
-<span class="prompt">$</span> ./chop build.ch -- hello.ch -o ./hello &amp;&amp; ./hello
-
-<span class="com"># Launch interactive terminal REPL</span>
-<span class="prompt">$</span> ./chop repl.ch</code></pre>
-                  <button
-                    id="gs-copy-3"
-                    type="button"
-                    class="icon-btn qs-copy-btn"
-                    data-copy-code="./chop hello.ch
-./chop build.ch -- hello.ch -o ./hello && ./hello
-./chop repl.ch"
-                  >Copy</button>
-                </div>
-              </article>
-
-              <article class="gs-step">
-                <div class="gs-step-head">
-                  <div class="gs-step-title-wrap">
-                    <span class="gs-step-num">04</span>
-                    <h3 class="gs-step-title">Test, format, connect your editor &amp; AI agents</h3>
-                  </div>
-                  <span class="gs-step-note">Built-in pure-Chop tooling</span>
-                </div>
-                <p class="gs-step-desc">
-                  Run <code>*_test.ch</code> suites, check lossless formatting, launch the LSP 3.17 server, or start the shared AST-indexed MCP swarm daemon for AI agents.
-                </p>
-                <div class="qs-terminal">
-                  <pre class="qs-code"><code><span class="prompt">$</span> ./chop test.ch -- std/
-<span class="prompt">$</span> ./chop fmt.ch -- --check --diff chop/
-<span class="prompt">$</span> ./chop mcp.ch -- --listen 127.0.0.1:7331
-<span class="prompt">$</span> ./chop lsp.ch -- --connect http://127.0.0.1:7331</code></pre>
-                  <button
-                    id="gs-copy-4"
-                    type="button"
-                    class="icon-btn qs-copy-btn"
-                    data-copy-code="./chop test.ch -- std/
-./chop fmt.ch -- --check --diff chop/
-./chop mcp.ch -- --listen 127.0.0.1:7331
-./chop lsp.ch -- --connect http://127.0.0.1:7331"
-                  >Copy</button>
-                </div>
-              </article>
+          <a class="gateway-card" href="./agents.html">
+            <div>
+              <span class="gateway-eyebrow">20 MCP Tools</span>
+              <h3 class="gateway-title">For Agents &amp; Swarm MCP</h3>
+              <p class="gateway-desc">
+                Walk through the 4-stage swarm workflow, inspect JSON-RPC payloads, launch modes,
+                and browse the complete 20-tool MCP catalog.
+              </p>
             </div>
+            <span class="gateway-link">Explore Agent MCP &rarr;</span>
+          </a>
 
-            <div class="qs-footer">
-              <span>Want zero install? Try Chop directly in WebAssembly on this page.</span>
-              <a class="qs-link" href="#playground">
-                Jump to Live Playground &rarr;
-              </a>
+          <a class="gateway-card" href="./docs.html">
+            <div>
+              <span class="gateway-eyebrow">Reference</span>
+              <h3 class="gateway-title">Docs, API &amp; Standard Library</h3>
+              <p class="gateway-desc">
+                Step-by-step Getting Started guide, module API signatures, 23 standard library
+                modules, and the 4-stage LLVM compiler pipeline.
+              </p>
             </div>
-          </div>
-
-          <!-- Panel 2: API Reference -->
-          <div id="docs-panel-api" class="docs-panel" data-docs-panel="api">
-            <div class="api-layout">
-              <div id="api-nav" class="api-nav" role="group" aria-label="API modules"></div>
-              <div class="api-content" aria-live="polite">
-                <div class="api-head">
-                  <div>
-                    <h3 id="api-mod-title" class="api-mod-title"></h3>
-                    <p id="api-mod-summary" class="api-mod-summary"></p>
-                  </div>
-                  <button id="api-import-copy" type="button" class="icon-btn">Copy $import</button>
-                </div>
-                <div id="api-symbols" class="api-symbols"></div>
-                <div class="api-example-wrap">
-                  <div class="api-example-head">
-                    <span class="api-example-label">Example</span>
-                    <button id="api-example-copy" type="button" class="icon-btn">Copy</button>
-                  </div>
-                  <pre class="code-pre"><code id="api-example-code"></code></pre>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Panel 3: Standard Library Directory -->
-          <div id="docs-panel-stdlib" class="docs-panel" data-docs-panel="stdlib">
-            <div class="std-shell">
-              <div class="filter-bar" role="group" aria-label="Filter standard library by domain">
-                <button id="std-filter-all" type="button" class="filter-btn is-active" data-std-filter="all">all</button>
-                <button id="std-filter-sync" type="button" class="filter-btn" data-std-filter="sync">sync/</button>
-                <button id="std-filter-core" type="button" class="filter-btn" data-std-filter="core">core/</button>
-                <button id="std-filter-async" type="button" class="filter-btn" data-std-filter="async">async/</button>
-                <button id="std-filter-net" type="button" class="filter-btn" data-std-filter="net">net/</button>
-                <button id="std-filter-sys" type="button" class="filter-btn" data-std-filter="sys">sys/</button>
-                <button id="std-filter-collections" type="button" class="filter-btn" data-std-filter="collections">collections/</button>
-                <button id="std-filter-text" type="button" class="filter-btn" data-std-filter="text">text/</button>
-                <button id="std-filter-dev" type="button" class="filter-btn" data-std-filter="dev">dev/</button>
-              </div>
-              <div id="std-list" class="std-list" aria-live="polite"></div>
-            </div>
-          </div>
+            <span class="gateway-link">Read Docs &amp; API &rarr;</span>
+          </a>
         </div>
       </div>
     </section>
@@ -782,7 +633,7 @@ greet(&quot;Chop&quot;)"
     <div class="container">
       <div class="footer-inner">
         <div class="footer-brand">
-          <a href="#top" class="brand">
+          <a href="./index.html" class="brand">
             <svg class="brand-mark" viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <path d="M4 5.5L13.5 3L10.5 21L4 18.5V5.5Z" fill="#0F1115" />
               <path d="M15.2 5.2L20 7.2V16.8L12.8 19.6L15.2 5.2Z" fill="#D44A26" />
@@ -790,19 +641,18 @@ greet(&quot;Chop&quot;)"
             <span>Chop</span>
           </a>
           <p>
-            Human&rsquo;s last coding language — built for humans to read and AI agents
+            Humanity&rsquo;s last coding language — built for humans to read and AI agents
             to command as first-class citizens, with zero GC and a self-hosted LLVM compiler.
           </p>
         </div>
 
         <div class="footer-cols">
           <div class="footer-col">
-            <h3>Language</h3>
+            <h3>Explore</h3>
             <ul>
-              <li><a href="#playground">Live Playground</a></li>
-              <li><a href="#agents">For Agents (MCP)</a></li>
+              <li><a href="./playground.html">Full Playground</a></li>
+              <li><a href="./agents.html">For Agents (MCP)</a></li>
               <li><a href="#language">Design Pillars</a></li>
-              <li><a href="#architecture">Compiler Pipeline</a></li>
               <li><a href="#benchmarks">Benchmarks</a></li>
             </ul>
           </div>
@@ -810,26 +660,26 @@ greet(&quot;Chop&quot;)"
           <div class="footer-col">
             <h3>Documentation</h3>
             <ul>
-              <li><a href="#docs" data-open-docs="getting-started">Getting Started</a></li>
-              <li><a href="#docs" data-open-docs="api">API Reference</a></li>
-              <li><a href="#docs" data-open-docs="stdlib">Standard Library</a></li>
-              <li><a href="https://github.com/lochbrunner/chop-compiler-vibe/blob/main/milestones/README.md" target="_blank" rel="noopener noreferrer">Milestones 1–28</a></li>
+              <li><a href="./docs.html#getting-started">Getting Started</a></li>
+              <li><a href="./docs.html#api">API Reference</a></li>
+              <li><a href="./docs.html#stdlib">Standard Library</a></li>
+              <li><a href="./docs.html#architecture">Compiler Pipeline</a></li>
             </ul>
           </div>
 
           <div class="footer-col">
             <h3>Project</h3>
             <ul>
-              <li><a href="https://github.com/lochbrunner/chop-compiler-vibe" target="_blank" rel="noopener noreferrer">GitHub Repository</a></li>
-              <li><a href="https://github.com/lochbrunner/chop-compiler-vibe/blob/main/docs/performance.md" target="_blank" rel="noopener noreferrer">Benchmarks Report</a></li>
-              <li><a href="https://github.com/lochbrunner/chop-compiler-vibe/blob/main/docs/debugging.md" target="_blank" rel="noopener noreferrer">Debugging &amp; DAP</a></li>
+              <li><a href="https://github.com/lochbrunner/slopchop" target="_blank" rel="noopener noreferrer">GitHub Repository</a></li>
+              <li><a href="./playground.html?ex=send-safety">Live !Send Demo</a></li>
+              <li><a href="./agents.html#mcp-catalog">20 MCP Tools</a></li>
             </ul>
           </div>
         </div>
       </div>
 
       <div class="footer-bottom">
-        <span>Chop — Human&rsquo;s Last Coding Language</span>
+        <span>Chop — Humanity&rsquo;s Last Coding Language</span>
         <span>Zero GC · Agent-Native MCP · Self-Hosted LLVM</span>
       </div>
     </div>

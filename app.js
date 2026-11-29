@@ -227,7 +227,7 @@ set import := importer.ChainImporter(
 )
 
 // Inside your program:
-//   json := $import github:lochbrunner/chop-compiler-vibe@main/std/text/json.ch
+//   json := $import github:lochbrunner/slopchop@main/std/text/json.ch
 
 build("app.ch", out = "dist/app", opt = 2)`,
       safeOutput: "built dist/app (cached .chm/.chs IR + split LLVM object units)",
@@ -904,6 +904,17 @@ run_job()`
 
   let playgroundApi = null;
 
+  /* ---------- Global Copy Buttons ---------- */
+  function initCopyButtons() {
+    document.querySelectorAll("[data-copy-code]").forEach((btn) => {
+      if (btn.dataset.copyBound) return;
+      btn.dataset.copyBound = "1";
+      btn.addEventListener("click", () => {
+        copyText(btn.dataset.copyCode, btn, "Copy");
+      });
+    });
+  }
+
   /* ---------- Hero Code Showcase ---------- */
   function initCodeShowcase() {
     const tabs = document.querySelectorAll("[data-example-tab]");
@@ -918,6 +929,7 @@ run_job()`
     const safetyBtn = document.getElementById("safety-toggle-btn");
     const tryLiveBtn = document.getElementById("showcase-playground-btn");
     const copyBtn = document.getElementById("showcase-copy-btn");
+    if (!codeEl || !tabs.length) return;
 
     const HERO_TO_PLAYGROUND = {
       threads: "send-safety",
@@ -984,13 +996,15 @@ run_job()`
         const targetId = HERO_TO_PLAYGROUND[activeKey] || "scope-defer";
         if (playgroundApi) {
           playgroundApi.openExample(targetId);
-        }
-        const pgSection = document.getElementById("playground");
-        if (pgSection) {
-          pgSection.scrollIntoView({
-            behavior: prefersReducedMotion() ? "auto" : "smooth",
-            block: "start"
-          });
+          const pgSection = document.getElementById("playground") || document.getElementById("demo");
+          if (pgSection) {
+            pgSection.scrollIntoView({
+              behavior: prefersReducedMotion() ? "auto" : "smooth",
+              block: "start"
+            });
+          }
+        } else {
+          window.location.href = `./playground.html?ex=${encodeURIComponent(targetId)}`;
         }
       });
     }
@@ -1011,6 +1025,7 @@ run_job()`
     const detailTitle = document.getElementById("pipe-detail-title");
     const detailDesc = document.getElementById("pipe-detail-desc");
     const detailFile = document.getElementById("pipe-detail-file");
+    if (!stepsWrap || !detailTitle) return;
     let activeIdx = 0;
 
     function render(animate) {
@@ -1055,6 +1070,7 @@ run_job()`
     const btns = document.querySelectorAll("[data-bench-tab]");
     const listEl = document.getElementById("bench-list");
     const footEl = document.getElementById("bench-footnote");
+    if (!listEl || !footEl) return;
     let current = "hybrid";
     let barsVisible = !("IntersectionObserver" in window);
 
@@ -1142,9 +1158,23 @@ run_job()`
   function initDocsHub() {
     const docTabs = document.querySelectorAll("[data-docs-tab]");
     const docPanels = document.querySelectorAll("[data-docs-panel]");
-    let activeDocsTab = "getting-started";
+    const apiNav = document.getElementById("api-nav");
+    const stdList = document.getElementById("std-list");
+    if (!docTabs.length || !apiNav || !stdList) return;
+
+    const validTabs = new Set(["getting-started", "api", "stdlib"]);
+    function tabFromUrl() {
+      const hash = (window.location.hash || "").replace(/^#/, "");
+      if (validTabs.has(hash)) return hash;
+      const qp = new URLSearchParams(window.location.search).get("tab");
+      if (qp && validTabs.has(qp)) return qp;
+      return "getting-started";
+    }
+
+    let activeDocsTab = tabFromUrl();
 
     function setDocsTab(tabName, animate) {
+      if (!validTabs.has(tabName)) return;
       activeDocsTab = tabName;
       docTabs.forEach((b) => {
         const active = b.dataset.docsTab === tabName;
@@ -1161,18 +1191,24 @@ run_job()`
     }
 
     docTabs.forEach((b) => {
-      b.addEventListener("click", () => setDocsTab(b.dataset.docsTab, true));
+      b.addEventListener("click", () => {
+        setDocsTab(b.dataset.docsTab, true);
+        if (history.replaceState) {
+          history.replaceState(null, "", `#${b.dataset.docsTab}`);
+        }
+      });
+    });
+
+    window.addEventListener("hashchange", () => {
+      const next = tabFromUrl();
+      if (next !== activeDocsTab) {
+        setDocsTab(next, true);
+      }
     });
 
     document.querySelectorAll("[data-open-docs]").forEach((link) => {
       link.addEventListener("click", () => {
         setDocsTab(link.dataset.openDocs, true);
-      });
-    });
-
-    document.querySelectorAll("[data-copy-code]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        copyText(btn.dataset.copyCode, btn, "Copy");
       });
     });
 
@@ -1190,7 +1226,6 @@ greet("Chop")`);
     }
 
     // API Reference Browser
-    const apiNav = document.getElementById("api-nav");
     const apiContent = document.querySelector(".api-content");
     const apiTitle = document.getElementById("api-mod-title");
     const apiSummary = document.getElementById("api-mod-summary");
@@ -1263,7 +1298,6 @@ greet("Chop")`);
 
     // Standard Library Filter
     const filters = document.querySelectorAll("[data-std-filter]");
-    const stdList = document.getElementById("std-list");
     let activeGroup = "all";
 
     function renderStd(animate) {
@@ -1354,7 +1388,334 @@ greet("Chop")`);
     requestAnimationFrame(tick);
   }
 
-  /* ---------- Live WebAssembly Chop Playground ---------- */
+  /* ---------- Shared WebAssembly Loader & Extra Examples ---------- */
+  const EXTRA_WASM_EXAMPLES = [
+    {
+      id: "send-safety",
+      group: "Memory & Effects",
+      milestone: "M28",
+      title: "Compile-Time Send Check",
+      summary:
+        "Chop statically rejects capturing a thread-local `heap` cell across a `thread.scope` boundary before execution begins.",
+      source_path: "milestones/28/send_error.ch",
+      main_file: "main.ch",
+      files: [
+        {
+          name: "main.ch",
+          content: `thread := $import std/sync/thread.ch
+
+// Thread-local mutable heap cell — statically !Send
+total := heap(0)
+
+thread.scope(s => {
+    s.spawn(() => {
+        total <- total + 10
+    })
+})
+`
+        }
+      ],
+      highlights: [
+        "The specializer checks `Send` safety statically — running live right here inside WebAssembly.",
+        "Edit the code (for example, delete the `thread.scope` block and `stdout total + 10`) then press `Ctrl+Enter` to watch it compile and run."
+      ]
+    }
+  ];
+
+  const FALLBACK_WASM_GROUPS = ["Memory & Effects", "Fundamentals"];
+  const FALLBACK_WASM_EXAMPLES = [
+    {
+      id: "scope-defer",
+      group: "Memory & Effects",
+      milestone: "M15",
+      title: "Scope Guards & defer",
+      summary:
+        "Schedule arbitrary scope-exit cleanup using `std/core/scope.ch`'s 3-line library `defer` — no special syntax required.",
+      source_path: "milestones/15/defer.ch",
+      main_file: "main.ch",
+      files: [
+        {
+          name: "main.ch",
+          content: `scope := $import std/core/scope.ch
+
+factory := (arg: i32) => {
+    ~ :+ () => stdout arg
+}
+
+run := () => {
+    _first := scope.defer { stdout "defer-1" }
+    obj := factory(10)
+    _second := scope.defer { stdout "defer-2" }
+    stdout "body"
+    return 42
+}
+
+stdout run()
+`
+        }
+      ],
+      highlights: [
+        "`defer(code: Body) :+ { ~ :+ () => code }` leverages Chop's `Body` parameter and deterministic `~` destructors.",
+        "Serve over HTTP to enable live WebAssembly execution."
+      ]
+    },
+    ...EXTRA_WASM_EXAMPLES
+  ];
+
+  let wasmBundlePromise = null;
+  function loadChopWasmBundle() {
+    if (wasmBundlePromise) return wasmBundlePromise;
+    wasmBundlePromise = (async () => {
+      try {
+        let mod;
+        if (typeof window.__CHOP_EMBEDDED_WASM__ === "function") {
+          mod = await window.__CHOP_EMBEDDED_WASM__();
+        } else {
+          mod = await import("./wasm/chop_wasm.js");
+          await mod.default();
+        }
+        const payload = JSON.parse(mod.chop_examples_json());
+        return {
+          mod,
+          groups: payload.groups || [],
+          examples: (payload.examples || []).concat(EXTRA_WASM_EXAMPLES)
+        };
+      } catch (_) {
+        return {
+          mod: null,
+          groups: FALLBACK_WASM_GROUPS,
+          examples: FALLBACK_WASM_EXAMPLES
+        };
+      }
+    })();
+    return wasmBundlePromise;
+  }
+
+  function runWasmProgram(wasmMod, mainSrc, extrasObj) {
+    if (!wasmMod) {
+      return {
+        kind: "loading",
+        badge: "WASM offline",
+        body: "Serve this site over HTTP to execute Chop live in WebAssembly.",
+        isEmpty: true
+      };
+    }
+    try {
+      const raw = wasmMod.chop_run_json(mainSrc, JSON.stringify(extrasObj || {}));
+      const res = JSON.parse(raw);
+      const ms = Number.isFinite(res.elapsed_ms)
+        ? res.elapsed_ms < 10
+          ? res.elapsed_ms.toFixed(2)
+          : res.elapsed_ms.toFixed(1)
+        : "0.0";
+
+      if (res.ok) {
+        const combined = [res.stdout, res.stderr].filter(Boolean).join("\n");
+        if (combined.length > 0) {
+          return { kind: "ok", badge: `OK · ${ms} ms`, body: combined, isEmpty: false };
+        }
+        return {
+          kind: "ok",
+          badge: `OK · ${ms} ms`,
+          body: "(program completed with no stdout)",
+          isEmpty: true
+        };
+      }
+
+      const parts = [];
+      if (res.stdout) parts.push(res.stdout.trimEnd());
+      if (res.stderr) parts.push(res.stderr.trimEnd());
+      if (res.error) parts.push(res.error);
+      const msg = parts.join("\n") || `Exited with status ${res.exit_code}`;
+      const tag = res.error ? `ERROR · ${ms} ms` : `EXIT ${res.exit_code} · ${ms} ms`;
+      return { kind: "err", badge: tag, body: msg, isEmpty: false };
+    } catch (err) {
+      return {
+        kind: "err",
+        badge: "WASM ERROR",
+        body: String(err && err.message ? err.message : err),
+        isEmpty: false
+      };
+    }
+  }
+
+  /* ---------- Curated 5-Example Demo Carousel (Main Page) ---------- */
+  function initDemoCarousel() {
+    const pillsEl = document.getElementById("dc-pills");
+    const prevBtn = document.getElementById("dc-prev");
+    const nextBtn = document.getElementById("dc-next");
+    const countEl = document.getElementById("dc-count");
+    const titleEl = document.getElementById("dc-title");
+    const sourceTagEl = document.getElementById("dc-source-tag");
+    const summaryEl = document.getElementById("dc-summary");
+    const resetBtn = document.getElementById("dc-reset-btn");
+    const runBtn = document.getElementById("dc-run-btn");
+    const gutterEl = document.getElementById("dc-gutter");
+    const highlightEl = document.getElementById("dc-highlight");
+    const textareaEl = document.getElementById("dc-textarea");
+    const statusEl = document.getElementById("dc-status");
+    const outBodyEl = document.getElementById("dc-out-body");
+    const fullLinkEl = document.getElementById("dc-full-link");
+    if (!pillsEl || !textareaEl || !runBtn) return;
+
+    const CURATED_SLIDES = [
+      { id: "scope-defer", short: "RAII defer" },
+      { id: "send-safety", short: "!Send Check" },
+      { id: "async-tasks", short: "Async Tasks" },
+      { id: "reflection-jsonify", short: "Reflection" },
+      { id: "generics-box", short: "Box & Vector" }
+    ];
+
+    const isMac = /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent || "");
+    const kbdEl = runBtn.querySelector(".pg-kbd");
+    if (kbdEl) kbdEl.textContent = isMac ? "⌘+Enter" : "Ctrl+Enter";
+
+    let wasmMod = null;
+    let slides = [];
+    let slideIdx = 0;
+    let currentBuf = "";
+
+    function syncScroll() {
+      highlightEl.scrollTop = textareaEl.scrollTop;
+      highlightEl.scrollLeft = textareaEl.scrollLeft;
+      gutterEl.scrollTop = textareaEl.scrollTop;
+    }
+
+    function syncVisuals(val) {
+      highlightEl.innerHTML = highlightChop(val + "\n");
+      const lines = Math.max(1, val.split("\n").length);
+      let nums = "";
+      for (let i = 1; i <= lines; i++) nums += i + "\n";
+      gutterEl.textContent = nums;
+      syncScroll();
+    }
+
+    function renderOutput(res, animate) {
+      statusEl.className =
+        res.kind === "ok"
+          ? "pg-status"
+          : res.kind === "err"
+          ? "pg-status is-err"
+          : "pg-status is-loading";
+      statusEl.textContent = res.badge;
+      outBodyEl.className =
+        "pg-out-body" +
+        (res.kind === "err" ? " is-err" : "") +
+        (res.isEmpty ? " is-empty" : "");
+      outBodyEl.textContent = res.body;
+      if (animate) animateSwap(outBodyEl);
+    }
+
+    function runSlide(animate) {
+      const s = slides[slideIdx];
+      if (!s) return;
+      const extras = Object.create(null);
+      s.example.files.forEach((f) => {
+        if (f.name !== s.example.main_file) extras[f.name] = f.content;
+      });
+      renderOutput(runWasmProgram(wasmMod, currentBuf, extras), animate);
+    }
+
+    function renderPills() {
+      pillsEl.innerHTML = slides
+        .map(
+          (s, idx) => `
+          <button
+            type="button"
+            role="tab"
+            class="dc-pill ${idx === slideIdx ? "is-active" : ""}"
+            data-dc-idx="${idx}"
+            aria-selected="${idx === slideIdx}"
+          >
+            <span class="dc-pill-idx">0${idx + 1}</span>
+            <span>${escapeHtml(s.short)}</span>
+          </button>
+        `
+        )
+        .join("");
+
+      pillsEl.querySelectorAll("[data-dc-idx]").forEach((btn) => {
+        btn.addEventListener("click", () => selectSlide(Number(btn.dataset.dcIdx), true));
+      });
+    }
+
+    function selectSlide(idx, animate) {
+      if (!slides.length) return;
+      slideIdx = (idx + slides.length) % slides.length;
+      const s = slides[slideIdx];
+      const ex = s.example;
+      const mainObj = ex.files.find((f) => f.name === ex.main_file) || ex.files[0];
+      currentBuf = mainObj ? mainObj.content : "";
+
+      titleEl.textContent = ex.title;
+      sourceTagEl.textContent = `${ex.milestone} · ${ex.source_path}`;
+      summaryEl.innerHTML = renderInlineCode(ex.summary);
+      if (countEl) countEl.textContent = `${slideIdx + 1} / ${slides.length}`;
+      if (fullLinkEl) fullLinkEl.href = `./playground.html?ex=${encodeURIComponent(ex.id)}`;
+
+      renderPills();
+      textareaEl.value = currentBuf;
+      textareaEl.scrollTop = 0;
+      textareaEl.scrollLeft = 0;
+      syncVisuals(currentBuf);
+      runSlide(animate);
+    }
+
+    textareaEl.addEventListener("input", () => {
+      currentBuf = textareaEl.value;
+      syncVisuals(currentBuf);
+    });
+    textareaEl.addEventListener("scroll", syncScroll);
+    textareaEl.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+        e.preventDefault();
+        runSlide(true);
+        return;
+      }
+      if (e.key === "Tab") {
+        e.preventDefault();
+        const start = textareaEl.selectionStart;
+        const end = textareaEl.selectionEnd;
+        const val = textareaEl.value;
+        const next = val.slice(0, start) + "    " + val.slice(end);
+        textareaEl.value = next;
+        textareaEl.selectionStart = textareaEl.selectionEnd = start + 4;
+        currentBuf = next;
+        syncVisuals(next);
+      }
+    });
+
+    if (prevBtn) prevBtn.addEventListener("click", () => selectSlide(slideIdx - 1, true));
+    if (nextBtn) nextBtn.addEventListener("click", () => selectSlide(slideIdx + 1, true));
+    if (resetBtn) resetBtn.addEventListener("click", () => selectSlide(slideIdx, true));
+    runBtn.addEventListener("click", () => runSlide(true));
+
+    playgroundApi = {
+      openExample(id) {
+        const idx = slides.findIndex((s) => s.example.id === id);
+        if (idx >= 0) {
+          selectSlide(idx, true);
+        } else {
+          window.location.href = `./playground.html?ex=${encodeURIComponent(id)}`;
+        }
+      }
+    };
+
+    loadChopWasmBundle().then(({ mod, examples }) => {
+      wasmMod = mod;
+      slides = CURATED_SLIDES.map((c) => {
+        const found = examples.find((e) => e.id === c.id);
+        return found ? { short: c.short, example: found } : null;
+      }).filter(Boolean);
+      if (!slides.length && examples.length) {
+        slides = examples.slice(0, 5).map((e) => ({ short: e.title, example: e }));
+      }
+      runBtn.disabled = false;
+      selectSlide(0, false);
+    });
+  }
+
+  /* ---------- Full Live WebAssembly Chop Playground (playground.html) ---------- */
   function initPlayground() {
     const filterEl = document.getElementById("pg-filter");
     const listEl = document.getElementById("pg-list");
@@ -1377,79 +1738,6 @@ greet("Chop")`);
     const isMac = /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent || "");
     const kbdEl = runBtn.querySelector(".pg-kbd");
     if (kbdEl) kbdEl.textContent = isMac ? "⌘+Enter" : "Ctrl+Enter";
-
-    const EXTRA_EXAMPLES = [
-      {
-        id: "send-safety",
-        group: "Memory & Effects",
-        milestone: "M28",
-        title: "Compile-Time Send Check",
-        summary:
-          "Chop statically rejects capturing a thread-local `heap` cell across a `thread.scope` boundary before execution begins.",
-        source_path: "milestones/28/send_error.ch",
-        main_file: "main.ch",
-        files: [
-          {
-            name: "main.ch",
-            content: `thread := $import std/sync/thread.ch
-
-// Thread-local mutable heap cell — statically !Send
-total := heap(0)
-
-thread.scope(s => {
-    s.spawn(() => {
-        total <- total + 10
-    })
-})
-`
-          }
-        ],
-        highlights: [
-          "The specializer checks `Send` safety statically — running live right here inside WebAssembly.",
-          "Edit the code (for example, delete the `thread.scope` block and `stdout total + 10`) then press `Ctrl+Enter` to watch it compile and run."
-        ]
-      }
-    ];
-
-    const FALLBACK_GROUPS = ["Memory & Effects", "Fundamentals"];
-    const FALLBACK_EXAMPLES = [
-      {
-        id: "scope-defer",
-        group: "Memory & Effects",
-        milestone: "M15",
-        title: "Scope Guards & defer",
-        summary:
-          "Schedule arbitrary scope-exit cleanup using `std/core/scope.ch`'s 3-line library `defer` — no special syntax required.",
-        source_path: "milestones/15/defer.ch",
-        main_file: "main.ch",
-        files: [
-          {
-            name: "main.ch",
-            content: `scope := $import std/core/scope.ch
-
-factory := (arg: i32) => {
-    ~ :+ () => stdout arg
-}
-
-run := () => {
-    _first := scope.defer { stdout "defer-1" }
-    obj := factory(10)
-    _second := scope.defer { stdout "defer-2" }
-    stdout "body"
-    return 42
-}
-
-stdout run()
-`
-          }
-        ],
-        highlights: [
-          "`defer(code: Body) :+ { ~ :+ () => code }` leverages Chop's `Body` parameter and deterministic `~` destructors.",
-          "Serve `site/` over HTTP (`python3 -m http.server -d site 8080`) to enable live WebAssembly execution."
-        ]
-      },
-      ...EXTRA_EXAMPLES
-    ];
 
     let wasmMod = null;
     let groups = [];
@@ -1576,41 +1864,9 @@ stdout run()
         .join("");
     }
 
-    function setOutput(kind, badgeText, bodyText, isEmpty, animate) {
-      statusEl.className =
-        kind === "ok"
-          ? "pg-status"
-          : kind === "err"
-          ? "pg-status is-err"
-          : "pg-status is-loading";
-      statusEl.textContent = badgeText;
-
-      outBodyEl.className =
-        "pg-out-body" +
-        (kind === "err" ? " is-err" : "") +
-        (isEmpty ? " is-empty" : "");
-      outBodyEl.textContent = bodyText;
-      lastOutputText = isEmpty ? "" : bodyText;
-
-      if (animate) {
-        animateSwap(outBodyEl);
-      }
-    }
-
     function runCurrent(animate) {
       const ex = getActiveExample();
       if (!ex) return;
-      if (!wasmMod) {
-        setOutput(
-          "loading",
-          "WASM offline",
-          "Serve site/ over HTTP (for example: python3 -m http.server -d site 8080) to execute Chop live in WebAssembly.",
-          true,
-          animate
-        );
-        return;
-      }
-
       const mainSrc = buffers[ex.main_file] ?? "";
       const extras = Object.create(null);
       Object.keys(buffers).forEach((name) => {
@@ -1619,42 +1875,21 @@ stdout run()
         }
       });
 
-      try {
-        const raw = wasmMod.chop_run_json(mainSrc, JSON.stringify(extras));
-        const res = JSON.parse(raw);
-        const ms = Number.isFinite(res.elapsed_ms)
-          ? res.elapsed_ms < 10
-            ? res.elapsed_ms.toFixed(2)
-            : res.elapsed_ms.toFixed(1)
-          : "0.0";
-
-        if (res.ok) {
-          const combined = [res.stdout, res.stderr].filter(Boolean).join("\n");
-          if (combined.length > 0) {
-            setOutput("ok", `OK · ${ms} ms`, combined, false, animate);
-          } else {
-            setOutput("ok", `OK · ${ms} ms`, "(program completed with no stdout)", true, animate);
-          }
-        } else {
-          const parts = [];
-          if (res.stdout) parts.push(res.stdout.trimEnd());
-          if (res.stderr) parts.push(res.stderr.trimEnd());
-          if (res.error) parts.push(res.error);
-          const msg = parts.join("\n") || `Exited with status ${res.exit_code}`;
-          const tag = res.error
-            ? `ERROR · ${ms} ms`
-            : `EXIT ${res.exit_code} · ${ms} ms`;
-          setOutput("err", tag, msg, false, animate);
-        }
-      } catch (err) {
-        setOutput(
-          "err",
-          "WASM ERROR",
-          String(err && err.message ? err.message : err),
-          false,
-          animate
-        );
-      }
+      const res = runWasmProgram(wasmMod, mainSrc, extras);
+      statusEl.className =
+        res.kind === "ok"
+          ? "pg-status"
+          : res.kind === "err"
+          ? "pg-status is-err"
+          : "pg-status is-loading";
+      statusEl.textContent = res.badge;
+      outBodyEl.className =
+        "pg-out-body" +
+        (res.kind === "err" ? " is-err" : "") +
+        (res.isEmpty ? " is-empty" : "");
+      outBodyEl.textContent = res.body;
+      lastOutputText = res.isEmpty ? "" : res.body;
+      if (animate) animateSwap(outBodyEl);
     }
 
     function selectExample(id, shouldRun, animate) {
@@ -1755,52 +1990,87 @@ stdout run()
       }
     };
 
-    // Load the real chop_wasm WebAssembly module dynamically (or from inline bundle)
-    (async () => {
-      try {
-        let mod;
-        if (typeof window.__CHOP_EMBEDDED_WASM__ === "function") {
-          mod = await window.__CHOP_EMBEDDED_WASM__();
-        } else {
-          mod = await import("./wasm/chop_wasm.js");
-          await mod.default();
-        }
-        wasmMod = mod;
+    loadChopWasmBundle().then(({ mod, groups: loadedGroups, examples: loadedExamples }) => {
+      wasmMod = mod;
+      groups = loadedGroups;
+      examples = loadedExamples;
 
-        const payload = JSON.parse(mod.chop_examples_json());
-        groups = payload.groups || [];
-        examples = (payload.examples || []).concat(EXTRA_EXAMPLES);
+      if (filterEl) {
+        filterEl.placeholder = `Filter ${examples.length} examples...`;
+      }
+      if (wasmBadgeEl) {
+        wasmBadgeEl.textContent = mod
+          ? "chop_wasm · real compiler + stdlib"
+          : "serve via HTTP for WASM";
+      }
+      runBtn.disabled = false;
 
-        if (filterEl) {
-          filterEl.placeholder = `Filter ${examples.length} examples...`;
-        }
-        if (wasmBadgeEl) {
-          wasmBadgeEl.textContent = "chop_wasm · real compiler + stdlib";
-        }
-        runBtn.disabled = false;
-
-        const defaultId = examples.some((e) => e.id === "scope-defer")
+      const requested = new URLSearchParams(window.location.search).get("ex");
+      const defaultId =
+        requested && examples.some((e) => e.id === requested)
+          ? requested
+          : examples.some((e) => e.id === "scope-defer")
           ? "scope-defer"
           : examples[0]
           ? examples[0].id
           : null;
-        if (defaultId) {
-          selectExample(defaultId, true, false);
-        }
-      } catch (_) {
-        groups = FALLBACK_GROUPS;
-        examples = FALLBACK_EXAMPLES;
-        runBtn.disabled = false;
-        if (wasmBadgeEl) {
-          wasmBadgeEl.textContent = "serve via HTTP for WASM";
-        }
-        selectExample("scope-defer", true, false);
+      if (defaultId) {
+        selectExample(defaultId, true, false);
       }
-    })();
+    });
   }
 
-  /* ---------- Agent-First Swarm Inspector (#agents) ---------- */
+  /* ---------- Complete 20-Tool MCP Catalog & Agent Swarm Inspector (agents.html) ---------- */
+  const MCP_TOOLS_CORE = [
+    { name: "chop_open", desc: "Open an entry .ch file into the live in-memory AST workspace, run type-checking, and return its typed outline." },
+    { name: "chop_outline", desc: "Return a zoomable outline with [#id] handles, line ranges, inferred types, and inline swarm claims." },
+    { name: "chop_view", desc: "Zoom into a specific AST sub-tree by [#id] or symbol path (`Server.start`), either typed or raw source." },
+    { name: "chop_module_api", desc: "Inspect compact exported signatures of any stdlib or project module without reading its body." },
+    { name: "chop_deps", desc: "Inspect forward imports and reverse dependents (blast radius) across the live dependency DAG." },
+    { name: "chop_refs", desc: "Find the definition and every cross-file and intra-file reference to a symbol with enclosing [#id] handles." },
+    { name: "chop_rename", desc: "Atomically rename a top-level symbol across all dependent files in RAM while preserving comments." },
+    { name: "chop_patch", desc: "Apply syntax-gated AST-addressed edits (`replace`, `insert_before`, `insert_after`, `delete`, `append`, `create`)." },
+    { name: "chop_format", desc: "Format a Chop file in RAM with the lossless, comment-preserving formatter (`std/dev/fmt.ch`)." },
+    { name: "chop_check", desc: "Run the specializer on uncommitted RAM buffers, returning LlmReporter diagnostics with [#id] handles." },
+    { name: "chop_eval", desc: "Execute a Chop expression or mini-test against uncommitted RAM buffers with captured stdout and value." },
+    { name: "chop_diff", desc: "Show a compact unified diff of uncommitted RAM edits (`agent`, `trunk`, or `all` scope in swarm mode)." },
+    { name: "chop_rollback", desc: "Discard uncommitted RAM edits (in swarm mode, reverts only the calling agent's private overlay)." },
+    { name: "chop_flush", desc: "Write verified workspace state to disk as `chop`, `typed`, `chm`, `llvm`, or standalone `native` binary." }
+  ];
+
+  const MCP_TOOLS_SWARM = [
+    { name: "chop_swarm_status", desc: "Show Shared Trunk revision, connected agents, dirty overlay counts, and active AST claims with TTL." },
+    { name: "chop_claim", desc: "Acquire or refresh an advisory AST lease on a file or symbol sub-tree (`Router.handle`), visible in LSP hover." },
+    { name: "chop_release", desc: "Release one or all advisory AST claims held by the calling agent." },
+    { name: "chop_merge", desc: "Atomically promote a private overlay into Shared Trunk (`rev -> rev + 1`) with automatic disjoint AST rebase." },
+    { name: "chop_sync", desc: "Pull compact delta summaries of peer merges since `base_rev` and check overlay drift." },
+    { name: "chop_events", desc: "Poll the compact swarm event log (merges, claims, flushes) since sequence number `since_seq`." }
+  ];
+
   function initAgentSwarm() {
+    const coreGrid = document.getElementById("mcp-tools-core");
+    const swarmGrid = document.getElementById("mcp-tools-swarm");
+    if (coreGrid) {
+      coreGrid.innerHTML = MCP_TOOLS_CORE.map(
+        (t) => `
+          <div class="mcp-tool-cell">
+            <span class="mcp-tool-name">${escapeHtml(t.name)}</span>
+            <p class="mcp-tool-desc">${renderInlineCode(t.desc)}</p>
+          </div>
+        `
+      ).join("");
+    }
+    if (swarmGrid) {
+      swarmGrid.innerHTML = MCP_TOOLS_SWARM.map(
+        (t) => `
+          <div class="mcp-tool-cell">
+            <span class="mcp-tool-name">${escapeHtml(t.name)}</span>
+            <p class="mcp-tool-desc">${renderInlineCode(t.desc)}</p>
+          </div>
+        `
+      ).join("");
+    }
+
     const stepsEl = document.getElementById("agent-steps");
     const paneEl = document.getElementById("agent-console-pane");
     const titleEl = document.getElementById("agent-console-title");
@@ -1884,7 +2154,9 @@ stdout run()
 
   document.addEventListener("DOMContentLoaded", () => {
     initNav();
+    initCopyButtons();
     initCodeShowcase();
+    initDemoCarousel();
     initPlayground();
     initAgentSwarm();
     initPipeline();
