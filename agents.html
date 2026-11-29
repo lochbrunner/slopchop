@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>For Agents (MCP) — Chop (Humanity’s Last Coding Language)</title>
+  <title>For Agents (MCP) — Chop (AST-Native Language &amp; RAM-Trunk Runtime)</title>
   <meta
     name="description"
     content="Chop is built for AI agents as first-class citizens: 21 AST-indexed MCP tools, isolated per-agent copy-on-write RAM overlays, advisory AST claims, atomic semantic merges, and measured benchmarks vs. Direct CLI."
@@ -310,18 +310,19 @@
           </div>
 
           <p class="mcp-bench-note">
-            <strong>Boot cache &amp; real-world LLM wall-clock:</strong>
-            Chop&rsquo;s content-hashed Native <code>.so</code> Boot Cache (<code>~/.cache/chop/so/boot/*.chb</code>)
-            accelerates every script equally &mdash; cutting <code>build.ch</code> to <code>16 ms</code>
-            (<code>Direct CLI</code> dropped from <code>6.60s &rarr; 1.39s</code>) and <code>mcp.ch</code>
-            warm startup <code>37&times;</code> (<code>1.93s &rarr; 52 ms</code> stdio; <code>364 ms</code>
-            HTTP swarm incl. opening all 24 modules), while content-addressed RAM <code>.chm</code>/<code>.chs</code>
-            caching cuts MCP session time <code>2.0&times;&ndash;2.6&times;</code> (<code>4.83s &rarr; 2.38s</code>
-            single; <code>6.58s &rarr; 2.54s</code> swarm) and beats CLI on S6 debugging (<code>195 ms</code> vs.
-            <code>238 ms</code>). With realistic LLM inference latency (~2s per turn), shrinking critical-path depth
-            from <strong>70 &rarr; 28 &rarr; 19 turns</strong> reduces end-to-end sprint duration from
-            <strong>~141s (CLI) &rarr; ~58s (Single MCP, 2.4&times;) &rarr; ~41s (4-Worker Swarm, 3.4&times;)</strong>
-            while keeping every worker under <code>1.8k</code> tokens.
+            <strong>Baseline, boot cache &amp; wall-clock methodology:</strong>
+            Deterministic scripted 7-stage sprint on <strong>LedgerGrid</strong> (24 modules, 1,563 LOC,
+            26 assertions &mdash; not stochastic LLM sampling). The <strong>Direct CLI baseline</strong>
+            uses standard shell disk read/write + <code>rg</code> (ripgrep) + warm
+            <code>chop build.ch -- --check</code> (<code>16 ms</code>/call) &amp; <code>fmt.ch</code>
+            (no LSP daemon). Token counts measure tool wire bytes (<code>(req + resp) / 4</code>,
+            incl. MCP JSON-RPC framing) and exclude the one-time Chop syntax &amp; MCP schema system
+            prompt (<code>~2&ndash;4 KB</code>, amortized once per session). Chop&rsquo;s content-hashed
+            Native <code>.so</code> Boot Cache (<code>~/.cache/chop/so/boot/*.chb</code>) accelerates all
+            three modes equally &mdash; cutting <code>mcp.ch</code> warm startup <code>37&times;</code>
+            (<code>1.93s &rarr; 52 ms</code> stdio; <code>364 ms</code> HTTP swarm incl. opening all 24
+            modules) &mdash; while modeling ~2s/LLM turn shrinks sprint wall-clock from
+            <strong>~141s (CLI) &rarr; ~58s (Single MCP, 2.4&times;) &rarr; ~41s (4-Worker Swarm, 3.4&times;)</strong>.
           </p>
 
           <div class="agent-traits">
@@ -471,8 +472,8 @@
             <span>Chop</span>
           </a>
           <p>
-            Humanity&rsquo;s last coding language — an all-purpose language built for humans
-            to read and AI agents to command as first-class citizens, from scripts to native LLVM.
+            An AST-native language and RAM-trunk runtime built for concurrent AI swarms and humans
+            &mdash; deterministic RAII, static <code>!Send</code> safety, native LLVM, and zero-GC C-FFI.
           </p>
         </div>
 
@@ -509,8 +510,8 @@
       </div>
 
       <div class="footer-bottom">
-        <span>Chop — Humanity&rsquo;s Last Coding Language</span>
-        <span>All-Purpose · Agent-Native MCP · Hybrid &amp; Native LLVM</span>
+        <span>Chop &mdash; AST-Native Language &amp; RAM-Trunk Runtime</span>
+        <span>RAM-Trunk MCP · Zero-GC C-FFI · Hybrid &amp; Native LLVM</span>
       </div>
     </div>
   </footer>

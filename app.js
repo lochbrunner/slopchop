@@ -441,6 +441,8 @@ full-project check: PASS · claims released · ready for chop_flush(format="nati
       footnote: "LedgerGrid (24 modules, 1,563 LOC, 26/26 assertions) · Warm boot: 52ms single / 364ms swarm · Raw tool time incl. boot: 1.39s CLI / 2.43s single / 2.90s swarm · 0 broken disk writes via MCP vs. 15 in Direct CLI",
       linkHref: "./benchmarks.html#stage-breakdown",
       linkLabel: "Stage breakdown & full benchmarks →",
+      baselineNote:
+        "<strong>Baseline &amp; Methodology:</strong> Deterministic scripted 7-stage engineering sprint on <strong>LedgerGrid</strong> (24 modules, 1,563 LOC, 26 assertions &mdash; not stochastic LLM sampling; wall-clock estimates model <code>~2s/LLM turn</code>). <strong>Direct CLI baseline</strong> uses disk read/write + <code>rg</code> (ripgrep) + warm <code>chop build.ch -- --check</code> (<code>16 ms</code>/call) &amp; <code>fmt.ch</code> (no LSP daemon). <strong>Token budget</strong> counts tool wire payloads (<code>(req + resp bytes) / 4</code>, incl. MCP JSON-RPC framing) and excludes the one-time Chop syntax &amp; MCP schema system prompt (<code>~2&ndash;4 KB</code>, amortized once per session).",
       rows: [
         {
           name: "Total LLM tokens (<code>Req + Resp bytes / 4</code>, all agents)",
@@ -489,6 +491,8 @@ full-project check: PASS · claims released · ready for chop_flush(format="nati
       footnote: "Median warm execution on 2-core Intel Xeon 2.30 GHz Linux VM · Identical verified stdout across Chop, Rust 1.100 (-O) & Python 3.12 · 38.3× geometric-mean speedup over Python · 1.16× Rust (-O)",
       linkHref: "./benchmarks.html#language-benchmarks",
       linkLabel: "Inspect all Chop, Rust & Python programs →",
+      baselineNote:
+        "<strong>Baseline &amp; Methodology:</strong> Median warm wall-clock execution across 5 runs on the same 2-core Intel Xeon 2.30 GHz Linux VM comparing self-hosted <code>chop build.ch</code> (LLVM <code>-O2</code>, <code>92&ndash;108 ms</code> compile) against <code>rustc 1.100 -O</code> (<code>156&ndash;371 ms</code> compile) and <code>CPython 3.12</code>. All four programs implement identical algorithms with bit-for-bit verified stdout.",
       rows: [
         {
           name: "Mandelbrot Escape Grid (<code>1000×1000</code>, 100 max iterations)",
@@ -832,6 +836,7 @@ full-project check: PASS · claims released · ready for chop_flush(format="nati
     const listEl = document.getElementById("bench-list");
     const footEl = document.getElementById("bench-footnote");
     const footLinkEl = document.getElementById("bench-footnote-link");
+    const baselineNoteEl = document.getElementById("bench-baseline-note");
     if (!listEl || !footEl) return;
     let current = "workflows";
     let barsVisible = !("IntersectionObserver" in window);
@@ -898,6 +903,9 @@ full-project check: PASS · claims released · ready for chop_flush(format="nati
       if (footLinkEl && data.linkHref) {
         footLinkEl.href = data.linkHref;
         footLinkEl.textContent = data.linkLabel;
+      }
+      if (baselineNoteEl && data.baselineNote) {
+        baselineNoteEl.innerHTML = data.baselineNote;
       }
       if (animate) {
         animateSwap(listEl);
@@ -2685,9 +2693,10 @@ stdout run()
     loop();
   }
 
-  /* ---------- Unified Hero Live WASM Carousel with Bottom Dots & Auto-Advance (index.html) ---------- */
+  /* ---------- Unified 2-Mode Hero Showcase: 15s Swarm Walkthrough + Live WASM Compiler ---------- */
   function initHeroCarousel() {
     const dotsEl = document.getElementById("hc-dots");
+    const dotsRowEl = document.getElementById("hc-dots-row");
     const prevBtn = document.getElementById("hc-prev");
     const nextBtn = document.getElementById("hc-next");
     const kickerEl = document.getElementById("hc-kicker");
@@ -2703,7 +2712,193 @@ stdout run()
     const outBodyEl = document.getElementById("hc-out-body");
     const fullLinkEl = document.getElementById("hc-full-link");
     const carouselBox = document.querySelector(".hero-carousel");
+
+    const modeBtns = document.querySelectorAll("[data-hc-mode]");
+    const paneSwarm = document.getElementById("hc-pane-swarm");
+    const paneWasm = document.getElementById("hc-pane-wasm");
+    const modeDot = document.getElementById("hc-mode-dot");
+    const modeStatusText = document.getElementById("hc-mode-status-text");
+    const switchToWasmBtn = document.getElementById("hero-switch-to-wasm");
+
+    const swarmStepBtns = document.querySelectorAll("[data-hero-swarm-step]");
+    const swarmToggleBtn = document.getElementById("hero-swarm-toggle");
+    const swarmCaptionEl = document.getElementById("hero-swarm-caption");
+    const swarmRevEl = document.getElementById("hero-swarm-rev");
+    const swarmCodeMetaEl = document.getElementById("hero-swarm-code-meta");
+    const swarmCodeEl = document.getElementById("hero-swarm-code");
+    const swarmTraceTitleEl = document.getElementById("hero-swarm-trace-title");
+    const swarmTraceMsEl = document.getElementById("hero-swarm-trace-ms");
+    const swarmTraceEl = document.getElementById("hero-swarm-trace");
+
     if (!dotsEl || !textareaEl || !runBtn) return;
+
+    const SWARM_AUTO_MS = 3800;
+    const HERO_SWARM_STEPS = [
+      {
+        statusText: "2 agents · router.ch · trunk rev 4",
+        statusOk: false,
+        caption:
+          "<strong>Two agents edit the same file concurrently:</strong> <code>worker-a</code> claims <code>[#12]</code> and <code>worker-b</code> claims <code>[#19]</code> in <code>router.ch</code> via private copy-on-write RAM overlays &mdash; zero disk locks.",
+        revBadge: "trunk rev 4 · 2 claims",
+        revCls: "",
+        codeMeta: "disjoint [#12] & [#19]",
+        traceTitle: "MCP Swarm Daemon · --listen",
+        traceMs: "4.0 ms",
+        blocks: [
+          {
+            id: "[#12] handle_health",
+            owner: "claimed · worker-a",
+            ownerCls: "",
+            cls: "is-claim-a",
+            code: `handle_health :+ req => {\n    json.obj({ status :+ "ok" })\n}`
+          },
+          {
+            id: "[#19] handle_metrics",
+            owner: "claimed · worker-b",
+            ownerCls: "is-accent",
+            cls: "is-claim-b",
+            code: `handle_metrics :+ jobs => {\n    jobs.count()\n}`
+          }
+        ],
+        traces: [
+          {
+            label: "worker-a & worker-b → chop_claim (parallel)",
+            meta: "advisory AST leases",
+            cls: "",
+            body: `worker-a: chop_claim(file: "router.ch", target: "#12")\nworker-b: chop_claim(file: "router.ch", target: "#19")`
+          },
+          {
+            label: "Shared RAM Trunk (rev 4)",
+            meta: "200 OK · disjoint",
+            cls: "is-ok",
+            body: `CLAIMED router.ch#12 -> worker-a (ttl 300s)\nCLAIMED router.ch#19 -> worker-b (ttl 300s)\nCoW overlays branched from trunk_rev=4`
+          }
+        ]
+      },
+      {
+        statusText: "worker-b overlay · E0503 caught before trunk",
+        statusOk: false,
+        caption:
+          "<strong>Specializer catches a data race in RAM:</strong> <code>worker-b</code> patches <code>[#19]</code> to share a thread-local <code>heap(0)</code> across threads. <code>LlmReporter</code> rejects it with <code>E0503</code> &amp; <code>enclosing: [#19]</code>; Shared Trunk stays clean.",
+        revBadge: "E0503 · trunk rev 4 safe",
+        revCls: "is-err",
+        codeMeta: "worker-b CoW overlay",
+        traceTitle: "Specializer Gate · LlmReporter",
+        traceMs: "14 ms",
+        blocks: [
+          {
+            id: "[#12] handle_health",
+            owner: "worker-a patching…",
+            ownerCls: "",
+            cls: "is-claim-a",
+            code: `handle_health :+ req => {\n    json.obj({ status :+ "ok", rev :+ 5 })\n}`
+          },
+          {
+            id: "[#19] handle_metrics",
+            owner: "E0503 !Send · worker-b",
+            ownerCls: "is-err",
+            cls: "is-err",
+            code: `handle_metrics :+ jobs => {\n    hits := heap(0)  // !Send\n    t := thread.spawn(() => hits + 1)\n    t.join()\n}`
+          }
+        ],
+        traces: [
+          {
+            label: "worker-b → chop_patch (router.ch#19)",
+            meta: "in-RAM check",
+            cls: "",
+            body: `chop_patch(file: "router.ch", target: "#19", op: "replace", ...)`
+          },
+          {
+            label: "LlmReporter + LIVE_TYPE_CONTEXT",
+            meta: "E0503 ownership",
+            cls: "is-err",
+            body: `[1/1] E0503 error (ownership) router.ch:21:23-21:35\nmessage: cannot send closure capturing mutable heap cell 'hits'\nfix: use AtomicI64, Mutex, RwLock, or channel from std/sync/\n---\nLIVE_TYPE_CONTEXT:\n  diag[1] enclosing: [#19] handle_metrics`
+          }
+        ]
+      },
+      {
+        statusText: "worker-a merged rev 5 · worker-b fixed [#19]",
+        statusOk: false,
+        caption:
+          "<strong>1-turn surgical repair:</strong> guided by <code>E0503</code>, <code>worker-b</code> patches only <code>[#19]</code> to <code>atomic.AtomicI64(0)</code>. Meanwhile, <code>worker-a</code> already fast-forward merged <code>[#12]</code> to <code>rev 5</code> in <code>3.0 ms</code>.",
+        revBadge: "trunk rev 5 · overlay clean",
+        revCls: "",
+        codeMeta: "worker-b overlay passes",
+        traceTitle: "worker-b → chop_patch (#19)",
+        traceMs: "13 ms",
+        blocks: [
+          {
+            id: "[#12] handle_health",
+            owner: "merged · rev 5 (3.0 ms)",
+            ownerCls: "is-ok",
+            cls: "is-merged",
+            code: `handle_health :+ req => {\n    json.obj({ status :+ "ok", rev :+ 5 })\n}`
+          },
+          {
+            id: "[#19] handle_metrics",
+            owner: "verified clean · worker-b",
+            ownerCls: "is-accent",
+            cls: "is-claim-b",
+            code: `handle_metrics :+ jobs => {\n    hits := atomic.AtomicI64(0)\n    hits.fetch_add(jobs.count())\n    hits.load()\n}`
+          }
+        ],
+        traces: [
+          {
+            label: "worker-b → surgical 1-node patch",
+            meta: "AST [#19] only",
+            cls: "",
+            body: `chop_patch(file: "router.ch", target: "#19", op: "replace",\n  code: "handle_metrics :+ jobs => { hits := atomic.AtomicI64(0) ... }")`
+          },
+          {
+            label: "Specializer Check",
+            meta: "0 errors · .chs cached",
+            cls: "is-ok",
+            body: `CHECK_OK overlay_rev=5 (base_rev=4, 1 peer merge pending)\n0 ownership errors · 0 !Send violations`
+          }
+        ]
+      },
+      {
+        statusText: "trunk rev 6 · 0 merge conflicts · 0 broken disk writes",
+        statusOk: true,
+        caption:
+          "<strong>Conflict-free semantic AST rebase:</strong> <code>worker-b</code> calls <code>chop_merge</code>. The daemon replays <code>[#19]</code> cleanly onto <code>rev 5</code>, verifies types &amp; <code>Send</code> across the full graph, and commits <code>rev 6</code>.",
+        revBadge: "trunk rev 6 · 0 conflicts",
+        revCls: "is-ok",
+        codeMeta: "both edits live on rev 6",
+        traceTitle: "worker-b → chop_merge (auto-rebase)",
+        traceMs: "85 ms",
+        blocks: [
+          {
+            id: "[#12] handle_health",
+            owner: "rev 5 · worker-a",
+            ownerCls: "is-ok",
+            cls: "is-merged",
+            code: `handle_health :+ req => {\n    json.obj({ status :+ "ok", rev :+ 5 })\n}`
+          },
+          {
+            id: "[#19] handle_metrics",
+            owner: "rebased · rev 6 · worker-b",
+            ownerCls: "is-ok",
+            cls: "is-merged",
+            code: `handle_metrics :+ jobs => {\n    hits := atomic.AtomicI64(0)\n    hits.fetch_add(jobs.count())\n    hits.load()\n}`
+          }
+        ],
+        traces: [
+          {
+            label: "worker-b → chop_merge",
+            meta: "same-file AST rebase",
+            cls: "",
+            body: `chop_merge(message: "Add atomic metrics counter (#19)")`
+          },
+          {
+            label: "Shared RAM Trunk Committed",
+            meta: "rev 4 → 5 → 6",
+            cls: "is-ok",
+            body: `MERGED trunk_rev=6 (auto_rebased=1 AST node, conflicts=0)\nSYNC_DELTA: [rev 5] worker-a updated router.ch#12\nClaims released · Ready for chop_flush(format: "chop")`
+          }
+        ]
+      }
+    ];
 
     const AUTO_MS = 7500;
     const CURATED_SLIDES = [
@@ -2743,12 +2938,115 @@ stdout run()
     const kbdEl = runBtn.querySelector(".pg-kbd");
     if (kbdEl) kbdEl.textContent = isMac ? "⌘+Enter" : "Ctrl+Enter";
 
+    let activeMode = paneSwarm ? "swarm" : "wasm";
+    let swarmIdx = 0;
+    let swarmAuto = !prefersReducedMotion();
+    let swarmTimer = null;
+
     let wasmMod = null;
+    let wasmReady = false;
     let slides = [];
     let slideIdx = 0;
-    let currentBuf = "";
+    let currentBuf = textareaEl.value || "";
+    let userEditedBeforeWasm = false;
     let autoEnabled = !prefersReducedMotion();
     let autoTimer = null;
+
+    function updateModeStatus() {
+      if (!modeStatusText || !modeDot) return;
+      if (activeMode === "swarm") {
+        const st = HERO_SWARM_STEPS[swarmIdx];
+        modeStatusText.textContent = st.statusText;
+        modeDot.classList.toggle("is-ok", Boolean(st.statusOk));
+      } else {
+        modeStatusText.textContent = wasmReady
+          ? `chop_wasm ready · ${slides.length} live examples`
+          : "pre-rendered · loading chop_wasm…";
+        modeDot.classList.toggle("is-ok", wasmReady);
+      }
+    }
+
+    function clearSwarmTimer() {
+      if (swarmTimer) {
+        clearTimeout(swarmTimer);
+        swarmTimer = null;
+      }
+    }
+
+    function scheduleSwarmAuto() {
+      clearSwarmTimer();
+      if (activeMode !== "swarm" || !swarmAuto) return;
+      swarmTimer = setTimeout(() => {
+        if (activeMode !== "swarm" || !swarmAuto) return;
+        renderSwarmStep((swarmIdx + 1) % HERO_SWARM_STEPS.length, true);
+      }, SWARM_AUTO_MS);
+    }
+
+    function renderSwarmStep(idx, animate) {
+      if (!swarmCodeEl || !swarmTraceEl) return;
+      swarmIdx = (idx + HERO_SWARM_STEPS.length) % HERO_SWARM_STEPS.length;
+      const st = HERO_SWARM_STEPS[swarmIdx];
+
+      swarmStepBtns.forEach((btn) => {
+        const i = Number(btn.dataset.heroSwarmStep);
+        const on = i === swarmIdx;
+        btn.classList.remove("is-active", "is-auto", "is-paused");
+        if (on) {
+          void btn.offsetWidth;
+          btn.classList.add("is-active", swarmAuto && activeMode === "swarm" ? "is-auto" : "is-paused");
+        }
+        btn.setAttribute("aria-selected", String(on));
+      });
+
+      if (swarmToggleBtn) {
+        swarmToggleBtn.textContent = swarmAuto ? "Pause" : "Play";
+        swarmToggleBtn.setAttribute("aria-label", swarmAuto ? "Pause walkthrough" : "Play walkthrough");
+      }
+
+      if (swarmCaptionEl) swarmCaptionEl.innerHTML = st.caption;
+      if (swarmRevEl) {
+        swarmRevEl.textContent = st.revBadge;
+        swarmRevEl.className = "swarm-rev-badge" + (st.revCls ? " " + st.revCls : "");
+      }
+      if (swarmCodeMetaEl) swarmCodeMetaEl.textContent = st.codeMeta;
+      if (swarmTraceTitleEl) swarmTraceTitleEl.textContent = st.traceTitle;
+      if (swarmTraceMsEl) swarmTraceMsEl.textContent = st.traceMs;
+
+      swarmCodeEl.innerHTML = st.blocks
+        .map(
+          (b) => `
+          <div class="swarm-ast-block ${b.cls}">
+            <div class="swarm-ast-tag-row">
+              <span class="swarm-node-id">${escapeHtml(b.id)}</span>
+              <span class="swarm-node-owner ${b.ownerCls}">${escapeHtml(b.owner)}</span>
+            </div>
+            <pre class="swarm-ast-pre"><code>${highlightChop(b.code)}</code></pre>
+          </div>
+        `
+        )
+        .join("");
+
+      swarmTraceEl.innerHTML = st.traces
+        .map(
+          (t) => `
+          <div class="swarm-trace-block">
+            <div class="swarm-trace-label ${t.cls}">
+              <span>${escapeHtml(t.label)}</span>
+              <span>${escapeHtml(t.meta)}</span>
+            </div>
+            <pre class="swarm-trace-pre ${t.cls}"><code>${escapeHtml(t.body)}</code></pre>
+          </div>
+        `
+        )
+        .join("");
+
+      if (animate) {
+        animateSwap(swarmTraceEl);
+      }
+
+      updateModeStatus();
+      scheduleSwarmAuto();
+    }
 
     function stopAuto() {
       autoEnabled = false;
@@ -2764,9 +3062,9 @@ stdout run()
         clearTimeout(autoTimer);
         autoTimer = null;
       }
-      if (!autoEnabled || slides.length < 2) return;
+      if (activeMode !== "wasm" || !autoEnabled || slides.length < 2) return;
       autoTimer = setTimeout(() => {
-        if (!autoEnabled) return;
+        if (activeMode !== "wasm" || !autoEnabled) return;
         selectSlide(slideIdx + 1, true, false);
       }, AUTO_MS);
     }
@@ -2803,6 +3101,7 @@ stdout run()
     }
 
     function runSlide(animate) {
+      if (!wasmMod) return;
       const s = slides[slideIdx];
       if (!s) return;
       const extras = Object.create(null);
@@ -2816,7 +3115,11 @@ stdout run()
       dotsEl.innerHTML = slides
         .map((s, idx) => {
           const active = idx === slideIdx;
-          const modeCls = active ? (autoEnabled ? "is-auto" : "is-paused") : "";
+          const modeCls = active
+            ? autoEnabled && activeMode === "wasm"
+              ? "is-auto"
+              : "is-paused"
+            : "";
           return `
             <button
               type="button"
@@ -2868,9 +3171,73 @@ stdout run()
       scheduleAuto();
     }
 
+    function setHeroMode(nextMode) {
+      if (!paneSwarm || !paneWasm) return;
+      activeMode = nextMode === "wasm" ? "wasm" : "swarm";
+      modeBtns.forEach((b) => {
+        const on = b.dataset.hcMode === activeMode;
+        b.classList.toggle("is-active", on);
+        b.setAttribute("aria-selected", String(on));
+      });
+      paneSwarm.hidden = activeMode !== "swarm";
+      paneWasm.hidden = activeMode !== "wasm";
+      if (dotsRowEl) dotsRowEl.hidden = activeMode !== "wasm";
+
+      if (activeMode === "swarm") {
+        if (autoTimer) {
+          clearTimeout(autoTimer);
+          autoTimer = null;
+        }
+        renderSwarmStep(swarmIdx, false);
+      } else {
+        clearSwarmTimer();
+        syncVisuals(textareaEl.value);
+        renderDots();
+        scheduleAuto();
+      }
+      updateModeStatus();
+    }
+
+    modeBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        setHeroMode(btn.dataset.hcMode);
+      });
+    });
+
+    if (switchToWasmBtn) {
+      switchToWasmBtn.addEventListener("click", () => {
+        setHeroMode("wasm");
+      });
+    }
+
+    swarmStepBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        swarmAuto = false;
+        renderSwarmStep(Number(btn.dataset.heroSwarmStep), true);
+      });
+    });
+
+    if (swarmToggleBtn) {
+      swarmToggleBtn.addEventListener("click", () => {
+        swarmAuto = !swarmAuto;
+        renderSwarmStep(swarmIdx, false);
+      });
+    }
+
+    // Pre-render the WASM editor synchronously at 0 ms before WASM resolves
+    if (currentBuf) {
+      syncVisuals(currentBuf);
+    }
+
+    // Render Swarm Walkthrough immediately at 0 ms
+    if (paneSwarm) {
+      renderSwarmStep(0, false);
+    }
+
     textareaEl.addEventListener("focus", stopAuto);
     textareaEl.addEventListener("input", () => {
       stopAuto();
+      userEditedBeforeWasm = true;
       currentBuf = textareaEl.value;
       syncVisuals(currentBuf);
     });
@@ -2921,6 +3288,7 @@ stdout run()
 
     loadChopWasmBundle().then(({ mod, examples }) => {
       wasmMod = mod;
+      wasmReady = true;
       slides = CURATED_SLIDES.map((c) => {
         const found = examples.find((e) => e.id === c.id);
         return found ? { ...c, example: found } : null;
@@ -2935,7 +3303,13 @@ stdout run()
         }));
       }
       runBtn.disabled = false;
-      selectSlide(0, false, false);
+      if (userEditedBeforeWasm) {
+        renderDots();
+        runSlide(false);
+      } else {
+        selectSlide(0, false, false);
+      }
+      updateModeStatus();
     });
   }
 
@@ -4347,6 +4721,154 @@ print(f"n={n} solutions={solutions}")`
     render(false);
   }
 
+  /* ---------- LlmReporter Code Highlighting (index.html) ---------- */
+  function initLlmDiagShowcase() {
+    const pre = document.getElementById("llm-diag-code");
+    if (!pre) return;
+    const codeEl = pre.querySelector("code") || pre;
+    const raw = codeEl.textContent || "";
+    if (!raw.trim()) return;
+    codeEl.innerHTML = highlightChop(raw);
+  }
+
+  /* ---------- 10-Second Side-by-Side Syntax Check: Python vs. Rust vs. Chop (index.html) ---------- */
+  function initSyntaxCheck() {
+    const gridEl = document.getElementById("syntax-check-grid");
+    if (!gridEl) return;
+
+    const SNIPPETS = [
+      {
+        key: "python",
+        file: "Python 3.12",
+        pill: "2,176 ms · GIL",
+        highlighter: highlightPython,
+        code: `from concurrent.futures import (
+    ThreadPoolExecutor,
+)
+# is_prime(n) identical in all 3
+
+def count_range(lo: int, hi: int) -> int:
+    acc = 0
+    for n in range(lo, hi):
+        if is_prime(n):
+            acc += 1
+    return acc
+
+limit, workers = 1_000_000, 4
+chunk = limit // workers
+ranges = [
+    (2 if w == 0 else w * chunk,
+     limit + 1 if w + 1 == workers
+     else (w + 1) * chunk)
+    for w in range(workers)
+]
+with ThreadPoolExecutor(workers) as pool:
+    fn = lambda r: count_range(*r)
+    total = sum(pool.map(fn, ranges))
+print(f"primes={total}")`
+      },
+      {
+        key: "rust",
+        file: "Rust (-O)",
+        pill: "56.0 ms · 47 LOC",
+        highlighter: highlightRust,
+        code: `use std::sync::atomic::{
+    AtomicI64, Ordering,
+};
+use std::thread;
+// is_prime(n) identical in all 3
+
+fn count_range(lo: i64, hi: i64) -> i64 {
+    let mut acc: i64 = 0;
+    for n in lo..hi {
+        if is_prime(n) { acc += 1; }
+    }
+    acc
+}
+
+let (limit, workers) = (1_000_000, 4);
+let chunk = limit / workers;
+let total = AtomicI64::new(0);
+
+thread::scope(|s| {
+    for w in 0..workers {
+        let lo = if w == 0 { 2 }
+                 else { w * chunk };
+        let hi = if w + 1 == workers {
+            limit + 1
+        } else { (w + 1) * chunk };
+        let acc = &total;
+        s.spawn(move || {
+            let c = count_range(lo, hi);
+            acc.fetch_add(c, Ordering::Relaxed);
+        });
+    }
+});
+let n = total.load(Ordering::Relaxed);
+println!("primes={}", n);`
+      },
+      {
+        key: "chop",
+        file: "Chop (-O2)",
+        pill: "61.9 ms · 35 LOC",
+        highlighter: highlightChop,
+        code: `thread := $import std/sync/thread.ch
+atomic := $import std/sync/atomic.ch
+// is_prime(n) identical in all 3
+
+count_range := (lo, hi) => {
+    acc := heap(0)
+    for n in lo..hi {
+        if is_prime(n) { acc <- acc + 1 }
+    }
+    acc + 0
+}
+
+limit := 1000000; workers := 4
+chunk := limit / workers
+total := atomic.AtomicI64(0)
+
+{
+    s := thread.Scope()
+    for w in 0..workers {
+        lo := if w == 0 { 2 }
+              else { w * chunk }
+        hi := if w + 1 == workers {
+            limit + 1
+        } else { (w + 1) * chunk }
+        job := {
+            lo :+ lo, hi :+ hi,
+            acc :+ total.clone()
+        }
+        s.spawn_with(job, j => {
+            c := count_range(j.lo, j.hi)
+            j.acc.fetch_add(c)
+        })
+    }
+} // s.~ auto-joins; !Send checked
+
+stdout s"primes=\${total.load()}"`
+      }
+    ];
+
+    gridEl.innerHTML = SNIPPETS.map(
+      (s) => `
+        <article class="lang-code-card">
+          <div class="lang-card-head">
+            <div class="lang-card-title">
+              <span class="lang-dot is-${s.key}" aria-hidden="true"></span>
+              <span class="lang-file">${escapeHtml(s.file)}</span>
+            </div>
+            <div class="lang-card-meta">
+              <span class="lang-stat-pill${s.key === "chop" ? " is-chop" : ""}">${escapeHtml(s.pill)}</span>
+            </div>
+          </div>
+          <pre class="lang-code-pre"><code>${s.highlighter(s.code)}</code></pre>
+        </article>
+      `
+    ).join("");
+  }
+
   /* ---------- Gentle Scroll Reveal ---------- */
   function initReveals() {
     const nodes = document.querySelectorAll(".reveal");
@@ -4374,6 +4896,8 @@ print(f"n={n} solutions={solutions}")`
     initCopyButtons();
     initHeroAmbient();
     initHeroCarousel();
+    initLlmDiagShowcase();
+    initSyntaxCheck();
     initCodeShowcase();
     initPlayground();
     initAgentSwarm();
