@@ -1831,7 +1831,7 @@ button {
 @keyframes swapFade {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
@@ -1854,19 +1854,19 @@ button {
 .code-showcase { animation-delay: 240ms; }
 
 .is-swapping {
-  animation: swapFade 420ms var(--ease) both;
+  animation: swapFade 620ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
 }
 
 .hero-carousel .is-swapping {
-  animation: swapFade 580ms var(--ease) both;
+  animation: swapFade 960ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
 }
 
 .hero-carousel .swarm-ast-blocks.is-swapping,
 .hero-carousel .swarm-trace-body.is-swapping,
 .hero-carousel .pg-code-layer.is-swapping,
 .hero-carousel .pg-out-body.is-swapping {
-  animation-duration: 640ms;
-  animation-delay: 45ms;
+  animation-duration: 1120ms;
+  animation-delay: 80ms;
 }
 
 .btn:active,
@@ -1956,7 +1956,7 @@ button {
   .btn::before,
   .icon-btn::before,
   .pg-run-btn::before,
-  .hc-dot-arrow::before,
+  .hc-dot-arrow,
   .lang-pill::before,
   .github-corner svg {
     transition: none;
@@ -3222,7 +3222,7 @@ button {
   background: var(--bg);
   border: 1px solid var(--border);
   box-shadow: var(--shadow-window);
-  animation: editorialRise 820ms var(--ease) 180ms both;
+  animation: editorialRise 1150ms cubic-bezier(0.22, 0.61, 0.36, 1) 180ms both;
 }
 
 .hc-ad-head {
@@ -3355,41 +3355,35 @@ button {
 }
 
 .hc-dot-arrow {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 28px;
   height: 28px;
-  border: 1px solid var(--border);
-  background: #ffffff;
-  color: var(--ink-muted);
+  padding: 0;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink-subtle);
   font-size: 13px;
+  line-height: 1;
+  border-radius: 0;
   cursor: pointer;
-  transition: color 240ms var(--ease), border-color 300ms var(--ease);
+  transition:
+    color 260ms var(--ease),
+    border-color 260ms var(--ease),
+    background-color 260ms var(--ease),
+    transform 180ms var(--ease);
 }
 
-.hc-dot-arrow::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: var(--accent);
-  transform-origin: left center;
-  transform: scaleX(0);
-  transition: transform 300ms var(--ease);
-  pointer-events: none;
+.hc-dot-arrow:hover,
+.hc-dot-arrow:focus-visible {
+  color: var(--accent);
+  border-color: rgba(212, 74, 38, 0.38);
+  background: var(--accent-soft);
 }
 
-.hc-dot-arrow:hover {
-  color: #ffffff;
-  border-color: var(--accent);
-}
-
-.hc-dot-arrow:hover::before {
-  transform: scaleX(1);
+.hc-dot-arrow:active {
+  transform: scale(0.95);
 }
 
 .hc-cta-row {

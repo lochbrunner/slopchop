@@ -2712,7 +2712,7 @@ stdout run()
     const traceEl = document.getElementById("hero-swarm-trace");
     if (!box || !dotsEl || !codeEl || !traceEl) return;
 
-    const SWARM_AUTO_MS = 3800;
+    const SWARM_AUTO_MS = 5200;
     const HERO_SWARM_STEPS = [
       {
         kicker: "01 / CLAIM · SWARM WALKTHROUGH",
