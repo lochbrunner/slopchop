@@ -531,6 +531,117 @@ full-project check: PASS · claims released · ready for chop_flush(format="nati
           ]
         }
       ]
+    },
+    compile: {
+      legend: [
+        { cls: "is-accent", label: "Chop --check" },
+        { cls: "is-muted", label: "Rust --emit=metadata" },
+        { cls: "is-ink", label: "Rust -O (cold)" },
+        { cls: "is-slate", label: "Chop -O2 (true cold, CHOP_CACHE_DIR=off)" }
+      ],
+      footnote: "Median of 5 runs on the same 2-core Intel Xeon 2.30 GHz Linux VM · CHOP_CACHE_DIR=off for true cold · Chop --check is 13.2× faster than rustc --emit=metadata; cold -O2 is 1.33× slower than rustc -O",
+      linkHref: "./benchmarks.html#compile-benchmarks",
+      linkLabel: "Full compile table incl. 24-mod & self-host →",
+      baselineNote:
+        "<strong>Baseline &amp; Methodology:</strong> Apples-to-apples median of 5 runs comparing static type-checking (<code>cchop --check</code> vs. <code>rustc --emit=metadata</code>) and true cold uncached native compilation (<code>CHOP_CACHE_DIR=off cchop -O2</code> vs. uncached <code>rustc -O</code>). Chop&rsquo;s frontend + specializer + LLVM IR emitter (<code>cchop --emit-llvm</code>) takes only <strong><code>4.0&ndash;8.8 ms</code></strong>; external <code>clang -O2</code> compile &amp; link subprocesses account for <strong>96&ndash;98%</strong> of single-file cold build time, whereas <code>rustc</code> runs LLVM in-process. * <code>Chop .o (Warm)</code> compares Chop&rsquo;s content-addressed object cache (relink-only) against uncached <code>rustc -O</code>.",
+      rows: [
+        {
+          name: "Mandelbrot Grid (<code>38 LOC</code>)",
+          stat: "Check <strong>11.0×</strong> faster · Cold -O2 <strong>1.32×</strong> Rust",
+          bars: [
+            { label: "Chop --check", val: "5.3 ms", pct: 2.4, cls: "is-accent" },
+            { label: "Rust check", val: "58.2 ms", pct: 26.2, cls: "is-muted" },
+            { label: "Rust -O (cold)", val: "168.0 ms", pct: 75.7, cls: "is-ink" },
+            { label: "Chop -O2 (cold)", val: "221.9 ms", pct: 100.0, cls: "is-slate" }
+          ]
+        },
+        {
+          name: "N-Queens Bitmask (<code>25 LOC</code>)",
+          stat: "Check <strong>15.0×</strong> faster · Cold -O2 <strong>1.43×</strong> Rust",
+          bars: [
+            { label: "Chop --check", val: "4.0 ms", pct: 1.8, cls: "is-accent" },
+            { label: "Rust check", val: "60.0 ms", pct: 26.3, cls: "is-muted" },
+            { label: "Rust -O (cold)", val: "160.0 ms", pct: 70.2, cls: "is-ink" },
+            { label: "Chop -O2 (cold)", val: "228.0 ms", pct: 100.0, cls: "is-slate" }
+          ]
+        },
+        {
+          name: "Prime Sieve (<code>30 LOC</code>)",
+          stat: "Check <strong>16.2×</strong> faster · Cold -O2 <strong>1.33×</strong> Rust",
+          bars: [
+            { label: "Chop --check", val: "4.0 ms", pct: 1.6, cls: "is-accent" },
+            { label: "Rust check", val: "65.0 ms", pct: 26.2, cls: "is-muted" },
+            { label: "Rust -O (cold)", val: "186.8 ms", pct: 75.3, cls: "is-ink" },
+            { label: "Chop -O2 (cold)", val: "248.0 ms", pct: 100.0, cls: "is-slate" }
+          ]
+        },
+        {
+          name: "Parallel Primes (<code>35 LOC</code>, 4 threads)",
+          stat: "Check <strong>11.2×</strong> faster · Cold -O2 <strong>1.24×</strong> Rust",
+          bars: [
+            { label: "Chop --check", val: "6.1 ms", pct: 1.2, cls: "is-accent" },
+            { label: "Rust check", val: "68.3 ms", pct: 13.9, cls: "is-muted" },
+            { label: "Rust -O (cold)", val: "395.1 ms", pct: 80.6, cls: "is-ink" },
+            { label: "Chop -O2 (cold)", val: "490.1 ms", pct: 100.0, cls: "is-slate" }
+          ]
+        }
+      ],
+      tableHtml: `
+        <table class="mcp-bench-table is-compact">
+          <thead>
+            <tr>
+              <th>Program</th>
+              <th class="is-num">Chop Check</th>
+              <th class="is-num">Rust Check</th>
+              <th class="is-num">Chop -O2 (Cold)</th>
+              <th class="is-num">Rust -O (Cold)</th>
+              <th class="is-num">Chop <code>.o</code> (Warm)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Mandelbrot Grid</strong> (38 LOC)</td>
+              <td class="is-num is-win">5.3 ms</td>
+              <td class="is-num">58.2 ms</td>
+              <td class="is-num">221.9 ms</td>
+              <td class="is-num is-win">168.0 ms</td>
+              <td class="is-num">104.9 ms</td>
+            </tr>
+            <tr>
+              <td><strong>N-Queens Bitmask</strong> (25 LOC)</td>
+              <td class="is-num is-win">4.0 ms</td>
+              <td class="is-num">60.0 ms</td>
+              <td class="is-num">228.0 ms</td>
+              <td class="is-num is-win">160.0 ms</td>
+              <td class="is-num">108.0 ms</td>
+            </tr>
+            <tr>
+              <td><strong>Prime Sieve</strong> (30 LOC)</td>
+              <td class="is-num is-win">4.0 ms</td>
+              <td class="is-num">65.0 ms</td>
+              <td class="is-num">248.0 ms</td>
+              <td class="is-num is-win">186.8 ms</td>
+              <td class="is-num">112.0 ms</td>
+            </tr>
+            <tr>
+              <td><strong>Parallel Primes</strong> (35 LOC)</td>
+              <td class="is-num is-win">6.1 ms</td>
+              <td class="is-num">68.3 ms</td>
+              <td class="is-num">490.1 ms</td>
+              <td class="is-num is-win">395.1 ms</td>
+              <td class="is-num">112.8 ms</td>
+            </tr>
+            <tr class="is-highlight">
+              <td><strong>Geomean vs. Rust</strong></td>
+              <td class="is-num is-win">13.2&times; faster</td>
+              <td class="is-num">1.00&times;</td>
+              <td class="is-num">1.33&times; slower</td>
+              <td class="is-num is-win">1.00&times;</td>
+              <td class="is-num">1.93&times; faster*</td>
+            </tr>
+          </tbody>
+        </table>
+      `
     }
   };
 
@@ -836,6 +947,7 @@ full-project check: PASS · claims released · ready for chop_flush(format="nati
     const listEl = document.getElementById("bench-list");
     const footEl = document.getElementById("bench-footnote");
     const footLinkEl = document.getElementById("bench-footnote-link");
+    const extraTableEl = document.getElementById("bench-extra-table");
     const baselineNoteEl = document.getElementById("bench-baseline-note");
     if (!listEl || !footEl) return;
     let current = "workflows";
@@ -904,11 +1016,23 @@ full-project check: PASS · claims released · ready for chop_flush(format="nati
         footLinkEl.href = data.linkHref;
         footLinkEl.textContent = data.linkLabel;
       }
+      if (extraTableEl) {
+        if (data.tableHtml) {
+          extraTableEl.innerHTML = data.tableHtml;
+          extraTableEl.hidden = false;
+        } else {
+          extraTableEl.innerHTML = "";
+          extraTableEl.hidden = true;
+        }
+      }
       if (baselineNoteEl && data.baselineNote) {
         baselineNoteEl.innerHTML = data.baselineNote;
       }
       if (animate) {
         animateSwap(listEl);
+        if (extraTableEl && !extraTableEl.hidden) {
+          animateSwap(extraTableEl);
+        }
       }
       if (barsVisible) {
         fillBars();

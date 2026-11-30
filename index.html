@@ -770,8 +770,8 @@ context:
           <h2 class="section-title">Faster agent workflows. Compiled native speed.</h2>
           <p class="section-lead">
             Compare Direct File + CLI (with <code>rg</code>) against Single-Agent MCP and a 4-worker
-            MCP swarm on <strong>LedgerGrid</strong>, or compare native Chop against Rust and Python
-            3.12 across 4 verified programs.
+            MCP swarm on <strong>LedgerGrid</strong>, or compare Chop against Rust and Python 3.12
+            across runtime and compilation time on 4 verified programs.
           </p>
         </div>
 
@@ -796,7 +796,17 @@ context:
                 data-bench-tab="languages"
                 aria-selected="false"
               >
-                Chop vs. Rust &amp; Python
+                Runtime vs. Rust &amp; Py
+              </button>
+              <button
+                id="bench-tab-compile"
+                type="button"
+                role="tab"
+                class="seg-btn"
+                data-bench-tab="compile"
+                aria-selected="false"
+              >
+                Compile vs. Rust
               </button>
             </div>
           </div>
@@ -811,6 +821,8 @@ context:
               </a>
             </div>
           </div>
+
+          <div id="bench-extra-table" class="mcp-table-wrap" hidden></div>
 
           <p id="bench-baseline-note" class="mcp-bench-note">
             <strong>Baseline &amp; Methodology:</strong> Warm median of 3 runs on the deterministic

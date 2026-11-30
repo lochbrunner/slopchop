@@ -4626,8 +4626,8 @@ body.page-playground .pg-files-bar {
     display: none;
   }
   .seg-btn {
-    padding: 6px 12px;
-    font-size: 12.5px;
+    padding: 6px 9px;
+    font-size: 12px;
     white-space: nowrap;
   }
   .pg-editor-hint {
