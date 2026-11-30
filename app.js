@@ -2982,6 +2982,8 @@ stdout run()
       renderDots();
       if (animate) {
         animateSwap(box.querySelector(".hc-ad-copy"));
+        animateSwap(revEl);
+        animateSwap(codeEl);
         animateSwap(traceEl);
       }
       scheduleAuto();
@@ -3191,6 +3193,7 @@ stdout run()
 
       if (animate && carouselBox) {
         animateSwap(carouselBox.querySelector(".hc-ad-copy"));
+        animateSwap(highlightEl);
       }
       scheduleAuto();
     }

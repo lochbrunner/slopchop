@@ -1831,7 +1831,7 @@ button {
 @keyframes swapFade {
   from {
     opacity: 0;
-    transform: translateY(4px);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
@@ -1854,7 +1854,19 @@ button {
 .code-showcase { animation-delay: 240ms; }
 
 .is-swapping {
-  animation: swapFade 220ms var(--ease) both;
+  animation: swapFade 420ms var(--ease) both;
+}
+
+.hero-carousel .is-swapping {
+  animation: swapFade 580ms var(--ease) both;
+}
+
+.hero-carousel .swarm-ast-blocks.is-swapping,
+.hero-carousel .swarm-trace-body.is-swapping,
+.hero-carousel .pg-code-layer.is-swapping,
+.hero-carousel .pg-out-body.is-swapping {
+  animation-duration: 640ms;
+  animation-delay: 45ms;
 }
 
 .btn:active,
@@ -1929,8 +1941,10 @@ button {
   .hero-title,
   .hero-subtitle,
   .hero-actions,
+  .hero-carousel,
   .code-showcase,
   .is-swapping,
+  .hero-carousel .is-swapping,
   .github-corner:hover .octo-arm,
   .github-corner:focus-visible .octo-arm {
     animation: none;
@@ -2185,12 +2199,22 @@ button {
   flex-shrink: 0;
 }
 
+.pg-actions .icon-btn {
+  height: 32px;
+  padding: 0 14px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  justify-content: center;
+}
+
 .pg-run-btn {
   position: relative;
   isolation: isolate;
   overflow: hidden;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
   height: 32px;
   padding: 0 14px;
@@ -2199,6 +2223,7 @@ button {
   color: #ffffff;
   font-size: 13px;
   font-weight: 500;
+  line-height: 1;
   border-radius: 0;
   cursor: pointer;
   transition: border-color 320ms var(--ease), transform 140ms var(--ease);
@@ -3197,7 +3222,7 @@ button {
   background: var(--bg);
   border: 1px solid var(--border);
   box-shadow: var(--shadow-window);
-  animation: editorialRise 540ms var(--ease) 190ms both;
+  animation: editorialRise 820ms var(--ease) 180ms both;
 }
 
 .hc-ad-head {
