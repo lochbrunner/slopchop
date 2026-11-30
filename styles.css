@@ -256,6 +256,7 @@ button {
   padding: 7px 12px;
   font-size: 14px;
   font-weight: 450;
+  white-space: nowrap;
   color: var(--ink-secondary);
   border-radius: 0;
   transition: color 200ms var(--ease);
@@ -363,6 +364,69 @@ button {
   background: rgba(255, 255, 255, 0.8);
   border-radius: var(--radius-sm);
   cursor: pointer;
+}
+
+/* Top-right animated GitHub Corner (flush with --nav-h) */
+.github-corner {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: var(--nav-h);
+  height: var(--nav-h);
+  z-index: 2;
+  display: block;
+  color: #ffffff;
+  pointer-events: none;
+}
+
+.github-corner svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: var(--ink);
+  color: #ffffff;
+  pointer-events: none;
+  transition: fill 260ms var(--ease);
+}
+
+.github-corner svg path {
+  pointer-events: auto;
+}
+
+.github-corner:hover svg,
+.github-corner:focus-visible svg {
+  fill: var(--accent);
+}
+
+.github-corner:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -3px;
+  border-radius: 0;
+}
+
+.github-corner .octo-arm {
+  transform-box: view-box;
+  transform-origin: 130px 106px;
+}
+
+.github-corner:hover .octo-arm,
+.github-corner:focus-visible .octo-arm {
+  animation: octocat-wave 560ms ease-in-out;
+}
+
+@keyframes octocat-wave {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  20%,
+  60% {
+    transform: rotate(-25deg);
+  }
+  40%,
+  80% {
+    transform: rotate(10deg);
+  }
 }
 
 .mobile-drawer {
@@ -1866,7 +1930,9 @@ button {
   .hero-subtitle,
   .hero-actions,
   .code-showcase,
-  .is-swapping {
+  .is-swapping,
+  .github-corner:hover .octo-arm,
+  .github-corner:focus-visible .octo-arm {
     animation: none;
   }
   .nav-links a::after,
@@ -1877,7 +1943,8 @@ button {
   .icon-btn::before,
   .pg-run-btn::before,
   .hc-dot-arrow::before,
-  .lang-pill::before {
+  .lang-pill::before,
+  .github-corner svg {
     transition: none;
   }
   .reveal,
@@ -4339,6 +4406,11 @@ body.page-playground .pg-files-bar {
 
 /* ---------- Responsive Breakpoints ---------- */
 
+/* Keep header actions clear of the 64px top-right GitHub Corner at every width */
+.site-header:has(.github-corner) .nav-inner {
+  padding-right: clamp(28px, calc(76px - (100vw - var(--max-w)) / 2), 76px);
+}
+
 @media (max-width: 1120px) {
   .pg-split {
     grid-template-columns: minmax(0, 1fr);
@@ -4359,6 +4431,16 @@ body.page-playground .pg-files-bar {
 }
 
 @media (max-width: 920px) {
+  .site-header:has(.github-corner) .nav-inner {
+    gap: 12px;
+  }
+  .site-header:has(.github-corner) .nav-links {
+    gap: 2px;
+  }
+  .site-header:has(.github-corner) .nav-links a {
+    padding: 7px 8px;
+    font-size: 13px;
+  }
   body.page-playground {
     height: auto;
     overflow: auto;
@@ -4459,9 +4541,21 @@ body.page-playground .pg-files-bar {
   }
 }
 
+@media (max-width: 840px) {
+  .site-header:has(.github-corner) .nav-links {
+    display: none;
+  }
+  .site-header:has(.github-corner) .nav-toggle {
+    display: inline-flex;
+  }
+}
+
 @media (max-width: 720px) {
   .container {
     padding: 0 20px;
+  }
+  .site-header:has(.github-corner) .nav-inner {
+    padding-right: 74px;
   }
   .nav-links,
   .nav-ghost {
