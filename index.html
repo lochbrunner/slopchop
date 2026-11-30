@@ -6,12 +6,12 @@
   <title>Chop — AST-Native Language &amp; RAM-Trunk Runtime</title>
   <meta
     name="description"
-    content="An AST-native language and RAM-trunk runtime built for concurrent AI swarms and humans — deterministic RAII, compile-time !Send safety, conflict-free [#id] patching, 1.16× Rust LLVM speed, and zero-GC C-FFI."
+    content="An AST-native language and RAM-trunk runtime built for concurrent AI swarms and humans — deterministic RAII, compile-time !Send safety, conflict-free [#id] patching, 1.14× Rust LLVM speed, and zero-GC C-FFI."
   />
   <meta property="og:title" content="Chop — AST-Native Language &amp; RAM-Trunk Runtime" />
   <meta
     property="og:description"
-    content="An AST-native language and RAM-trunk runtime built for concurrent AI swarms and humans — pairing 52ms warm RAM-trunk MCP rebasing with deterministic RAII, static !Send checks, 1.16× Rust native speed, and zero-GC C-FFI."
+    content="An AST-native language and RAM-trunk runtime built for concurrent AI swarms and humans — pairing 52ms warm RAM-trunk MCP rebasing with deterministic RAII, static !Send checks, 1.14× Rust native speed, and zero-GC C-FFI."
   />
   <meta property="og:type" content="website" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -205,8 +205,8 @@
       <div class="container">
         <div class="metrics-grid">
           <div>
-            <div class="metric-value"><span data-count-to="1.16" data-decimals="2">1.16</span><span class="unit">&times;</span></div>
-            <p class="metric-label">Rust (<code>-O</code>) geomean speed &mdash; 38.3&times; faster than Python 3.12</p>
+            <div class="metric-value"><span data-count-to="1.14" data-decimals="2">1.14</span><span class="unit">&times;</span></div>
+            <p class="metric-label">Rust (<code>-O</code>) geomean speed &mdash; 40.1&times; faster than Python 3.12</p>
           </div>
           <div>
             <div class="metric-value">&minus;<span data-count-to="76" data-decimals="0">76</span><span class="unit">%</span></div>
@@ -406,8 +406,9 @@ stdout "after-inner"</textarea>
                   static type verification before execution.
                 </td>
                 <td class="why-col">
-                  Proc macros, <code>build.rs</code>, and heavy monomorphization stall incremental
-                  checks (<code>156&ndash;371 ms</code> even on 40-LOC files) and fight RAM-only rebasing.
+                  Proc macros, <code>build.rs</code>, and heavy monomorphization slow incremental
+                  checks (<code>58&ndash;68 ms</code> <code>rustc --emit=metadata</code> vs.
+                  <code>4.0&ndash;6.1 ms</code> <code>cchop --check</code> on 40-LOC files) and fight RAM-only rebasing.
                 </td>
                 <td class="why-col is-chop">
                   Macro-free grammar + content-addressed <code>.chm</code>/<code>.chs</code> RAM caches:
@@ -419,7 +420,7 @@ stdout "after-inner"</textarea>
                 <td class="why-dim">Static ownership &amp; concurrency</td>
                 <td class="why-col">
                   No compile-time ownership or <code>!Send</code> guardrails; the GIL serializes CPU
-                  threads (<code>35&times;</code> slower on 4 cores).
+                  threads (<code>47&times;</code> slower on 4 cores).
                 </td>
                 <td class="why-col">
                   Gold-standard memory safety, but explicit lifetimes (<code>'a</code>) and
@@ -448,14 +449,14 @@ stdout "after-inner"</textarea>
               <tr>
                 <td class="why-dim">Execution &amp; native interop</td>
                 <td class="why-col">
-                  Instant scripting, but <code>~38&times;</code> slower compute and C-API/pybind
+                  Instant scripting, but <code>~40&times;</code> slower compute and C-API/pybind
                   wrappers to reach native speed.
                 </td>
                 <td class="why-col">
                   Top native speed, but no instant scripting tier and heavier crate/FFI build setup.
                 </td>
                 <td class="why-col is-chop">
-                  Hybrid Tier-0 VM + Tier-1 PIC + LLVM <code>-O2</code> (<strong>1.16&times;</strong>
+                  Hybrid Tier-0 VM + Tier-1 PIC + LLVM <code>-O2</code> (<strong>1.14&times;</strong>
                   Rust) with direct zero-GC <code>ffi.open</code> &amp; <code>ffi.Struct</code> C-ABI calls.
                 </td>
               </tr>
@@ -718,7 +719,7 @@ context:
 
           <article class="pillar-cell">
             <span class="pillar-num">03</span>
-            <h3 class="pillar-title">Hybrid Native Execution (1.16&times; Rust)</h3>
+            <h3 class="pillar-title">Hybrid Native Execution (1.14&times; Rust)</h3>
             <p class="pillar-desc">
               Run scripts instantly on Tier-0 native <code>%ChopVal</code> interpretation, tier hot
               loops into cached Tier-1 PIC shared libraries, or emit standalone LLVM <code>-O2</code>

@@ -4825,6 +4825,27 @@ body.page-playground .pg-files-bar {
   white-space: nowrap;
 }
 
+.mcp-bench-table.is-compact th,
+.mcp-bench-table.is-compact td {
+  padding: 11px 9px;
+  font-size: 12.5px;
+}
+
+.mcp-bench-table.is-compact thead th {
+  font-size: 10.5px;
+  letter-spacing: 0.03em;
+}
+
+.mcp-bench-table.is-compact td:first-child,
+.mcp-bench-table.is-compact th:first-child {
+  padding-left: 14px;
+}
+
+.mcp-bench-table.is-compact td:last-child,
+.mcp-bench-table.is-compact th:last-child {
+  padding-right: 14px;
+}
+
 .mcp-bench-table tbody tr:last-child td {
   border-bottom: none;
 }

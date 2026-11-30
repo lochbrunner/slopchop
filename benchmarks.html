@@ -111,17 +111,20 @@
         </p>
         <div class="subhero-actions">
           <a class="btn btn-primary" href="#language-benchmarks">
-            <span>Chop vs. Rust &amp; Python</span>
+            <span>Runtime Benchmarks</span>
             <span class="btn-arrow" aria-hidden="true">&rarr;</span>
           </a>
+          <a class="btn btn-secondary" href="#compile-benchmarks">
+            Compilation Times
+          </a>
           <a class="btn btn-secondary" href="#stage-breakdown">
-            LedgerGrid Stage Breakdown
+            LedgerGrid Stages
           </a>
         </div>
       </div>
     </section>
 
-    <!-- Section 1: Chop vs. Rust vs. Python 3.12 -->
+    <!-- Section 1: Chop vs. Rust vs. Python 3.12 (Runtime) -->
     <section id="language-benchmarks" class="section section-divider reveal" aria-label="Chop versus Rust and Python language benchmarks">
       <div class="container">
         <div class="section-header">
@@ -138,20 +141,20 @@
         <div class="mcp-bench-shell">
           <div class="mcp-kpi-grid" aria-label="Chop vs Rust and Python summary metrics">
             <div class="mcp-kpi-cell">
-              <div class="mcp-kpi-val">38.3<span class="unit">&times;</span></div>
+              <div class="mcp-kpi-val">40.1<span class="unit">&times;</span></div>
               <p class="mcp-kpi-label">Geometric mean speedup of native Chop (LLVM <code>-O2</code>) over Python 3.12 across all 4 workloads</p>
             </div>
             <div class="mcp-kpi-cell">
-              <div class="mcp-kpi-val">1.16<span class="unit">&times;</span></div>
-              <p class="mcp-kpi-label">Geometric mean runtime vs. <code>rustc -O</code> — within 4% on Mandelbrot and 11% on 4-thread Parallel Primes</p>
+              <div class="mcp-kpi-val">1.14<span class="unit">&times;</span></div>
+              <p class="mcp-kpi-label">Geometric mean runtime vs. <code>rustc -O</code> — within 4% on Mandelbrot and 5% on 4-thread Parallel Primes</p>
             </div>
             <div class="mcp-kpi-cell">
-              <div class="mcp-kpi-val">50.0<span class="unit">&times;</span></div>
-              <p class="mcp-kpi-label">Peak speedup on N-Queens Bitmask (<code>56.0 ms</code> Chop vs. <code>2,800.3 ms</code> Python; <code>1.17&times;</code> Rust&rsquo;s <code>48.0 ms</code>)</p>
+              <div class="mcp-kpi-val">47.2<span class="unit">&times;</span></div>
+              <p class="mcp-kpi-label">Peak speedup on 4-thread Parallel Primes (<code>55.2 ms</code> Chop vs. <code>2,600.9 ms</code> Python; <code>1.05&times;</code> Rust&rsquo;s <code>52.7 ms</code>)</p>
             </div>
             <div class="mcp-kpi-cell">
-              <div class="mcp-kpi-val">92<span class="unit"> ms</span></div>
-              <p class="mcp-kpi-label">Native LLVM compile times (<code>92&ndash;108 ms</code> Chop vs. <code>156&ndash;371 ms</code> <code>rustc -O</code>) — 1.6&times;&ndash;3.6&times; faster builds</p>
+              <div class="mcp-kpi-val">13.2<span class="unit">&times;</span></div>
+              <p class="mcp-kpi-label">Faster static type-checks (<code>4.0&ndash;6.1 ms</code> <code>cchop --check</code> vs. <code>58&ndash;68 ms</code> <code>rustc --emit=metadata</code>); <a href="#compile-benchmarks">full compile table &darr;</a></p>
             </div>
           </div>
 
@@ -179,34 +182,34 @@
               <tbody>
                 <tr class="is-highlight">
                   <td><strong>Mandelbrot Grid</strong> (1000&times;1000, 100 iters)</td>
-                  <td class="is-num">96.0 ms</td>
-                  <td class="is-num is-win">100.0 ms</td>
-                  <td class="is-num">3,556.4 ms</td>
-                  <td class="is-num is-win">1.04&times; / 35.6&times;</td>
+                  <td class="is-num">108.0 ms</td>
+                  <td class="is-num is-win">112.0 ms</td>
+                  <td class="is-num">3,972.2 ms</td>
+                  <td class="is-num is-win">1.04&times; / 35.5&times;</td>
                   <td class="is-num">38 / 34 / 26</td>
                 </tr>
                 <tr>
                   <td><strong>Parallel Primes</strong> (1M, 4 threads)</td>
-                  <td class="is-num">56.0 ms</td>
-                  <td class="is-num is-win">61.9 ms</td>
-                  <td class="is-num">2,176.2 ms</td>
-                  <td class="is-num is-win">1.11&times; / 35.1&times;</td>
+                  <td class="is-num">52.7 ms</td>
+                  <td class="is-num is-win">55.2 ms</td>
+                  <td class="is-num">2,600.9 ms</td>
+                  <td class="is-num is-win">1.05&times; / 47.2&times;</td>
                   <td class="is-num is-win">35 / 47 / 30</td>
                 </tr>
                 <tr>
                   <td><strong>N-Queens Bitmask</strong> (N = 13)</td>
-                  <td class="is-num">48.0 ms</td>
-                  <td class="is-num is-win">56.0 ms</td>
-                  <td class="is-num">2,800.3 ms</td>
-                  <td class="is-num is-win">1.17&times; / 50.0&times;</td>
+                  <td class="is-num">56.0 ms</td>
+                  <td class="is-num is-win">64.0 ms</td>
+                  <td class="is-num">2,908.1 ms</td>
+                  <td class="is-num is-win">1.14&times; / 45.4&times;</td>
                   <td class="is-num">25 / 24 / 19</td>
                 </tr>
                 <tr>
                   <td><strong>Prime Sieve</strong> (5,000,000)</td>
-                  <td class="is-num">26.7 ms</td>
-                  <td class="is-num is-win">36.2 ms</td>
-                  <td class="is-num">1,250.4 ms</td>
-                  <td class="is-num is-win">1.36&times; / 34.5&times;</td>
+                  <td class="is-num">30.2 ms</td>
+                  <td class="is-num is-win">41.1 ms</td>
+                  <td class="is-num">1,405.6 ms</td>
+                  <td class="is-num is-win">1.36&times; / 34.2&times;</td>
                   <td class="is-num">30 / 30 / 22</td>
                 </tr>
               </tbody>
@@ -219,7 +222,7 @@
             2-core Intel Xeon 2.30 GHz Linux VM (reproducible via
             <code>python3 benchmarks/lang_compare/run.py</code>). Chop reaches
             <strong>1.04&times;&ndash;1.36&times; of <code>rustc -O</code></strong> (and
-            <strong>34.5&times;&ndash;50.0&times; faster than Python</strong>) via five whole-program
+            <strong>34.2&times;&ndash;47.2&times; faster than Python</strong>) via five whole-program
             LLVM IR lowering passes implemented with byte-for-byte IR parity in both Stage 0 Rust
             <code>cchop</code> and the self-hosted Chop compiler: (1) stack-scalarizing non-escaping
             <code>heap(...)</code> locals for <code>mem2reg</code> register promotion; (2) native
@@ -229,8 +232,8 @@
             fast paths with TBAA metadata, tag-preserving allocators for LICM hoisting, and
             <code>cold noinline</code> slow/error paths; and (5) closure-graph devirtualization
             into unboxed <code>fastcc</code> internal siblings (<code>@chop_fnu_*</code>). Rust
-            retains a modest 4%&ndash;36% edge on raw byte-sieve loops via unchecked
-            <code>u8</code> slice indexing and auto-vectorization.
+            retains a 4%&ndash;36% edge on tight loops (especially raw byte-sieve indexing and
+            auto-vectorization).
           </p>
         </div>
 
@@ -249,6 +252,132 @@
           <div id="lang-code-grid" class="lang-code-grid"></div>
 
           <div id="lang-verified-bar" class="lang-verified-bar"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: Compilation & Type-Check Time (Third Table — Apples-to-Apples Cold vs. Cached) -->
+    <section id="compile-benchmarks" class="section section-divider reveal" aria-label="Compilation and type-check time benchmarks">
+      <div class="container">
+        <div class="section-header">
+          <span class="eyebrow">Compilation &amp; Type-Check Time</span>
+          <h2 class="section-title">13.2&times; faster type-checks; honest cold vs. cached builds.</h2>
+          <p class="section-lead">
+            Apples-to-apples median of 5 runs comparing static type-checking, true cold uncached
+            native builds (<code>CHOP_CACHE_DIR=off</code> vs. uncached <code>rustc -O</code>), and
+            content-addressed <code>.o</code> incremental relinks across single-file and multi-module
+            codebases.
+          </p>
+        </div>
+
+        <div class="mcp-bench-shell">
+          <div class="bench-panel">
+            <div id="compile-bench-legend" class="mcp-bench-legend"></div>
+            <div id="compile-bench-list" class="bench-list"></div>
+            <div class="bench-footnote">
+              <span id="compile-bench-footnote"></span>
+              <span class="mcp-group-badge">CHOP_CACHE_DIR=off for true cold · median of 5 runs</span>
+            </div>
+          </div>
+
+          <div class="mcp-table-wrap">
+            <table class="mcp-bench-table is-compact">
+              <thead>
+                <tr>
+                  <th>Target</th>
+                  <th class="is-num">Chop Check</th>
+                  <th class="is-num">Rust Check</th>
+                  <th class="is-num">Chop -O2 (Cold)</th>
+                  <th class="is-num">Rust -O (Cold)</th>
+                  <th class="is-num">Chop <code>.o</code></th>
+                  <th class="is-num">Python <code>.pyc</code></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Mandelbrot Grid</strong> (38 LOC)</td>
+                  <td class="is-num is-win">5.3 ms</td>
+                  <td class="is-num">58.2 ms</td>
+                  <td class="is-num">221.9 ms</td>
+                  <td class="is-num is-win">168.0 ms</td>
+                  <td class="is-num">104.9 ms</td>
+                  <td class="is-num">48.0 ms</td>
+                </tr>
+                <tr>
+                  <td><strong>N-Queens Bitmask</strong> (25 LOC)</td>
+                  <td class="is-num is-win">4.0 ms</td>
+                  <td class="is-num">60.0 ms</td>
+                  <td class="is-num">228.0 ms</td>
+                  <td class="is-num is-win">160.0 ms</td>
+                  <td class="is-num">108.0 ms</td>
+                  <td class="is-num">52.0 ms</td>
+                </tr>
+                <tr>
+                  <td><strong>Prime Sieve</strong> (30 LOC)</td>
+                  <td class="is-num is-win">4.0 ms</td>
+                  <td class="is-num">65.0 ms</td>
+                  <td class="is-num">248.0 ms</td>
+                  <td class="is-num is-win">186.8 ms</td>
+                  <td class="is-num">112.0 ms</td>
+                  <td class="is-num">47.9 ms</td>
+                </tr>
+                <tr>
+                  <td><strong>Parallel Primes</strong> (35 LOC)</td>
+                  <td class="is-num is-win">6.1 ms</td>
+                  <td class="is-num">68.3 ms</td>
+                  <td class="is-num">490.1 ms</td>
+                  <td class="is-num is-win">395.1 ms</td>
+                  <td class="is-num">112.8 ms</td>
+                  <td class="is-num">48.2 ms</td>
+                </tr>
+                <tr class="is-highlight">
+                  <td><strong>Single-File Geomean</strong> (vs. Rust)</td>
+                  <td class="is-num is-win">13.2&times; faster</td>
+                  <td class="is-num">1.00&times;</td>
+                  <td class="is-num">1.33&times; slower</td>
+                  <td class="is-num is-win">1.00&times;</td>
+                  <td class="is-num">1.93&times; faster*</td>
+                  <td class="is-num">&mdash;</td>
+                </tr>
+                <tr>
+                  <td><strong>LedgerGrid</strong> (24 mods, 1,563 LOC)</td>
+                  <td class="is-num is-win">60.0 ms</td>
+                  <td class="is-num">&mdash;</td>
+                  <td class="is-num">2,049.8 ms</td>
+                  <td class="is-num">&mdash;</td>
+                  <td class="is-num is-win">216.0 ms<sup>&dagger;</sup></td>
+                  <td class="is-num">&mdash;</td>
+                </tr>
+                <tr>
+                  <td><strong>Self-Hosted <code>chop/chop.ch</code></strong> (35.3k LOC)</td>
+                  <td class="is-num is-win">3,450 ms</td>
+                  <td class="is-num">&mdash;</td>
+                  <td class="is-num">23,709 ms</td>
+                  <td class="is-num">&mdash;</td>
+                  <td class="is-num">4,301 ms</td>
+                  <td class="is-num">&mdash;</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <p class="mcp-bench-note">
+            <strong>Why true cold <code>-O2</code> is slower than <code>rustc -O</code> (and why type-checks are 13.2&times; faster):</strong>
+            Chop&rsquo;s entire frontend + specializer + LLVM IR emitter (<code>cchop --emit-llvm</code>)
+            takes only <strong><code>4.0&ndash;8.8 ms</code></strong> on single-file workloads (and
+            <code>98.6 ms</code> on 24-module LedgerGrid; <code>4.19 s</code> on the 35.3k-LOC
+            compiler). However, on a cold native build with <code>CHOP_CACHE_DIR=off</code>,
+            <code>cchop</code> shells out to two external <code>clang -O2</code> invocations
+            (compile <code>.ll &rarr; .o</code> + link with runtime), accounting for
+            <strong>96&ndash;98%</strong> of single-file cold build time (and 82% of
+            <code>chop/chop.ch</code>), whereas <code>rustc</code> runs LLVM in-process.
+            * Warm <code>.o</code> compares Chop&rsquo;s content-addressed object cache (link-only on
+            unchanged chunks) against uncached <code>rustc -O</code>; <sup>&dagger;</sup> on
+            24-module LedgerGrid, a 1-file edit rebuilds in <code>216.0 ms</code> via cached
+            <code>.o</code> chunks (9.5&times; faster than cold), while self-hosted
+            <code>chop build.ch --check</code> with warm <code>.chs</code> caches runs in
+            <code>12&ndash;20 ms</code> (single-file) and <code>68&ndash;87 ms</code> (LedgerGrid).
+          </p>
         </div>
       </div>
     </section>
@@ -388,7 +517,8 @@
             <h3>Project</h3>
             <ul>
               <li><a href="https://github.com/lochbrunner/slopchop" target="_blank" rel="noopener noreferrer">GitHub Repository</a></li>
-              <li><a href="#language-benchmarks">Chop vs. Rust &amp; Python</a></li>
+              <li><a href="#language-benchmarks">Runtime Benchmarks</a></li>
+              <li><a href="#compile-benchmarks">Compilation Times</a></li>
               <li><a href="#stage-breakdown">LedgerGrid Breakdown</a></li>
             </ul>
           </div>
