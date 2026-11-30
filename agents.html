@@ -103,9 +103,9 @@
         <span class="eyebrow">Agent-First Architecture</span>
         <h1 class="subhero-title">Made for agents as first-class citizens<span class="accent-period">.</span></h1>
         <p class="subhero-lead">
-          Chop ships a 21-tool AST-indexed MCP server (<code>chop mcp.ch</code>, <code>52 ms</code>
+          Chop ships a 21-tool AST-indexed MCP server (<code>chop mcp.ch</code>, <code>32 ms</code>
           warm native boot) and a shared multi-agent RAM workspace directly inside the compiler —
-          up to 76% fewer total tokens, 90% smaller peak context per agent, and 3.7&times; fewer
+          up to 81% fewer wire tokens, 93% smaller peak context per agent, and 5.4&times; fewer
           critical-path turns than direct file + CLI workflows.
         </p>
         <div class="subhero-actions">
@@ -217,20 +217,20 @@
         <div class="mcp-bench-shell">
           <div class="mcp-kpi-grid" aria-label="Headline 3-way efficiency gains">
             <div class="mcp-kpi-cell">
-              <div class="mcp-kpi-val">&minus;76<span class="unit">%</span></div>
-              <p class="mcp-kpi-label">Fewer total LLM tokens in Single-Agent MCP (<code>9.1k</code> vs. <code>37.9k</code> CLI; <code>&minus;72%</code> across all 5 swarm agents)</p>
+              <div class="mcp-kpi-val">&minus;81<span class="unit">%</span></div>
+              <p class="mcp-kpi-label">Fewer wire tokens in Single-Agent MCP (<code>7.4k</code> vs. <code>37.9k</code> CLI; <code>&minus;80%</code> / <code>7.7k</code> across all 5 swarm agents)</p>
             </div>
             <div class="mcp-kpi-cell">
-              <div class="mcp-kpi-val">&minus;90<span class="unit">%</span></div>
-              <p class="mcp-kpi-label">Smaller peak context window per agent in 4-Worker Swarm (<code>3.8k</code> orch, <code>1.6k&ndash;1.8k</code>/worker vs. <code>37.9k</code> CLI)</p>
+              <div class="mcp-kpi-val">&minus;93<span class="unit">%</span></div>
+              <p class="mcp-kpi-label">Smaller peak context window per agent in 4-Worker Swarm (<code>2.6k</code> orch, <code>1.2k&ndash;1.3k</code>/worker vs. <code>37.9k</code> CLI)</p>
             </div>
             <div class="mcp-kpi-cell">
-              <div class="mcp-kpi-val">3.7<span class="unit">&times;</span></div>
-              <p class="mcp-kpi-label">Fewer critical-path turns blocking completion in Swarm (<code>19</code> turns vs. <code>70</code> Direct CLI &amp; <code>28</code> Single MCP)</p>
+              <div class="mcp-kpi-val">5.4<span class="unit">&times;</span></div>
+              <p class="mcp-kpi-label">Fewer critical-path turns blocking completion in Swarm (<code>13</code> turns vs. <code>70</code> Direct CLI &amp; <code>24</code> Single MCP; <code>19</code> total calls)</p>
             </div>
             <div class="mcp-kpi-cell">
-              <div class="mcp-kpi-val">52<span class="unit"> ms</span></div>
-              <p class="mcp-kpi-label">Warm MCP startup (<code>37&times;</code> faster via native <code>.so</code> boot cache), <code>0</code> broken disk writes &amp; <code>3</code> AST rebases</p>
+              <div class="mcp-kpi-val">18<span class="unit"> ms</span></div>
+              <p class="mcp-kpi-label">Warm 24-mod check via in-RAM <code>.chs</code> (<code>skip_ir</code>), <code>32 ms</code> boot, <code>&minus;49%</code> role-scoped schemas &amp; <code>0</code> broken writes</p>
             </div>
           </div>
 
@@ -279,13 +279,13 @@
           </div>
 
           <div class="mcp-table-wrap">
-            <table class="mcp-bench-table">
+            <table class="mcp-bench-table is-compact">
               <thead>
                 <tr>
                   <th>Approach</th>
                   <th class="is-num">Tool Time</th>
                   <th class="is-num">Incl. Boot</th>
-                  <th class="is-num">Total Tok</th>
+                  <th class="is-num">Wire Tok</th>
                   <th class="is-num">Peak / Agent</th>
                   <th class="is-num">Crit. Turns</th>
                   <th class="is-num">Broken Writes</th>
@@ -294,29 +294,29 @@
               <tbody>
                 <tr>
                   <td>Direct File + Bash CLI</td>
-                  <td class="is-num">1,393 ms</td>
-                  <td class="is-num">1,393 ms</td>
-                  <td class="is-num">37,933</td>
-                  <td class="is-num">37,933</td>
-                  <td class="is-num">70</td>
+                  <td class="is-num">1,284 ms</td>
+                  <td class="is-num">1,284 ms</td>
+                  <td class="is-num">37,924</td>
+                  <td class="is-num">37,924</td>
+                  <td class="is-num">70 (70 calls)</td>
                   <td class="is-num">15 (29 disk)</td>
                 </tr>
                 <tr>
                   <td><strong>Single-Agent MCP</strong> (stdio)</td>
-                  <td class="is-num is-win">2,375 ms (52ms boot)</td>
-                  <td class="is-num">2,427 ms</td>
-                  <td class="is-num is-win">9,060 (&minus;76%)</td>
-                  <td class="is-num is-win">9,060 (&minus;76%)</td>
-                  <td class="is-num is-win">28 (2.5&times;)</td>
+                  <td class="is-num is-win">1,784 ms</td>
+                  <td class="is-num">1,816 ms</td>
+                  <td class="is-num is-win">7,390 (&minus;81%)</td>
+                  <td class="is-num is-win">7,390 (&minus;81%)</td>
+                  <td class="is-num is-win">24 (2.9&times;)</td>
                   <td class="is-num is-win">0 (1 flush)</td>
                 </tr>
                 <tr class="is-highlight">
-                  <td><strong>MCP Swarm</strong> (4 Workers + Orch)</td>
-                  <td class="is-num is-win">2,540 ms (3 rebases)</td>
-                  <td class="is-num">2,904 ms</td>
-                  <td class="is-num is-win">10,580 (&minus;72%)</td>
-                  <td class="is-num is-win">3,817 (&minus;90%)</td>
-                  <td class="is-num is-win">19 (3.7&times;)</td>
+                  <td><strong>MCP Swarm</strong> (4W, 2-turn)</td>
+                  <td class="is-num is-win">1,525 ms</td>
+                  <td class="is-num">1,895 ms</td>
+                  <td class="is-num is-win">7,666 (&minus;80%)</td>
+                  <td class="is-num is-win">2,576 (&minus;93%)</td>
+                  <td class="is-num is-win">13 (5.4&times; · 19c)</td>
                   <td class="is-num is-win">0 (1 flush)</td>
                 </tr>
               </tbody>
@@ -324,53 +324,63 @@
           </div>
 
           <p class="mcp-bench-note">
-            <strong>Baseline, boot cache &amp; wall-clock methodology:</strong>
-            Deterministic scripted 7-stage sprint on <strong>LedgerGrid</strong> (24 modules, 1,563 LOC,
-            26 assertions &mdash; not stochastic LLM sampling). The <strong>Direct CLI baseline</strong>
-            uses standard shell disk read/write + <code>rg</code> (ripgrep) + warm
-            <code>chop build.ch -- --check</code> (<code>16 ms</code>/call) &amp; <code>fmt.ch</code>
-            (no LSP daemon). Token counts measure tool wire bytes (<code>(req + resp) / 4</code>,
-            incl. MCP JSON-RPC framing) and exclude the one-time Chop syntax &amp; MCP schema system
-            prompt (<code>~2&ndash;4 KB</code>, amortized once per session). Chop&rsquo;s content-hashed
-            Native <code>.so</code> Boot Cache (<code>~/.cache/chop/so/boot/*.chb</code>) accelerates all
-            three modes equally &mdash; cutting <code>mcp.ch</code> warm startup <code>37&times;</code>
-            (<code>1.93s &rarr; 52 ms</code> stdio; <code>364 ms</code> HTTP swarm incl. opening all 24
-            modules) &mdash; while modeling ~2s/LLM turn shrinks sprint wall-clock from
-            <strong>~141s (CLI) &rarr; ~58s (Single MCP, 2.4&times;) &rarr; ~41s (4-Worker Swarm, 3.4&times;)</strong>.
+            <strong>Baseline, schemas &amp; wall-clock methodology:</strong>
+            Warm median of 3 runs on the deterministic scripted 7-stage sprint on
+            <strong>LedgerGrid</strong> (24 modules, 1,563 LOC, 26 assertions verified on disk &mdash;
+            not stochastic LLM sampling). The <strong>Direct CLI baseline</strong> uses shell disk
+            read/write + <code>rg</code> + warm <code>chop build.ch -- --check</code>
+            (<code>16 ms</code>/call) &amp; <code>fmt.ch</code> (no LSP daemon).
+            <strong>Wire tokens</strong> count exact tool request + response bytes / 4 (incl.
+            JSON-RPC framing); one-time compact <code>tools/list</code> schemas add
+            <code>4.5 KB (~1,130 tok, &minus;55%)</code> in Single MCP or
+            <code>32.2 KB (~8,050 tok, &minus;49%)</code> across all 5 agents under
+            <code>--orchestrator-only-flush</code> (still <code>&minus;78%</code> single and
+            <code>&minus;59%</code> swarm total even including schemas). In the 2-turn composite
+            worker loop (<code>chop_claim(return_context)</code> &rarr;
+            <code>chop_patch_batch(eval, merge)</code>), workers layer directly onto fresh trunk
+            without stale overlays; legacy multi-turn workers tested identically on the same engine
+            run in <code>1,738 ms</code> with <code>3</code> automatic same-file AST rebases on
+            <code>router.ch</code> (<code>44&ndash;50 ms</code> each). Modeling ~2s/LLM turn
+            shrinks sprint wall-clock from
+            <strong>~141s (CLI) &rarr; ~50s (Single MCP, 2.8&times;) &rarr; ~28s (4-Worker Swarm, 5.1&times;)</strong>.
           </p>
 
           <div class="agent-traits">
             <article class="agent-trait">
-              <span class="agent-trait-label">01 · Native .so Boot &amp; RAM .chm Cache</span>
-              <h3>52ms warm boot &amp; 24ms O(1) refs</h3>
+              <span class="agent-trait-label">01 · In-RAM .chs &amp; Fast DAG</span>
+              <h3>18ms check, 8ms deps &amp; 2ms refs</h3>
               <p>
-                Content-hashed <code>.chb</code> native boot manifests cut <code>chop mcp.ch</code>
-                startup <code>37&times;</code>, RAM buffers reuse <code>.chm</code>/<code>.chs</code>
-                caches with live <code>source_text</code> diagnostics, and pre-indexed enclosing
-                <code>[#id]</code> spans make <code>chop_refs</code> O(1) across 24 modules.
+                Bounded in-RAM <code>.chs</code> caches skip IR section decoding on
+                <code>check_only</code> hits (<code>130 ms &rarr; 17.9 ms</code>, <code>7.3&times;</code>
+                faster) while preserving full <code>!Send</code> and simplifier checks; deduplicated
+                DAG traversal cuts warm <code>chop_deps</code> <code>28.6&times;</code>
+                (<code>232 ms &rarr; 8.1 ms</code>) and compact <code>chop_refs</code> runs in
+                <code>2.2&ndash;2.6 ms</code> (<code>&minus;81%</code> bytes).
               </p>
             </article>
 
             <article class="agent-trait">
-              <span class="agent-trait-label">02 · Multi-Entry Atomic Rename</span>
-              <h3>All 15 files in 1 compact call (&minus;93%)</h3>
+              <span class="agent-trait-label">02 · Multi-Entry Compact Rename</span>
+              <h3>All 15 files in 499 tokens (&minus;97%)</h3>
               <p>
                 Automatic standalone root discovery indexes <code>test_core.ch</code> and
                 <code>test_platform.ch</code> alongside <code>main.ch</code>, letting compact
-                <code>chop_rename</code> rewrite all 25 occurrences across 15 files (incl.
-                <code>s&quot;${...}&quot;</code> interpolations) in <code>1,180</code> tokens vs.
-                <code>17,155</code> in Direct CLI.
+                <code>chop_refs(compact: true)</code> + <code>chop_rename</code> (with optional
+                inline swarm <code>merge</code>) rewrite all 25 occurrences across 15 files (incl.
+                <code>s&quot;${...}&quot;</code>) in <code>499</code> tokens (<code>961</code> swarm)
+                vs. <code>17,151</code> in Direct CLI.
               </p>
             </article>
 
             <article class="agent-trait">
-              <span class="agent-trait-label">03 · Batched Swarm &amp; Fast-Forward Merge</span>
-              <h3>3&ndash;9ms merges &amp; 3 AST rebases</h3>
+              <span class="agent-trait-label">03 · 2-Turn Composite Swarm Loop</span>
+              <h3>13 critical turns &amp; 19 total calls</h3>
               <p>
-                Atomic <code>chop_claim(claims: [...])</code>, batched <code>chop_outline</code>/<code>chop_check</code>,
-                built-in <code>SYNC_DELTA</code> on <code>chop_merge</code>, and verified fast-forward
-                skipping cut Swarm critical-path depth to <code>19</code> turns while rejecting
-                overlapping claims in <code>4.0 ms</code>.
+                Turn 1 <code>chop_claim(claims, return_context, module_apis, module_api_filter)</code>
+                acquires atomic leases and prefetches outlines/views/APIs in 1 call; Turn 2
+                <code>chop_patch_batch(patches, entry, eval, merge)</code> runs compile+eval in 1
+                pass and safety-gates auto-merge + claim release, cutting swarm calls
+                <code>39 &rarr; 19</code> (<code>&minus;51%</code>) and tool time to <code>1,525 ms</code>.
               </p>
             </article>
           </div>

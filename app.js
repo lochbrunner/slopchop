@@ -438,46 +438,46 @@ full-project check: PASS · claims released · ready for chop_flush(format="nati
         { cls: "is-ink", label: "Single-Agent MCP" },
         { cls: "is-accent", label: "4-Worker MCP Swarm" }
       ],
-      footnote: "LedgerGrid (24 modules, 1,563 LOC, 26/26 assertions) · Warm boot: 52ms single / 364ms swarm · Raw tool time incl. boot: 1.39s CLI / 2.43s single / 2.90s swarm · 0 broken disk writes via MCP vs. 15 in Direct CLI",
+      footnote: "LedgerGrid warm median of 3 runs (24 mods, 1,563 LOC, 26/26 assertions) · Warm boot: 32ms single / 370ms swarm · Tool time: 1.28s CLI / 1.78s single / 1.53s swarm (faster than Single MCP!) · 0 broken disk writes",
       linkHref: "./benchmarks.html#stage-breakdown",
       linkLabel: "Stage breakdown & full benchmarks →",
       baselineNote:
-        "<strong>Baseline &amp; Methodology:</strong> Deterministic scripted 7-stage engineering sprint on <strong>LedgerGrid</strong> (24 modules, 1,563 LOC, 26 assertions &mdash; not stochastic LLM sampling; wall-clock estimates model <code>~2s/LLM turn</code>). <strong>Direct CLI baseline</strong> uses disk read/write + <code>rg</code> (ripgrep) + warm <code>chop build.ch -- --check</code> (<code>16 ms</code>/call) &amp; <code>fmt.ch</code> (no LSP daemon). <strong>Token budget</strong> counts tool wire payloads (<code>(req + resp bytes) / 4</code>, incl. MCP JSON-RPC framing) and excludes the one-time Chop syntax &amp; MCP schema system prompt (<code>~2&ndash;4 KB</code>, amortized once per session).",
+        "<strong>Baseline &amp; Methodology:</strong> Warm median of 3 runs on the deterministic scripted 7-stage <strong>LedgerGrid</strong> sprint (24 modules, 1,563 LOC, 26 assertions &mdash; not stochastic LLM sampling; wall-clock estimates model <code>~2s/LLM turn</code>). <strong>Direct CLI baseline</strong> uses disk read/write + <code>rg</code> (ripgrep) + warm <code>chop build.ch -- --check</code> (<code>16 ms</code>/call) &amp; <code>fmt.ch</code> (no LSP daemon). <strong>Wire token budget</strong> counts tool payloads (<code>(req + resp bytes) / 4</code>, incl. MCP JSON-RPC framing) separately from the one-time compact <code>tools/list</code> schema (<code>4.5 KB / ~1,130 tok</code> single; <code>32.2 KB / ~8,050 tok</code> across all 5 role-scoped swarm agents &mdash; still <code>&minus;78%</code> single &amp; <code>&minus;59%</code> swarm total even including schemas).",
       rows: [
         {
-          name: "Total LLM tokens (<code>Req + Resp bytes / 4</code>, all agents)",
-          stat: "<strong>−76%</strong> single · <strong>−72%</strong> swarm",
+          name: "Total wire LLM tokens (<code>Req + Resp bytes / 4</code>, all agents)",
+          stat: "<strong>−81%</strong> single · <strong>−80%</strong> swarm",
           bars: [
-            { label: "Direct CLI", val: "37,933", pct: 100, cls: "is-muted" },
-            { label: "Single MCP", val: "9,060", pct: 23.9, cls: "is-ink" },
-            { label: "MCP Swarm", val: "10,580", pct: 27.9, cls: "is-accent" }
+            { label: "Direct CLI", val: "37,924", pct: 100, cls: "is-muted" },
+            { label: "Single MCP", val: "7,390", pct: 19.5, cls: "is-ink" },
+            { label: "MCP Swarm", val: "7,666", pct: 20.2, cls: "is-accent" }
           ]
         },
         {
-          name: "Peak context window per agent (workers only <code>1.6k–1.8k</code>)",
-          stat: "<strong>−90%</strong> peak context in swarm",
+          name: "Peak context window per agent (workers only <code>1.2k–1.3k</code>)",
+          stat: "<strong>−93%</strong> peak context in swarm",
           bars: [
-            { label: "Direct CLI", val: "37,933", pct: 100, cls: "is-muted" },
-            { label: "Single MCP", val: "9,060", pct: 23.9, cls: "is-ink" },
-            { label: "MCP Swarm", val: "3,817", pct: 10.1, cls: "is-accent" }
+            { label: "Direct CLI", val: "37,924", pct: 100, cls: "is-muted" },
+            { label: "Single MCP", val: "7,390", pct: 19.5, cls: "is-ink" },
+            { label: "MCP Swarm", val: "2,576", pct: 6.8, cls: "is-accent" }
           ]
         },
         {
           name: "Critical-path turns (serial LLM round-trips blocking completion)",
-          stat: "<strong>3.7×</strong> shorter depth in swarm",
+          stat: "<strong>5.4×</strong> shorter depth · <strong>19</strong> calls total",
           bars: [
             { label: "Direct CLI", val: "70 turns", pct: 100, cls: "is-muted" },
-            { label: "Single MCP", val: "28 turns", pct: 40.0, cls: "is-ink" },
-            { label: "MCP Swarm", val: "19 turns", pct: 27.1, cls: "is-accent" }
+            { label: "Single MCP", val: "24 turns", pct: 34.3, cls: "is-ink" },
+            { label: "MCP Swarm", val: "13 turns", pct: 18.6, cls: "is-accent" }
           ]
         },
         {
           name: "End-to-end sprint @ ~2s/LLM turn (incl. boot &amp; tool time · <code>0</code> broken writes)",
-          stat: "<strong>3.4×</strong> swarm · <strong>2.4×</strong> single",
+          stat: "<strong>5.1×</strong> swarm · <strong>2.8×</strong> single",
           bars: [
             { label: "Direct CLI", val: "~141s", pct: 100, cls: "is-muted" },
-            { label: "Single MCP", val: "~58s", pct: 41.4, cls: "is-ink" },
-            { label: "MCP Swarm", val: "~41s", pct: 29.0, cls: "is-accent" }
+            { label: "Single MCP", val: "~50s", pct: 35.2, cls: "is-ink" },
+            { label: "MCP Swarm", val: "~28s", pct: 19.7, cls: "is-accent" }
           ]
         }
       ]
@@ -541,42 +541,42 @@ full-project check: PASS · claims released · ready for chop_flush(format="nati
       { cls: "is-ink", label: "Single-Agent MCP" },
       { cls: "is-accent", label: "4-Worker MCP Swarm" }
     ],
-    footnote: "All 3 modes independently compiled & verified 26/26 assertions on disk · Swarm runs 4 concurrent workers on router.ch with 3 auto-rebases",
+    footnote: "Warm median of 3 runs · All 3 modes independently compiled & verified 26/26 assertions on disk · Swarm uses 2-turn composite workers (claim+context → patch_batch+eval+merge); multi-turn workers auto-rebase in 44–50ms",
     rows: [
       {
-        name: "S1–S4 · 4 feature streams touching shared <code>router.ch</code> (tokens)",
-        stat: "<strong>−68%</strong> single · <strong>−65%</strong> swarm · <strong>3</strong> rebases",
+        name: "S1–S4 · 4 feature streams touching shared <code>router.ch</code> (wire tokens)",
+        stat: "<strong>−72%</strong> single · <strong>−73%</strong> swarm · <strong>2</strong> turns/worker",
         bars: [
           { label: "Direct CLI", val: "19.2k tok", pct: 100, cls: "is-muted" },
-          { label: "Single MCP", val: "6.1k tok", pct: 31.6, cls: "is-ink" },
-          { label: "MCP Swarm", val: "6.8k tok", pct: 35.3, cls: "is-accent" }
+          { label: "Single MCP", val: "5.3k tok", pct: 27.9, cls: "is-ink" },
+          { label: "MCP Swarm", val: "5.1k tok", pct: 26.6, cls: "is-accent" }
         ]
       },
       {
         name: "S5 · 15-file atomic rename incl. standalone tests (<code>format_cents</code> &rarr; <code>format_money_cents</code>)",
-        stat: "<strong>−93%</strong> single · <strong>−89%</strong> swarm · <strong>0</strong> broken writes",
+        stat: "<strong>−97%</strong> single · <strong>−94%</strong> swarm",
         bars: [
           { label: "Direct CLI", val: "17.2k tok", pct: 100, cls: "is-muted" },
-          { label: "Single MCP", val: "1.2k tok", pct: 6.9, cls: "is-ink" },
-          { label: "MCP Swarm", val: "1.9k tok", pct: 11.0, cls: "is-accent" }
+          { label: "Single MCP", val: "499 tok", pct: 2.9, cls: "is-ink" },
+          { label: "MCP Swarm", val: "961 tok", pct: 5.6, cls: "is-accent" }
         ]
       },
       {
         name: "S6 · Diagnose <code>E0403</code> contract bug, surgical AST fix &amp; format (tool time)",
-        stat: "<strong>1.22×</strong> single · <strong>4.0ms</strong> swarm merge",
+        stat: "<strong>1.28×</strong> single · <strong>1.17×</strong> swarm vs. CLI",
         bars: [
-          { label: "Direct CLI", val: "238 ms", pct: 100, cls: "is-muted" },
-          { label: "Single MCP", val: "195 ms", pct: 81.7, cls: "is-ink" },
-          { label: "MCP Swarm", val: "222 ms", pct: 93.2, cls: "is-accent" }
+          { label: "Direct CLI", val: "212 ms", pct: 100, cls: "is-muted" },
+          { label: "Single MCP", val: "165 ms", pct: 78.0, cls: "is-ink" },
+          { label: "MCP Swarm", val: "181 ms", pct: 85.1, cls: "is-accent" }
         ]
       },
       {
         name: "S7 · Full 4-route + 26-assertion verification &amp; clean flush (tool time)",
-        stat: "<strong>1</strong> clean flush · <strong>0</strong> broken disk writes",
+        stat: "<strong>1.37×</strong> single · <strong>1.22×</strong> swarm · <strong>1</strong> clean flush",
         bars: [
-          { label: "Direct CLI", val: "254 ms", pct: 92.0, cls: "is-muted" },
-          { label: "Single MCP", val: "276 ms", pct: 100, cls: "is-ink" },
-          { label: "MCP Swarm", val: "268 ms", pct: 97.2, cls: "is-accent" }
+          { label: "Direct CLI", val: "236 ms", pct: 100, cls: "is-muted" },
+          { label: "Single MCP", val: "173 ms", pct: 73.1, cls: "is-ink" },
+          { label: "MCP Swarm", val: "193 ms", pct: 81.8, cls: "is-accent" }
         ]
       }
     ]
@@ -3597,16 +3597,16 @@ stdout run()
   /* ---------- Complete 21-Tool MCP Catalog & Agent Swarm Inspector (agents.html) ---------- */
   const MCP_TOOLS_CORE = [
     { name: "chop_open", desc: "Open an entry .ch file into the live RAM AST workspace, auto-discover standalone test/entry roots (or pass `extra_entries`), and return a depth-0 outline." },
-    { name: "chop_outline", desc: "Return zoomable outlines with [#id] handles, inferred types, and inline swarm claims — supports batching via `files: [...]`." },
+    { name: "chop_outline", desc: "Return zoomable outlines with [#id] handles, inferred types, and inline swarm claims — batch `files: [...]` emits a single compact `// rev=N` header." },
     { name: "chop_view", desc: "Zoom into AST sub-trees by [#id] or symbol path (`Server.start`), lossless typed or raw source — supports batching via `targets: [...]`." },
-    { name: "chop_module_api", desc: "Inspect cached exported signatures of stdlib or project modules (`< 1 ms` warm, ~85% fewer tokens) — supports batching via `modules: [...]`." },
-    { name: "chop_deps", desc: "Inspect forward imports and reverse dependents (blast radius) across entry and standalone test roots in the live dependency DAG." },
-    { name: "chop_refs", desc: "O(1) lookup (`~24 ms`) of definition and all cross-file/intra-file references with pre-indexed enclosing [#id] handles and swarm claims." },
-    { name: "chop_rename", desc: "Atomically rename a top-level symbol across all dependent & standalone test files in 1 pass (compact by default; `include_diff: true` for diff)." },
-    { name: "chop_patch", desc: "Apply syntax-gated AST-addressed edits (`replace`, `insert_before`, `insert_after`, `delete`, `append`, `create`) with optional `defer_check`." },
-    { name: "chop_patch_batch", desc: "Apply multiple `create`/AST patch edits across files in RAM with a single atomic project type-check (rolls back cleanly on error)." },
-    { name: "chop_format", desc: "Format a Chop file in RAM with the lossless, comment-preserving formatter (`std/dev/fmt.ch`)." },
-    { name: "chop_check", desc: "Run the incremental `.chs`-cached specializer on uncommitted RAM buffers with [#id] diagnostics — supports batching via `files: [...]`." },
+    { name: "chop_module_api", desc: "Inspect cached exported signatures (`< 1 ms` warm, ~85–90% fewer tokens) — supports `modules: [...]` and case-insensitive `filter: \"a|b\"`." },
+    { name: "chop_deps", desc: "Inspect deduplicated forward imports and reverse blast radius across entry & standalone test roots (`~8 ms` warm, `[see above]` collapses diamonds)." },
+    { name: "chop_refs", desc: "O(1) lookup (`~2–4 ms` warm) of definition + call sites with enclosing [#id] handles; `compact: true` groups 1-line-per-file (`−81%` bytes)." },
+    { name: "chop_rename", desc: "Atomically rename a symbol across all dependent & standalone test files in 1 pass (compact by default; optional inline swarm `merge`)." },
+    { name: "chop_patch", desc: "Apply syntax-gated AST-addressed edits (`replace`, `insert_before`, `insert_after`, `delete`, `append`, `create`) with optional `defer_check` or inline `merge`." },
+    { name: "chop_patch_batch", desc: "Transactional multi-file AST patches in RAM with 1 unified compile+eval pass (`eval: {code, module_file?}`) and optional safety-gated swarm `merge`." },
+    { name: "chop_format", desc: "Format a Chop file in RAM with the lossless, comment-preserving formatter (`std/dev/fmt.ch`) with optional inline swarm `merge`." },
+    { name: "chop_check", desc: "Run the in-RAM `.chs` (`skip_ir`) specializer check (`~18 ms` warm on 24 mods) with [#id] diagnostics — supports batching via `files: [...]`." },
     { name: "chop_eval", desc: "Execute a Chop expression or mini-test against uncommitted RAM buffers with captured stdout and value." },
     { name: "chop_diff", desc: "Show a compact unified diff of uncommitted RAM edits (`agent`, `trunk`, or `all` scope in swarm mode)." },
     { name: "chop_rollback", desc: "Discard uncommitted RAM edits (in swarm mode, reverts only the calling agent's private overlay)." },
@@ -3614,12 +3614,12 @@ stdout run()
   ];
 
   const MCP_TOOLS_SWARM = [
-    { name: "chop_swarm_status", desc: "Show Shared Trunk revision, connected agents, dirty overlay counts, and active AST claims with TTL." },
-    { name: "chop_claim", desc: "Acquire advisory AST leases on a target or atomically across multiple targets (`claims: [...]`), visible in `chop_outline` and LSP hover." },
+    { name: "chop_swarm_status", desc: "Show Shared Trunk revision, connected agents, dirty overlay counts, and active AST claims with TTL (advances caller `seen_rev`)." },
+    { name: "chop_claim", desc: "Atomic all-or-nothing AST leases (`claims: [...]`) with `return_context: true` + `module_apis`/`module_api_filter` to claim and prefetch context in 1 turn." },
     { name: "chop_release", desc: "Release one or all advisory AST claims held by the calling agent." },
-    { name: "chop_merge", desc: "Atomically promote an overlay into Shared Trunk (`3–9 ms` verified fast-forward, auto-rebase on disjoint edits) with built-in `SYNC_DELTA` peer summary." },
-    { name: "chop_sync", desc: "Manually pull compact delta summaries of peer merges since `base_rev` and check overlay drift." },
-    { name: "chop_events", desc: "Poll the compact swarm event log (merges, claims, flushes) since sequence number `since_seq`." }
+    { name: "chop_merge", desc: "Atomically promote overlay to Shared Trunk (`1–4 ms` verified fast-forward, `44–50 ms` AST rebase) with `seen_rev`-deduplicated `SYNC_DELTA`." },
+    { name: "chop_sync", desc: "Manually pull compact delta summaries of peer merges since `max(base_rev, seen_rev)` and check overlay drift." },
+    { name: "chop_events", desc: "Poll the compact swarm event log (merges, claims, flushes) since `since_seq` (omitted from worker `tools/list` under `--orchestrator-only-flush`)." }
   ];
 
   const MCP_BENCHMARKS = {
@@ -3629,42 +3629,42 @@ stdout run()
         { cls: "is-ink", label: "Single-Agent MCP" },
         { cls: "is-accent", label: "4-Worker MCP Swarm" }
       ],
-      footnote: "All 3 modes use the same warm Native .so Boot Cache (build.ch 16ms / mcp.ch 52ms stdio / 364ms swarm incl. 24-mod open) · 26/26 assertions verified",
+      footnote: "Warm median of 3 runs (build.ch 16ms / mcp.ch 32ms stdio / 370ms swarm incl. 24-mod open) · 26/26 assertions verified on disk",
       rows: [
         {
           name: "End-to-end sprint @ ~2s/LLM turn (incl. warm boot &amp; compiler time)",
-          stat: "<strong>3.4×</strong> swarm · <strong>2.4×</strong> single",
+          stat: "<strong>5.1×</strong> swarm · <strong>2.8×</strong> single",
           bars: [
             { label: "Direct CLI", val: "~141s (70t)", pct: 100, cls: "is-muted" },
-            { label: "Single MCP", val: "~58s (28t)", pct: 41.4, cls: "is-ink" },
-            { label: "MCP Swarm", val: "~41s (19t)", pct: 29.0, cls: "is-accent" }
+            { label: "Single MCP", val: "~50s (24t)", pct: 35.2, cls: "is-ink" },
+            { label: "MCP Swarm", val: "~28s (13t)", pct: 19.7, cls: "is-accent" }
           ]
         },
         {
           name: "S6 · Diagnose <code>E0403</code> contract bug, surgical AST fix &amp; format (pure tool time)",
-          stat: "<strong>1.22×</strong> single · <strong>4.0ms</strong> swarm merge",
+          stat: "<strong>1.28×</strong> single · <strong>1.17×</strong> swarm vs. CLI",
           bars: [
-            { label: "Direct CLI", val: "238 ms", pct: 100, cls: "is-muted" },
-            { label: "Single MCP", val: "195 ms", pct: 81.7, cls: "is-ink" },
-            { label: "MCP Swarm", val: "222 ms", pct: 93.2, cls: "is-accent" }
+            { label: "Direct CLI", val: "212 ms", pct: 100, cls: "is-muted" },
+            { label: "Single MCP", val: "165 ms", pct: 78.0, cls: "is-ink" },
+            { label: "MCP Swarm", val: "181 ms", pct: 85.1, cls: "is-accent" }
           ]
         },
         {
-          name: "S5 · 15-file atomic rename incl. standalone tests (<code>refs 23–24ms</code>, <code>merge 8.5ms</code>)",
-          stat: "<strong>−93%</strong> tokens · <strong>3.7×</strong> faster vs. prior MCP",
+          name: "S5 · 15-file atomic rename incl. standalone tests (<code>refs 2.2–2.6ms</code>, inline merge)",
+          stat: "<strong>−97%</strong> tokens · <strong>1.4×</strong> faster vs. prior MCP",
           bars: [
-            { label: "Direct CLI", val: "194 ms", pct: 34.2, cls: "is-muted" },
-            { label: "Single MCP", val: "533 ms", pct: 94.1, cls: "is-ink" },
-            { label: "MCP Swarm", val: "567 ms", pct: 100, cls: "is-accent" }
+            { label: "Direct CLI", val: "188 ms", pct: 46.7, cls: "is-muted" },
+            { label: "Single MCP", val: "366 ms", pct: 90.9, cls: "is-ink" },
+            { label: "MCP Swarm", val: "403 ms", pct: 100, cls: "is-accent" }
           ]
         },
         {
           name: "Raw compiler &amp; tool time (<code>S1–S7</code> incl. boot; 0ms LLM wait)",
-          stat: "<strong>52 ms</strong> MCP boot · <strong>3.1×</strong> faster swarm vs. prior",
+          stat: "Swarm tool time <strong>1,525 ms</strong> beats Single MCP (<strong>1,784 ms</strong>)",
           bars: [
-            { label: "Direct CLI", val: "1,393 ms", pct: 48.0, cls: "is-muted" },
-            { label: "Single MCP", val: "2,427 ms", pct: 83.6, cls: "is-ink" },
-            { label: "MCP Swarm", val: "2,904 ms", pct: 100, cls: "is-accent" }
+            { label: "Direct CLI", val: "1,284 ms", pct: 67.8, cls: "is-muted" },
+            { label: "Single MCP", val: "1,816 ms", pct: 95.8, cls: "is-ink" },
+            { label: "MCP Swarm", val: "1,895 ms", pct: 100, cls: "is-accent" }
           ]
         }
       ]
@@ -3675,90 +3675,91 @@ stdout run()
         { cls: "is-ink", label: "Single-Agent MCP" },
         { cls: "is-accent", label: "4-Worker MCP Swarm" }
       ],
-      footnote: "Estimated from exact request + response payload bytes / 4 across every file read, write, CLI stdout, and MCP JSON-RPC exchange",
+      footnote: "Wire tokens = (req + resp bytes) / 4 incl. JSON-RPC · Compact tools/list schemas cut −55% single (1.1k tok) & −49% 5-agent swarm (8.1k tok)",
       rows: [
         {
-          name: "Total LLM tokens across entire 7-stage sprint (all agents)",
-          stat: "<strong>−76%</strong> single · <strong>−72%</strong> swarm",
+          name: "Total wire LLM tokens across entire 7-stage sprint (all agents)",
+          stat: "<strong>−81%</strong> single · <strong>−80%</strong> swarm",
           bars: [
-            { label: "Direct CLI", val: "37,933", pct: 100, cls: "is-muted" },
-            { label: "Single MCP", val: "9,060", pct: 23.9, cls: "is-ink" },
-            { label: "MCP Swarm", val: "10,580", pct: 27.9, cls: "is-accent" }
+            { label: "Direct CLI", val: "37,924", pct: 100, cls: "is-muted" },
+            { label: "Single MCP", val: "7,390", pct: 19.5, cls: "is-ink" },
+            { label: "MCP Swarm", val: "7,666", pct: 20.2, cls: "is-accent" }
           ]
         },
         {
-          name: "Peak context window per agent (largest single-agent token load)",
-          stat: "<strong>−90%</strong> vs. CLI · <strong>−58%</strong> vs. Single MCP",
+          name: "Peak context window per agent (largest single-agent wire load)",
+          stat: "<strong>−93%</strong> vs. CLI · <strong>−65%</strong> vs. Single MCP",
           bars: [
-            { label: "Direct CLI", val: "37,933", pct: 100, cls: "is-muted" },
-            { label: "Single MCP", val: "9,060", pct: 23.9, cls: "is-ink" },
-            { label: "MCP Swarm", val: "3,817", pct: 10.1, cls: "is-accent" }
+            { label: "Direct CLI", val: "37,924", pct: 100, cls: "is-muted" },
+            { label: "Single MCP", val: "7,390", pct: 19.5, cls: "is-ink" },
+            { label: "MCP Swarm", val: "2,576", pct: 6.8, cls: "is-accent" }
           ]
         },
         {
-          name: "S1–S4 · 4 feature streams (swarm splits across 4 workers: <code>1.6k–1.8k</code> each)",
-          stat: "<strong>−68%</strong> single · <strong>−65%</strong> swarm total",
+          name: "S1–S4 · 4 feature streams (swarm splits across 4 workers: <code>1.2k–1.3k</code> each)",
+          stat: "<strong>−72%</strong> single · <strong>−73%</strong> swarm total",
           bars: [
-            { label: "Direct CLI", val: "19,159", pct: 100, cls: "is-muted" },
-            { label: "Single MCP", val: "6,055", pct: 31.6, cls: "is-ink" },
-            { label: "MCP Swarm", val: "6,763", pct: 35.3, cls: "is-accent" }
+            { label: "Direct CLI", val: "19,156", pct: 100, cls: "is-muted" },
+            { label: "Single MCP", val: "5,345", pct: 27.9, cls: "is-ink" },
+            { label: "MCP Swarm", val: "5,090", pct: 26.6, cls: "is-accent" }
           ]
         },
         {
-          name: "S5 · 15-file atomic rename incl. standalone tests (<code>format_cents</code> &rarr; <code>format_money_cents</code>)",
-          stat: "<strong>−93%</strong> single · <strong>−89%</strong> swarm",
+          name: "S5 · 15-file atomic rename incl. standalone tests (<code>chop_refs(compact: true)</code>)",
+          stat: "<strong>−97%</strong> single · <strong>−94%</strong> swarm",
           bars: [
-            { label: "Direct CLI", val: "17,155", pct: 100, cls: "is-muted" },
-            { label: "Single MCP", val: "1,180", pct: 6.9, cls: "is-ink" },
-            { label: "MCP Swarm", val: "1,885", pct: 11.0, cls: "is-accent" }
+            { label: "Direct CLI", val: "17,151", pct: 100, cls: "is-muted" },
+            { label: "Single MCP", val: "499", pct: 2.9, cls: "is-ink" },
+            { label: "MCP Swarm", val: "961", pct: 5.6, cls: "is-accent" }
           ]
         }
       ]
     },
     swarm: {
       legend: [
-        { cls: "is-muted", label: "Direct CLI / Baseline" },
+        { cls: "is-muted", label: "Direct CLI / Prior Swarm" },
         { cls: "is-ink", label: "Single MCP / Worker" },
-        { cls: "is-accent", label: "Swarm Parallel / Guard" }
+        { cls: "is-accent", label: "2-Turn Composite Swarm" }
       ],
-      footnote: "4 concurrent workers editing disjoint handlers inside router.ch simultaneously · 3 consecutive auto-rebases (rev 1 → 4) · 3.0ms fast-forward merge · 0 git worktrees",
+      footnote: "2-turn composite workers: Turn 1 claim+context → Turn 2 patch_batch+eval+merge (19 total calls vs. 39 prior) · Multi-turn workers auto-rebase 3 concurrent edits on router.ch in 44–50ms",
       rows: [
         {
           name: "Critical-path turns (serial LLM round-trips blocking sprint completion)",
-          stat: "<strong>3.7×</strong> fewer than CLI · <strong>−32%</strong> vs. Single MCP",
+          stat: "<strong>5.4×</strong> fewer than CLI · <strong>−46%</strong> vs. Single MCP",
           bars: [
             { label: "Direct CLI", val: "70 turns", pct: 100, cls: "is-muted" },
-            { label: "Single MCP", val: "28 turns", pct: 40.0, cls: "is-ink" },
-            { label: "MCP Swarm", val: "19 turns", pct: 27.1, cls: "is-accent" }
+            { label: "Single MCP", val: "24 turns", pct: 34.3, cls: "is-ink" },
+            { label: "MCP Swarm", val: "13 turns", pct: 18.6, cls: "is-accent" }
           ]
         },
         {
-          name: "Per-agent context load across the 5-agent Swarm (4 workers + orchestrator)",
-          stat: "workers stay under <strong>1.8k</strong> tokens each",
+          name: "Per-agent wire context across the 5-agent Swarm (4 workers + orchestrator)",
+          stat: "workers stay under <strong>1.32k</strong> tokens each",
           bars: [
-            { label: "orchestrator", val: "3,817 tok", pct: 100, cls: "is-accent" },
-            { label: "w-analytics", val: "1,774 tok", pct: 46.5, cls: "is-ink" },
-            { label: "w-compliance", val: "1,745 tok", pct: 45.7, cls: "is-ink" },
-            { label: "w-query", val: "1,688 tok", pct: 44.2, cls: "is-ink" },
-            { label: "w-ops", val: "1,557 tok", pct: 40.8, cls: "is-ink" }
+            { label: "orchestrator", val: "2,576 tok", pct: 100, cls: "is-accent" },
+            { label: "w-analytics", val: "1,322 tok", pct: 51.3, cls: "is-ink" },
+            { label: "w-query", val: "1,290 tok", pct: 50.1, cls: "is-ink" },
+            { label: "w-ops", val: "1,268 tok", pct: 49.2, cls: "is-ink" },
+            { label: "w-compliance", val: "1,211 tok", pct: 47.0, cls: "is-ink" }
           ]
         },
         {
-          name: "Swarm merge &amp; rebase latency (<code>rev 1 → 4</code> on shared <code>router.ch</code>)",
-          stat: "<strong>3.0 ms</strong> fast-forward · <strong>83–96 ms</strong> AST rebase",
+          name: "Warm micro-op &amp; multi-turn AST rebase latency (24-module LedgerGrid)",
+          stat: "<strong>17.9 ms</strong> check · <strong>8.1 ms</strong> deps · <strong>44–50 ms</strong> AST rebase",
           bars: [
-            { label: "3 AST rebases", val: "83–96 ms", pct: 100, cls: "is-ink" },
-            { label: "S5 15-file FF", val: "8.5 ms", pct: 8.9, cls: "is-accent" },
-            { label: "rev 1 FF", val: "3.0 ms", pct: 3.1, cls: "is-accent" }
+            { label: "3 AST rebases", val: "44–50 ms", pct: 100, cls: "is-ink" },
+            { label: "warm check", val: "17.9 ms", pct: 35.8, cls: "is-accent" },
+            { label: "warm deps", val: "8.1 ms", pct: 16.2, cls: "is-accent" },
+            { label: "compact refs", val: "2.2 ms", pct: 4.4, cls: "is-accent" }
           ]
         },
         {
-          name: "Live advisory overlap guard (<code>CLAIM_FAILED</code>) &amp; verified trunk integrity",
-          stat: "<strong>4.0 ms</strong> rejection · <strong>0</strong> broken disk writes",
+          name: "One-time <code>tools/list</code> schema payload (5 agents w/ <code>--orchestrator-only-flush</code>)",
+          stat: "<strong>−49%</strong> swarm schema · <strong>−55%</strong> single schema",
           bars: [
-            { label: "CLI broken", val: "15 writes", pct: 100, cls: "is-muted" },
-            { label: "overlap err", val: "4.0 ms", pct: 8.0, cls: "is-accent" },
-            { label: "MCP broken", val: "0 writes", pct: 1.5, cls: "is-accent" }
+            { label: "Prior 5-agent", val: "63.4 KB", pct: 100, cls: "is-muted" },
+            { label: "Now 5-agent", val: "32.2 KB", pct: 50.8, cls: "is-accent" },
+            { label: "Single MCP", val: "4.5 KB", pct: 7.1, cls: "is-ink" }
           ]
         }
       ]

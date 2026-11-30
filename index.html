@@ -11,7 +11,7 @@
   <meta property="og:title" content="Chop — AST-Native Language &amp; RAM-Trunk Runtime" />
   <meta
     property="og:description"
-    content="An AST-native language and RAM-trunk runtime built for concurrent AI swarms and humans — pairing 52ms warm RAM-trunk MCP rebasing with deterministic RAII, static !Send checks, 1.14× Rust native speed, and zero-GC C-FFI."
+    content="An AST-native language and RAM-trunk runtime built for concurrent AI swarms and humans — pairing 32ms warm RAM-trunk MCP rebasing with deterministic RAII, static !Send checks, 1.14× Rust native speed, and zero-GC C-FFI."
   />
   <meta property="og:type" content="website" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -209,12 +209,12 @@
             <p class="metric-label">Rust (<code>-O</code>) geomean speed &mdash; 40.1&times; faster than Python 3.12</p>
           </div>
           <div>
-            <div class="metric-value">&minus;<span data-count-to="76" data-decimals="0">76</span><span class="unit">%</span></div>
-            <p class="metric-label">Tool-wire LLM tokens via MCP &mdash; 90% smaller peak context*</p>
+            <div class="metric-value">&minus;<span data-count-to="81" data-decimals="0">81</span><span class="unit">%</span></div>
+            <p class="metric-label">Tool-wire LLM tokens via MCP &mdash; 93% smaller peak context*</p>
           </div>
           <div>
-            <div class="metric-value"><span data-count-to="3.7" data-decimals="1">3.7</span><span class="unit">&times;</span></div>
-            <p class="metric-label">Fewer blocking swarm turns &mdash; 52ms warm boot, 0 broken writes*</p>
+            <div class="metric-value"><span data-count-to="5.4" data-decimals="1">5.4</span><span class="unit">&times;</span></div>
+            <p class="metric-label">Fewer blocking swarm turns &mdash; 32ms warm boot, 0 broken writes*</p>
           </div>
           <div>
             <div class="metric-value">Zero<span class="unit">-GC</span></div>
@@ -411,9 +411,9 @@ stdout "after-inner"</textarea>
                   <code>4.0&ndash;6.1 ms</code> <code>cchop --check</code> on 40-LOC files) and fight RAM-only rebasing.
                 </td>
                 <td class="why-col is-chop">
-                  Macro-free grammar + content-addressed <code>.chm</code>/<code>.chs</code> RAM caches:
-                  <strong>52 ms</strong> warm boot, <strong>3&ndash;9 ms</strong> verified merges,
-                  <strong>~85 ms</strong> same-file AST rebase.
+                  Macro-free grammar + in-RAM <code>.chm</code>/<code>.chs</code> (<code>skip_ir</code>) caches:
+                  <strong>32 ms</strong> warm boot, <strong>18 ms</strong> 24-mod check,
+                  <strong>44&ndash;50 ms</strong> same-file AST rebase.
                 </td>
               </tr>
               <tr>
@@ -572,11 +572,12 @@ stdout "after-inner"</textarea>
         <div class="agent-traits">
           <article class="agent-trait">
             <span class="agent-trait-label">01 · Measured Efficiency</span>
-            <h3>&minus;76% tokens, 3.7&times; fewer turns</h3>
+            <h3>&minus;81% tokens, 5.4&times; fewer turns</h3>
             <p>
               On the scripted 24-module LedgerGrid sprint, Single-Agent MCP cuts tool-wire tokens by
-              76% with 52ms warm boot, while a 4-worker Swarm trims peak context by 90% and
-              auto-rebases 3 concurrent edits to <code>router.ch</code> with 0 broken disk writes.
+              81% with 32ms warm boot, while a 2-turn composite 4-worker Swarm trims peak context by
+              93% (<code>2.6k</code> vs. <code>37.9k</code>) and cuts blocking turns <code>70 &rarr; 13</code>
+              with 0 broken disk writes.
             </p>
           </article>
 
@@ -812,15 +813,17 @@ context:
           </div>
 
           <p id="bench-baseline-note" class="mcp-bench-note">
-            <strong>Baseline &amp; Methodology:</strong> Deterministic scripted 7-stage engineering
-            sprint on <strong>LedgerGrid</strong> (24 modules, 1,563 LOC, 26 assertions &mdash; not
-            stochastic LLM sampling; wall-clock estimates model <code>~2s/LLM turn</code>).
+            <strong>Baseline &amp; Methodology:</strong> Warm median of 3 runs on the deterministic
+            scripted 7-stage <strong>LedgerGrid</strong> sprint (24 modules, 1,563 LOC, 26 assertions
+            &mdash; not stochastic LLM sampling; wall-clock estimates model <code>~2s/LLM turn</code>).
             <strong>Direct CLI baseline</strong> uses disk read/write + <code>rg</code> (ripgrep) +
             warm <code>chop build.ch -- --check</code> (<code>16 ms</code>/call) &amp;
-            <code>fmt.ch</code> (no LSP daemon). <strong>Token budget</strong> counts tool wire
-            payloads (<code>(req + resp bytes) / 4</code>, incl. MCP JSON-RPC framing) and excludes
-            the one-time Chop syntax &amp; MCP schema system prompt (<code>~2&ndash;4 KB</code>,
-            amortized once per session).
+            <code>fmt.ch</code> (no LSP daemon). <strong>Wire token budget</strong> counts tool
+            payloads (<code>(req + resp bytes) / 4</code>, incl. MCP JSON-RPC framing) separately
+            from the one-time compact <code>tools/list</code> schema (<code>4.5 KB / ~1,130 tok</code>
+            single; <code>32.2 KB / ~8,050 tok</code> across all 5 role-scoped swarm agents &mdash;
+            still <code>&minus;78%</code> single &amp; <code>&minus;59%</code> swarm total even
+            including schemas).
           </p>
         </div>
       </div>

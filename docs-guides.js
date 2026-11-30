@@ -868,7 +868,7 @@ $ ./chop build.ch -- app.ch --emit-llvm -o app.ll`,
         {
           kind: "note",
           title: "Zero disk thrashing during agent iteration",
-          body: "With `chop mcp.ch` (`~52 ms` warm native `.so` boot), agents batch compact outlines, patch AST nodes by `#id` (or atomically with `chop_patch_batch` / multi-entry `chop_rename`), type-check, and evaluate test snippets entirely in RAM — cutting total tokens by 76% (Single MCP) and peak per-agent context by 90% with 3.7× fewer critical-path turns (4-Worker Swarm) across our 24-module LedgerGrid sprint while flushing only clean, verified code to disk."
+          body: "With `chop mcp.ch` (`~32 ms` warm native `.so` boot, `~18 ms` warm 24-module `.chs` `skip_ir` checks), agents use composite 2-turn workflows (`chop_claim(return_context=true)` → `chop_patch_batch(eval, merge)`), compact `chop_refs(compact=true)`, and filtered `chop_module_api(filter=...)` entirely in RAM — cutting wire tokens by 81% (Single MCP) and peak per-agent context by 93% with 5.4× fewer critical-path turns (4-Worker Swarm, `70 → 13` turns, `19` calls) across our 24-module LedgerGrid sprint while flushing only clean, verified code to disk."
         },
         {
           kind: "important",
