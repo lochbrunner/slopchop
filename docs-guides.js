@@ -1,7 +1,7 @@
 /* ==========================================================================
    Chop Core Language & Toolchain Reference Guides (MSDN / Microsoft Learn Style)
-   Covers Core Language Features (5 guides) and Execution / Build / Pipeline /
-   Dev Tooling Approaches (4 guides). Loaded exclusively by docs.html.
+   Covers Core Language Features (6 guides) and Execution / Build / Pipeline /
+   Dev Tooling Approaches (5 guides). Loaded exclusively by docs.html.
    ========================================================================== */
 
 window.CHOP_DOCS_GUIDES = (() => {
@@ -11,8 +11,8 @@ window.CHOP_DOCS_GUIDES = (() => {
     {
       id: "language",
       label: "Language",
-      summary: "Core Chop language features: expression-oriented bindings, structural typing & reflection, zero-GC RAII ownership, static Send concurrency, lexical environments, and generics.",
-      items: ["syntax", "types", "ownership", "concurrency", "effects"]
+      summary: "Core Chop language features: expression-oriented bindings, structural typing & uniform `$obj` / `$fn` reflection, compile-time `$if` & idiomatic decorators, zero-GC RAII ownership, static Send concurrency, lexical environments, and generics.",
+      items: ["syntax", "types", "comptime", "ownership", "concurrency", "effects"]
     },
     {
       id: "toolchain",
@@ -141,16 +141,16 @@ n=7 (positive)`,
       navTitle: "Types & Reflection",
       title: "Structural Types, Unions & Reflection",
       tag: "TYPE",
-      summary: "Whole-program iterative specialization, structural type aliases, exhaustive union pattern matching, object spread, and compile-time `$obj` / `$fields_of` reflection.",
+      summary: "Whole-program iterative specialization, structural type aliases, exhaustive union pattern matching, object spread, and uniform `$obj` / `$fn` reflection.",
       meta: [
         { k: "Type System", v: "Structural + Specialized" },
         { k: "Unions", v: "Exhaustive match" },
-        { k: "Reflection", v: "Compile-Time ($obj)" },
-        { k: "Boilerplate", v: "Zero Derive Macros" }
+        { k: "Reflection", v: "Uniform $obj / $fn" },
+        { k: "Overhead", v: "Zero When Unused" }
       ],
       overview: [
         "Chop infers concrete types iteratively across your entire module graph inside the Specializer (`chop/specializer.ch`). You write concise, readable code without repeating obvious annotations, yet every function call, union branch, and field access is statically typed and monomorphized before LLVM code generation.",
-        "Instead of procedural derive macros or runtime RTTI, Chop provides first-class compile-time reflection (`$obj.members`, `$fields_of`). Generic functions like `std/text/json.ch`'s `stringify`, `std/sys/cli.ch`'s option parser, and `std/sys/ffi.ch`'s C-ABI `Struct` layout calculator inspect record fields, names, and types directly at specialization time."
+        "Instead of procedural derive macros or heavy RTTI, Chop provides first-class reflection with the `$` prefix for both **objects** (`$obj.members`, `$fields_of`) and **functions/closures** (`$fn`). Generic libraries like `std/text/json.ch`, `std/sys/cli.ch`, and `std/sys/ffi.ch` inspect record fields directly at specialization time, while higher-order decorators and tracers inspect `$fn` (`name`, `is_named`, `arity`, `variadic`, `params`) identically across the interpreter, Hybrid VM, and native LLVM binaries."
       ],
       tables: [
         {
@@ -161,7 +161,8 @@ n=7 (positive)`,
             ["`type Point := { x: f64, y: f64 }`", "Structural type alias", "Matches any object exporting `x: f64` and `y: f64` regardless of constructor name."],
             ["`match val { arm => ... }`", "Structural union match", "Narrows union variants statically by shape (`{ ok: T }` vs `{ err: string }`) with compile-time checking."],
             ["`{ ..base, extra :+ 1 }`", "Object spread & extension", "Composes new records from existing shapes while keeping fields strongly typed."],
-            ["`$obj.members`", "Compile-time reflection", "Iterates an object's exported fields (`member.name`, `member.type.name`, `member.value`, `member.isLast`) at specialization time."],
+            ["`$obj.members`", "Object reflection", "Iterates an object's exported fields (`member.name`, `member.type.name`, `member.value`, `member.isLast`) at specialization time."],
+            ["`$fn`", "Uniform function reflection", "Returns `{ name, is_named, arity, variadic, params }` for any function, method, or closure (`params` items expose `name`, `type.name`, `variadic`, `isLast`)."],
             ["`i8..i64`, `u8..u64`, `f32`, `f64`, `bool`, `string`", "Scalar primitives", "Unboxed native machine primitives lowered directly to LLVM scalar types."]
           ]
         }
@@ -169,11 +170,16 @@ n=7 (positive)`,
       remarks: [
         {
           kind: "note",
-          title: "Zero-cost monomorphization",
-          body: "Reflection loops over `$obj.members` are unrolled and specialized per concrete record shape during compilation, generating flat straight-line native code with zero runtime reflection metadata tables."
+          title: "Zero-cost monomorphization & opt-in function metadata",
+          body: "Reflection loops over `$obj.members` are unrolled per concrete record shape into flat straight-line native code. Function metadata globals for `$fn` are emitted only when a program actually uses reflection (`has_reflect`), adding zero overhead otherwise."
         },
         {
           kind: "important",
+          title: "No special-case magic for anonymous lambdas",
+          body: "Named functions (`add := (a, b) => ...`) and object methods (`greet :+ ...`) report `is_named = true` and `name = \"add\"` / `\"greet\"`. Anonymous inline lambdas (`x => x * 2`) honestly report `is_named = false` and `name = \"\"` — never stealing an outer variable name behind the scenes."
+        },
+        {
+          kind: "note",
           title: "Structural compatibility without inheritance hierarchies",
           body: "Chop favors composition (object spread + structural interfaces + `$Box(Interface)`) over class inheritance trees — keeping code easy for both humans and AI agents to refactor locally."
         }
@@ -210,9 +216,9 @@ error = division by zero`,
         value := match member.type.name {
             "i32"    => member.value
             "f32"    => member.value
-            "string" => "\"" + member.value + "\""
+            "string" => "\\"" + member.value + "\\""
         }
-        line := "  \"" + member.name + "\": " + value
+        line := "  \\"" + member.name + "\\": " + value
         stdout if member.isLast line else line + ","
     }
     stdout "}"
@@ -225,6 +231,42 @@ jsonify({ age: i32 :+ 42, name: string :+ "Ada", score: f32 :+ 12.5 })`,
   "score": 12.5
 }`,
           playgroundId: "reflection-jsonify"
+        },
+        {
+          title: "Uniform function reflection ($fn) on named functions, variadics, lambdas & methods",
+          desc: "Inspect any callable's name, arity, variadic status, and typed parameter list uniformly across interpreter, Hybrid VM, and LLVM.",
+          code: `inspect := f => {
+    m := $f
+    stdout s"name='\${m.name}' named=\${m.is_named} arity=\${m.arity} var=\${m.variadic}"
+    for p in m.params {
+        stdout s"  param \${p.name}:\${p.type.name} var=\${p.variadic} last=\${p.isLast}"
+    }
+}
+
+add := (a: i32, b: i32) => a + b
+inspect(add)
+
+sum_tail := (head: i32, ..rest) => head
+inspect(sum_tail)
+
+// Anonymous inline lambda honestly has is_named = false, name = ""
+inspect(x => x * 2)
+
+// Object method carries its method name
+greeter := { greet :+ who => s"hello \${who}" }
+m := greeter.greet
+inspect(m)`,
+          output: `name='add' named=1 arity=2 var=0
+  param a:i32 var=0 last=0
+  param b:i32 var=0 last=1
+name='sum_tail' named=1 arity=1 var=1
+  param head:i32 var=0 last=0
+  param rest:any var=1 last=1
+name='' named=0 arity=1 var=0
+  param x:any var=0 last=1
+name='greet' named=1 arity=1 var=0
+  param who:any var=0 last=1`,
+          playgroundId: "decorators-fn-reflect"
         },
         {
           title: "Composing records with type extensions",
@@ -242,9 +284,175 @@ stdout s"\${u.name} [\${u.role}]"`,
         }
       ],
       seeAlso: [
+        { kind: "guide", id: "language/comptime", label: "Comptime $if & Decorators" },
         { kind: "guide", id: "language/effects", label: "Effects & Generics" },
         { kind: "module", id: "text/json", label: "std/text/json.ch" },
         { kind: "module", id: "sys/ffi", label: "std/sys/ffi.ch" }
+      ]
+    },
+
+    "language/comptime": {
+      id: "language/comptime",
+      section: "language",
+      slug: "comptime",
+      navTitle: "Comptime $if & Decorators",
+      title: "Compile-Time $if, $args & Idiomatic Decorators",
+      tag: "CTFE",
+      summary: "Pre-resolution `$if` conditional compilation integrated with `$args` and `-D` flags, plus idiomatic higher-order decorators built on space-calls and uniform `$fn` reflection — zero `@` syntax.",
+      meta: [
+        { k: "Conditional Build", v: "$if / else $if / else" },
+        { k: "Build Flags", v: "$args & -D key[=val]" },
+        { k: "Pruning Phase", v: "Before $import & Types" },
+        { k: "Decorators", v: "Space-Call + $fn" }
+      ],
+      overview: [
+        "Across Chop, a leading `$` consistently marks compile-time constructs (`$import`, `$for`, `$args`, `$if`, `$obj`, `$fn`). Compile-time `$if` mirrors runtime `if` syntax so there is no separate preprocessor or attribute DSL, while evaluating strictly before `$import` resolution and type specialization — letting you gate test suites, platform modules, or debug helpers just like Rust's `#[cfg(test)]`.",
+        "Untaken `$if` branches are completely pruned from the AST: missing `$import` paths or disabled code inside an untaken branch are never loaded, specialized, or emitted. Absent `$args` fields evaluate falsy (`$if $args.test`), `$`-prefixed bindings (`$test := $args.test`) fold cleanly, and runtime or non-boolean conditions are rejected at compile time with `E0602`.",
+        "Instead of copying Python's `@decorator` syntax, Chop decorators are ordinary higher-order functions applied via Chop's uniform space-call syntax (`logged double`, `logged x => { ... }`, stacked `outer inner (a, b) => ...`, and parameterized `tagged(\"mul\") (a, b) => a * b`) paired with uniform `$fn` reflection."
+      ],
+      tables: [
+        {
+          id: "comptime-forms",
+          heading: "Compile-Time $if & $args Forms",
+          columns: ["Form", "Position / Trigger", "Behavior"],
+          rows: [
+            ["`$if cond { ... } else { ... }`", "Statement position", "Evaluated before `$import` resolution; splices taken bindings and `:+` exports directly into the enclosing scope."],
+            ["`val := $if a { x } else $if b { y } else { z }`", "Expression position", "Replaces the `$if` node with the chosen branch expression before specialization."],
+            ["`{ host :+ \"...\", $if $test { port :+ 9090 } }`", "Object literal item", "Conditionally includes or omits exported `:+` fields and private items inside record literals."],
+            ["`$test := $args.test`", "Comptime binding", "Binds a compile-time alias readable inside `$if`; missing `$args` fields evaluate falsy (`false`)."],
+            ["`-D test` / `-D mode=prod` / `-D level=2`", "`build.ch` CLI flags", "Populates `$args` (`bool`, `int`, or `string`) via `build(..., defines = [...])`, overriding `args = { ... }`."],
+            ["`$if runtime_flag { ... }` / `$if 42 { ... }`", "Static check (`E0602`)", "Compile-time error — `$if` conditions must be pure compile-time expressions evaluating to `bool`."]
+          ]
+        },
+        {
+          id: "decorator-forms",
+          heading: "Idiomatic Chop Decorator Patterns (No @ Syntax)",
+          columns: ["Pattern", "Desugars To", "Notes"],
+          rows: [
+            ["`traced := logged double`", "`logged(double)`", "`$fn.is_named` is `true` and `$fn.name` is `\"double\"`."],
+            ["`traced := logged x => { x * 2 }`", "`logged(x => { x * 2 })`", "Inline lambda honestly reports `$fn.is_named == false`, `$fn.name == \"\"`."],
+            ["`f := outer inner (a, b) => a + b`", "`outer(inner((a, b) => a + b))`", "Right-to-left decorator stacking using standard space-calls."],
+            ["`mul := tagged(\"mul\") (a, b) => a * b`", "`tagged(\"mul\")((a, b) => a * b)`", "Parameterized decorator space-call; `fmt.ch` preserves the space before `(a, b) =>`."]
+          ]
+        }
+      ],
+      remarks: [
+        {
+          kind: "important",
+          title: "Sound incremental caching across -D flag changes",
+          body: "The `.chm` (v4) dependency header records whether a module contains `$if`. Whenever a module uses `$if` or active `$args` / `-D` overrides, the compiler prunes `$if` with the current `$args` before resolving imports and bypasses stale `.chs` specialization entries — switching `-D test` on and off in the same cache directory is always exact."
+        },
+        {
+          kind: "note",
+          title: "Consistent across all 5 execution engines",
+          body: "`$if` pruning, `$args` / `-D` propagation, parameterized decorators, and `$fn` reflection behave identically across Stage 0 (`ichop`, `cchop` LLVM), Stage 1/2 self-hosted Hybrid VM (Tier 0 interpreter + Tier 1 `.so` JIT), and standalone LLVM AOT binaries."
+        }
+      ],
+      examples: [
+        {
+          title: "Conditional compilation with $if, $args & pruned $import",
+          desc: "Untaken `$if` branches never resolve `$import` or type-check; works in statement, expression, and object-field positions.",
+          code: `$args := {
+    test  :+ true
+    mode  :+ "prod"
+    level :+ 2
+}
+
+$test := $args.test
+$mode := $args.mode
+
+$if $test {
+    helper := x => x + 10
+    stdout s"test_on:\${helper(5)}"
+} else {
+    // Pruned before $import resolution and specialization!
+    missing := $import ./does_not_exist_comptime.ch
+    stdout unknown_var_never_checked
+}
+
+tier := $if $mode == "prod" && $args.level >= 2 {
+    "prod-hi"
+} else $if $mode == "prod" {
+    "prod-lo"
+} else {
+    "dev"
+}
+stdout s"tier:\${tier}"
+
+cfg := {
+    host :+ "localhost"
+    $if $test { port :+ 9090 } else { port :+ 80 }
+    $if !$args.absent_flag { tls :+ false }
+}
+stdout s"cfg:\${cfg.host}:\${cfg.port}:\${cfg.tls}"`,
+          output: `test_on:15
+tier:prod-hi
+cfg:localhost:9090:0`,
+          playgroundId: "comptime-if"
+        },
+        {
+          title: "Activating inline tests from build.ch via -D flags or build(args = ...)",
+          desc: "Toggle test blocks across entry files and imported modules without touching source files — like Rust's `#[cfg(test)]`.",
+          code: `# Production run / build: test block & test-only imports are completely stripped
+$ ./chop build.ch -- app.ch -o app
+
+# Test run: activate $if $args.test across entry and all imported modules
+$ ./chop build.ch -- app.ch -D test -D mode=prod --run
+
+# Or pass typed compile-time args programmatically from a custom build.ch
+# prog := build("app.ch", args = { test :+ true, level :+ 2 })`,
+          output: `test_on:15 (production binary contains zero test code or test imports)`
+        },
+        {
+          title: "Idiomatic, stacked & parameterized decorators with $fn reflection",
+          desc: "Write Python-style decorators in pure Chop without `@` syntax; inspect `$fn.is_named`, `$fn.name`, and `$fn.arity` cleanly.",
+          code: `logged := fn => {
+    meta := $fn
+    label := if meta.is_named meta.name else "<lambda>"
+    x => {
+        stdout s"-> \${label}(\${x})"
+        res := fn(x)
+        stdout s"<- \${label} = \${res}"
+        res
+    }
+}
+
+tagged := tag => fn => {
+    meta := $fn
+    (a, b) => {
+        stdout s"(\${tag} arity=\${meta.arity} named=\${meta.is_named})"
+        fn(a, b)
+    }
+}
+
+// 1. Named function preserves its own name
+double_named := x => x * 2
+traced_named := logged double_named
+stdout s"r1=\${traced_named(21)}"
+
+// 2. Inline anonymous lambda honestly reports is_named = false
+traced_inline := logged x => { x * 3 }
+stdout s"r2=\${traced_inline(7)}"
+
+// 3. Parameterized decorator with multi-param lambda
+mul := tagged("mul") (a, b) => a * b
+stdout s"r3=\${mul(6, 7)}"`,
+          output: `-> double_named(21)
+<- double_named = 42
+r1=42
+-> <lambda>(7)
+<- <lambda> = 21
+r2=21
+(mul arity=2 named=0)
+r3=42`,
+          playgroundId: "decorators-fn-reflect"
+        }
+      ],
+      seeAlso: [
+        { kind: "guide", id: "language/types", label: "Types & Reflection" },
+        { kind: "guide", id: "toolchain/build", label: "Build as Code & Cache" },
+        { kind: "guide", id: "language/effects", label: "Effects & Generics" },
+        { kind: "module", id: "dev/test", label: "std/dev/test.ch" }
       ]
     },
 
@@ -689,6 +897,7 @@ chop> fib(10)
             ["`./chop build.ch -- app.ch --check --all-errors --error-format llm`", "Type- and `Send`-check without linking, emitting agent-friendly diagnostics."],
             ["`./chop build.ch -- app.ch --emit-llvm`", "Print / emit generated LLVM IR (`.ll`) for inspection or parity testing."],
             ["`./chop build.ch -- app.ch --dump-typed`", "Invoke post-specializer `on_typed` hook to inspect all inferred types and spans."],
+            ["`./chop build.ch -- app.ch -D test -D mode=prod --run`", "Define compile-time `$args` flags (`key`, `key=bool`, `key=int`, `key=str`) for `$if` conditional compilation."],
             ["`./chop build.ch -- --run app.ch -- --flag=1`", "Compile/run immediately, forwarding flags after `--` to `app.ch`."],
             ["`./chop build.ch -- --clean-cache` / `--no-cache`", "Clear `$CHOP_CACHE_DIR` or bypass cache layers for a clean cold measurement."]
           ]
