@@ -173,7 +173,7 @@ stdout s"parallel sum = \${total.load()}"`,
       safeMeta: "cchop -O2 · 4 OS threads · 0 GC pauses",
       unsafeCode: `thread := $import std/sync/thread.ch
 
-// Thread-local mutable heap cell — statically !Send
+// Thread-local mutable heap cell — not Send
 total := heap(0)
 
 thread.scope(s => {
@@ -839,7 +839,7 @@ full-project check: PASS · claims released · ready for chop_flush(format="nati
       safetyBtn.classList.toggle("is-error-mode", isErr);
       safetyBtn.textContent = isErr
         ? "Show safe Send"
-        : "Check !Send";
+        : "Check thread safety";
 
       tabs.forEach((btn) => {
         const active = btn.dataset.exampleTab === activeKey;
@@ -2424,7 +2424,7 @@ greet("Chop")`);
           name: "main.ch",
           content: `thread := $import std/sync/thread.ch
 
-// Thread-local mutable heap cell — statically !Send
+// Thread-local mutable heap cell — not Send
 total := heap(0)
 
 thread.scope(s => {
@@ -2873,7 +2873,7 @@ stdout run()
             body: `worker-a: chop_claim(file: "router.ch", target: "#12")\nworker-b: chop_claim(file: "router.ch", target: "#19")`
           },
           {
-            label: "Shared RAM Trunk (rev 4)",
+            label: "Shared In-Memory Trunk (rev 4)",
             meta: "200 OK · disjoint",
             cls: "is-ok",
             body: `CLAIMED router.ch#12 -> worker-a (ttl 300s)\nCLAIMED router.ch#19 -> worker-b (ttl 300s)\nCoW overlays branched from trunk_rev=4`
@@ -2883,7 +2883,7 @@ stdout run()
       {
         kicker: "02 / GUARDRAIL · SPECIALIZER GATE",
         file: "router.ch#19 · worker-b overlay",
-        headline: "!Send data race caught before reaching Shared Trunk.",
+        headline: "Thread-safety data race caught before reaching Shared Trunk.",
         desc:
           "<code>worker-b</code> patches <code>[#19]</code> to capture thread-local <code>heap(0)</code> across threads. <code>LlmReporter</code> rejects it with <code>E0503</code> &amp; <code>enclosing: [#19]</code>.",
         revBadge: "E0503 · trunk rev 4 safe",
@@ -2901,16 +2901,16 @@ stdout run()
           },
           {
             id: "[#19] handle_metrics",
-            owner: "E0503 !Send · worker-b",
+            owner: "E0503 Send · worker-b",
             ownerCls: "is-err",
             cls: "is-err",
-            code: `handle_metrics :+ jobs => {\n    hits := heap(0)  // !Send\n    t := thread.spawn(() => hits + 1)\n    t.join()\n}`
+            code: `handle_metrics :+ jobs => {\n    hits := heap(0)  // thread-local\n    t := thread.spawn(() => hits + 1)\n    t.join()\n}`
           }
         ],
         traces: [
           {
             label: "worker-b → chop_patch (router.ch#19)",
-            meta: "in-RAM check",
+            meta: "in-memory check",
             cls: "",
             body: `chop_patch(file: "router.ch", target: "#19", op: "replace", ...)`
           },
@@ -2960,7 +2960,7 @@ stdout run()
             label: "Specializer Check",
             meta: "0 errors · .chs cached",
             cls: "is-ok",
-            body: `CHECK_OK overlay_rev=5 (base_rev=4, 1 peer merge pending)\n0 ownership errors · 0 !Send violations`
+            body: `CHECK_OK overlay_rev=5 (base_rev=4, 1 peer merge pending)\n0 ownership errors · 0 thread-safety violations`
           }
         ]
       },
@@ -2999,7 +2999,7 @@ stdout run()
             body: `chop_merge(message: "Add atomic metrics counter (#19)")`
           },
           {
-            label: "Shared RAM Trunk Committed",
+            label: "Shared In-Memory Trunk Committed",
             meta: "rev 4 → 5 → 6",
             cls: "is-ok",
             body: `MERGED trunk_rev=6 (auto_rebased=1 AST node, conflicts=0)\nSYNC_DELTA: [rev 5] worker-a updated router.ch#12\nClaims released · Ready for chop_flush(format: "chop")`
@@ -4999,7 +4999,7 @@ total := atomic.AtomicI64(0)
             j.acc.fetch_add(c)
         })
     }
-} // s.~ auto-joins; !Send checked
+} // s.~ auto-joins; Send checked
 
 stdout s"primes=\${total.load()}"`
       }

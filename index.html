@@ -3,15 +3,15 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Chop — AST-Native Language &amp; RAM-Trunk Runtime</title>
+  <title>Chop — AST-Native Language &amp; In-Memory Swarm Runtime</title>
   <meta
     name="description"
-    content="An AST-native language and RAM-trunk runtime built for concurrent AI swarms and humans — deterministic RAII, compile-time !Send safety, conflict-free [#id] patching, 1.14× Rust LLVM speed, and zero-GC C-FFI."
+    content="An AST-native language with a live in-memory workspace built for concurrent AI swarms and humans — pairing deterministic RAII, compile-time thread safety, and native LLVM speed with conflict-free [#id] patching."
   />
-  <meta property="og:title" content="Chop — AST-Native Language &amp; RAM-Trunk Runtime" />
+  <meta property="og:title" content="Chop — AST-Native Language &amp; In-Memory Swarm Runtime" />
   <meta
     property="og:description"
-    content="An AST-native language and RAM-trunk runtime built for concurrent AI swarms and humans — pairing 32ms warm RAM-trunk MCP rebasing with deterministic RAII, static !Send checks, 1.14× Rust native speed, and zero-GC C-FFI."
+    content="An AST-native language with a live in-memory workspace built for concurrent AI swarms and humans — pairing 32ms warm in-memory MCP rebasing with deterministic RAII, compile-time thread safety, and 1.14× Rust native speed."
   />
   <meta property="og:type" content="website" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -117,7 +117,7 @@
           <div class="hero-kicker">
             <span>AST-Native</span>
             <span class="sep">/</span>
-            <span>RAM-Trunk MCP</span>
+            <span>In-Memory MCP</span>
             <span class="sep">/</span>
             <span>Zero-GC LLVM</span>
           </div>
@@ -127,9 +127,9 @@
           </h1>
 
           <p class="hero-subtitle">
-            An AST-native language and RAM-trunk runtime built for concurrent AI swarms and
-            humans — pairing deterministic RAII, static <code>!Send</code> thread safety, and
-            native LLVM speed with conflict-free <code>[#id]</code> patching and zero-GC C-FFI.
+            An AST-native language with a live in-memory workspace built for concurrent AI swarms
+            and humans &mdash; pairing deterministic RAII and native LLVM speed with conflict-free
+            <code>[#id]</code> patching.
           </p>
         </div>
 
@@ -236,7 +236,7 @@
           <h2 class="section-title">Run real Chop right in your browser.</h2>
           <p class="section-lead">
             Edit and execute five runnable examples directly on <code>chop_wasm</code> &mdash;
-            deterministic RAII, compile-time <code>!Send</code> rejection, structured async, and
+            deterministic RAII, compile-time thread safety, structured async, and
             zero-macro reflection.
           </p>
         </div>
@@ -381,7 +381,7 @@ stdout "after-inner"</textarea>
       <div class="container">
         <div class="section-header">
           <span class="eyebrow">Why a New Language?</span>
-          <h2 class="section-title">Why a RAM-trunk AST runtime can&rsquo;t just sit on Python or Rust.</h2>
+          <h2 class="section-title">Why an in-memory AST workspace can&rsquo;t just sit on Python or Rust.</h2>
           <p class="section-lead">
             Sub-100ms semantic AST rebasing and static multi-agent guardrails require language-level
             constraints that existing ecosystems cannot retrofit without breaking compatibility.
@@ -400,7 +400,7 @@ stdout "after-inner"</textarea>
             </thead>
             <tbody>
               <tr>
-                <td class="why-dim">Sub-100ms RAM AST rebasing</td>
+                <td class="why-dim">Sub-100ms in-memory AST rebasing</td>
                 <td class="why-col">
                   Dynamic imports, <code>exec</code>, and monkey-patching prevent sound whole-graph
                   static type verification before execution.
@@ -408,7 +408,7 @@ stdout "after-inner"</textarea>
                 <td class="why-col">
                   Proc macros, <code>build.rs</code>, and heavy monomorphization slow incremental
                   checks (<code>58&ndash;68 ms</code> <code>rustc --emit=metadata</code> vs.
-                  <code>4.0&ndash;6.1 ms</code> <code>cchop --check</code> on 40-LOC files) and fight RAM-only rebasing.
+                  <code>4.0&ndash;6.1 ms</code> <code>cchop --check</code> on 40-LOC files) and fight in-memory rebasing.
                 </td>
                 <td class="why-col is-chop">
                   Macro-free grammar + in-RAM <code>.chm</code>/<code>.chs</code> (<code>skip_ir</code>) caches:
@@ -419,7 +419,7 @@ stdout "after-inner"</textarea>
               <tr>
                 <td class="why-dim">Static ownership &amp; concurrency</td>
                 <td class="why-col">
-                  No compile-time ownership or <code>!Send</code> guardrails; the GIL serializes CPU
+                  No compile-time ownership or thread-safety guardrails; the GIL serializes CPU
                   threads (<code>47&times;</code> slower on 4 cores).
                 </td>
                 <td class="why-col">
@@ -427,7 +427,7 @@ stdout "after-inner"</textarea>
                   <code>Arc&lt;Mutex&lt;T&gt;&gt;</code> churn consume LLM repair turns.
                 </td>
                 <td class="why-col is-chop">
-                  Lexical <code>~</code> RAII + static <code>!Send</code> rejection with
+                  Lexical <code>~</code> RAII + compile-time <code>Send</code> safety with
                   <strong>zero lifetime annotations</strong> and structured <code>LlmReporter</code> fixes.
                 </td>
               </tr>
@@ -442,8 +442,8 @@ stdout "after-inner"</textarea>
                   per-agent git worktrees.
                 </td>
                 <td class="why-col is-chop">
-                  Shared RAM trunk with <code>[#id]</code> node claims, private CoW overlays,
-                  disjoint same-file AST rebase, and <strong>0</strong> broken disk writes.
+                  Shared in-memory workspace with <code>[#id]</code> node claims, private CoW
+                  overlays, disjoint same-file AST rebase, and <strong>0</strong> broken disk writes.
                 </td>
               </tr>
               <tr>
@@ -474,7 +474,7 @@ stdout "after-inner"</textarea>
           <h2 class="section-title">Made for agents as first-class citizens.</h2>
           <p class="section-lead">
             Multiple AI agents and your human IDE operate concurrently on one shared,
-            AST-indexed RAM trunk — no brittle line diffs, no merge conflicts.
+            AST-indexed in-memory workspace &mdash; no brittle line diffs, no merge conflicts.
           </p>
         </div>
 
@@ -491,7 +491,7 @@ stdout "after-inner"</textarea>
               fill="none"
               xmlns="http://www.w3.org/2000/svg"
               role="img"
-              aria-label="High-level architecture diagram showing Agent Worker 1, Agent Worker 2, and Human IDE connecting via advisory AST claims and atomic semantic rebase to a Shared Verified RAM Trunk gated by the Chop Specializer, flushing to clean Chop source, cached IR, or native LLVM binaries."
+              aria-label="High-level architecture diagram showing Agent Worker 1, Agent Worker 2, and Human IDE connecting via advisory AST claims and atomic semantic rebase to a Shared Verified In-Memory Trunk gated by the Chop Specializer, flushing to clean Chop source, cached IR, or native LLVM binaries."
             >
               <defs>
                 <marker id="arr-ink" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
@@ -534,17 +534,17 @@ stdout "after-inner"</textarea>
               <rect x="708" y="117" width="148" height="22" fill="#FFFFFF" stroke="#0F1115" stroke-opacity="0.08" />
               <text x="782" y="132" text-anchor="middle" fill="#4A505C" font-family="JetBrains Mono, monospace" font-size="10.5">shared live state</text>
 
-              <!-- Tier 2: Shared Verified RAM Trunk -->
+              <!-- Tier 2: Shared Verified In-Memory Trunk -->
               <rect x="20" y="160" width="900" height="96" fill="#FFFFFF" stroke="#0F1115" stroke-opacity="0.28" />
               <rect x="20" y="160" width="4" height="96" fill="#D44A26" />
 
-              <text x="42" y="186" fill="#D44A26" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="500" letter-spacing="0.06em">CHOP MCP SWARM DAEMON · ZERO-DISK RAM WORKSPACE</text>
-              <text x="42" y="212" fill="#0F1115" font-family="Inter, sans-serif" font-size="18" font-weight="600">Shared Verified RAM Trunk (rev N → N+1)</text>
+              <text x="42" y="186" fill="#D44A26" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="500" letter-spacing="0.06em">CHOP MCP SWARM DAEMON · LIVE IN-MEMORY WORKSPACE</text>
+              <text x="42" y="212" fill="#0F1115" font-family="Inter, sans-serif" font-size="18" font-weight="600">Shared Verified In-Memory Trunk (rev N → N+1)</text>
               <text x="42" y="236" fill="#4A505C" font-family="Inter, sans-serif" font-size="13">Advisory AST claims, disjoint semantic merges, and instant LlmReporter feedback</text>
 
               <rect x="614" y="176" width="286" height="64" fill="#F8F8F7" stroke="#0F1115" stroke-opacity="0.14" />
               <text x="630" y="198" fill="#0F1115" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="500" letter-spacing="0.05em">SPECIALIZER GATE · ZERO GC</text>
-              <text x="630" y="220" fill="#4A505C" font-family="JetBrains Mono, monospace" font-size="11.5">Ownership · Types · !Send</text>
+              <text x="630" y="220" fill="#4A505C" font-family="JetBrains Mono, monospace" font-size="11.5">Ownership · Types · Send</text>
 
               <!-- Connectors Tier 2 -> Tier 3 -->
               <line x1="158" y1="256" x2="158" y2="302" stroke="#4A505C" stroke-width="1.25" marker-end="url(#arr-ink)" />
@@ -586,15 +586,16 @@ stdout "after-inner"</textarea>
             <span class="agent-trait-label">02 · LLM Cold-Start Mitigation</span>
             <h3>Machine-actionable LlmReporter fixes</h3>
             <p>
-              Single-owner moves, RAII <code>~</code> destructors, and static <code>!Send</code>
-              checks emit compact, deterministic diagnostics with exact fix guidance and enclosing
-              <code>[#id]</code> AST handles so unfamiliar LLMs self-correct in one turn.
+              Single-owner moves, RAII <code>~</code> destructors, and compile-time
+              <code>Send</code> checks emit compact, deterministic diagnostics with exact fix
+              guidance and enclosing <code>[#id]</code> AST handles so unfamiliar LLMs self-correct
+              in one turn.
             </p>
           </article>
 
           <article class="agent-trait">
             <span class="agent-trait-label">03 · Humans in Sync</span>
-            <h3>One RAM trunk for IDEs &amp; swarms</h3>
+            <h3>One live workspace for IDEs &amp; swarms</h3>
             <p>
               Connect VS Code via <code>chop lsp.ch --connect</code> to the same swarm daemon to
               see active agent AST claims on hover and review clean semantic merges.
@@ -699,7 +700,7 @@ context:
         <div class="pillars-grid">
           <article class="pillar-cell">
             <span class="pillar-num">01</span>
-            <h3 class="pillar-title">Deterministic RAII &amp; Static !Send</h3>
+            <h3 class="pillar-title">Deterministic RAII &amp; Thread Safety</h3>
             <p class="pillar-desc">
               Single-owner moves, lexical <code>~</code> destructors, <code>scope.defer</code>, and
               compile-time <code>thread.Scope()</code> checks reclaim resources deterministically
@@ -904,8 +905,8 @@ context:
             <span>Chop</span>
           </a>
           <p>
-            An AST-native language and RAM-trunk runtime built for concurrent AI swarms and humans
-            &mdash; deterministic RAII, static <code>!Send</code> safety, native LLVM, and zero-GC C-FFI.
+            An AST-native language with a live in-memory workspace built for concurrent AI swarms
+            and humans &mdash; deterministic RAII, compile-time thread safety, and native LLVM speed.
           </p>
         </div>
 
@@ -934,7 +935,7 @@ context:
             <h3>Project</h3>
             <ul>
               <li><a href="https://github.com/lochbrunner/slopchop" target="_blank" rel="noopener noreferrer">GitHub Repository</a></li>
-              <li><a href="./playground.html?ex=send-safety">Live !Send Demo</a></li>
+              <li><a href="./playground.html?ex=send-safety">Live Thread-Safety Demo</a></li>
               <li><a href="./agents.html#mcp-catalog">21 MCP Tools</a></li>
             </ul>
           </div>
@@ -942,8 +943,8 @@ context:
       </div>
 
       <div class="footer-bottom">
-        <span>Chop &mdash; AST-Native Language &amp; RAM-Trunk Runtime</span>
-        <span>RAM-Trunk MCP · Zero-GC C-FFI · Hybrid &amp; Native LLVM</span>
+        <span>Chop &mdash; AST-Native Language &amp; In-Memory Swarm Runtime</span>
+        <span>In-Memory MCP · Deterministic RAII · Hybrid &amp; Native LLVM</span>
       </div>
     </div>
   </footer>
