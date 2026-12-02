@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>For Agents (MCP) — Chop (AST-Native Language &amp; RAM-Trunk Runtime)</title>
+  <title>For Agents (MCP &amp; Lean 4) — Chop (AST-Native Systems Language)</title>
   <meta
     name="description"
-    content="Chop is built for AI agents as first-class citizens: 21 AST-indexed MCP tools, isolated per-agent copy-on-write RAM overlays, advisory AST claims, atomic semantic merges, and measured benchmarks vs. Direct CLI."
+    content="Chop is built for AI agents as first-class citizens: 22 AST-indexed MCP tools, live Lean 4 formal verification in RAM (chop_verify), isolated copy-on-write overlays, advisory AST claims, and measured benchmarks vs. Direct CLI."
   />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -103,21 +103,22 @@
         <span class="eyebrow">Agent-First Architecture</span>
         <h1 class="subhero-title">Made for agents as first-class citizens<span class="accent-period">.</span></h1>
         <p class="subhero-lead">
-          Chop ships a 21-tool AST-indexed MCP server (<code>chop mcp.ch</code>, <code>32 ms</code>
-          warm native boot) and a shared multi-agent RAM workspace directly inside the compiler —
-          up to 81% fewer wire tokens, 93% smaller peak context per agent, and 5.4&times; fewer
-          critical-path turns than direct file + CLI workflows.
+          Chop ships a 22-tool AST-indexed MCP server (<code>chop mcp.ch</code>, <code>32 ms</code>
+          warm native boot) with live Lean 4 formal verification (<code>chop_verify</code>) and a
+          shared multi-agent in-memory workspace directly inside the compiler — up to 81% fewer wire
+          tokens, 93% smaller peak context per agent, and 5.4&times; fewer critical-path turns than
+          direct file + CLI workflows.
         </p>
         <div class="subhero-actions">
-          <a class="btn btn-primary" href="#mcp-benchmarks">
-            <span>View MCP Benchmarks</span>
+          <a class="btn btn-primary" href="#lean-verify">
+            <span>Lean 4 Verification in RAM</span>
             <span class="btn-arrow" aria-hidden="true">&rarr;</span>
           </a>
-          <a class="btn btn-secondary" href="#mcp-workflow">
-            Inspect Swarm Protocol
+          <a class="btn btn-secondary" href="#mcp-benchmarks">
+            View MCP Benchmarks
           </a>
           <a class="btn btn-secondary" href="#mcp-catalog">
-            Browse All 21 Tools
+            Browse All 22 Tools
           </a>
         </div>
       </div>
@@ -259,6 +260,195 @@
           advantage compounds rapidly once a task involves multi-file exploration, cross-file
           refactoring, iterative check/eval loops, or parallel agents.
         </p>
+      </div>
+    </section>
+
+    <!-- Formal Verification in RAM with Lean 4 (`chop_verify` + `verify.ch`) -->
+    <section id="lean-verify" class="section section-divider reveal" aria-label="Formal verification in RAM with Lean 4">
+      <div class="container">
+        <div class="section-header">
+          <span class="eyebrow">Formal Verification in RAM · Lean 4</span>
+          <h2 class="section-title">Catch bugs that pass type checks and unit tests.</h2>
+          <p class="section-lead">
+            <code>chop_verify</code> automatically translates pure Chop functions directly from the
+            live AST in RAM into Lean 4 (mathematical <code>Int</code> or bit-exact 64-bit
+            <code>Int64</code> with <code>BVDecide</code>), proves embedded <code>lean</code> &amp;
+            <code># Spec</code> theorems, rejects <code>sorry</code>/<code>axiom</code> shortcuts,
+            and returns concrete counterexamples before an agent ever merges or flushes to disk.
+          </p>
+        </div>
+
+        <!-- Closed-Loop Verification Architecture Diagram -->
+        <div class="agent-graph-card verify-diagram-card">
+          <div class="agent-graph-bar">
+            <span class="agent-console-title">Closed-Loop Formal Verification in RAM</span>
+            <span class="agent-console-meta">chop_patch &rarr; chop_verify &rarr; Lean 4.36 (BVDecide / omega / grind)</span>
+          </div>
+
+          <div class="agent-graph-stage">
+            <svg
+              class="agent-graph-svg"
+              viewBox="0 0 940 390"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+              role="img"
+              aria-label="Architecture diagram showing an AI agent editing Chop code in RAM with chop_patch, auto-extracting the live Chop AST directly into Lean 4 via chop_verify, either returning a concrete 64-bit counterexample back to chop_patch in RAM or proving all 2 to the 320 states with 0 sorry before chop_merge and chop_flush."
+            >
+              <defs>
+                <marker id="v-arr-ink" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M1 1.2L7 4L1 6.8" stroke="#4A505C" stroke-width="1.3" fill="none" stroke-linecap="square" />
+                </marker>
+                <marker id="v-arr-accent" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M1 1.2L7 4L1 6.8" stroke="#D44A26" stroke-width="1.3" fill="none" stroke-linecap="square" />
+                </marker>
+                <marker id="v-arr-ok" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M1 1.2L7 4L1 6.8" stroke="#1A7F37" stroke-width="1.3" fill="none" stroke-linecap="square" />
+                </marker>
+              </defs>
+
+              <!-- Tier 1: Live RAM Pipeline (3 boxes x 244px + 2 gaps x 84px) -->
+              <rect x="20" y="18" width="244" height="90" fill="#FFFFFF" stroke="#0F1115" stroke-opacity="0.18" />
+              <rect x="20" y="18" width="244" height="2" fill="#0F1115" />
+              <text x="36" y="42" fill="#4A505C" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="500" letter-spacing="0.06em">01 · AI AGENT IN RAM</text>
+              <text x="36" y="66" fill="#0F1115" font-family="Inter, sans-serif" font-size="15" font-weight="600">chop_patch + chop_eval</text>
+              <text x="36" y="89" fill="#727887" font-family="JetBrains Mono, monospace" font-size="11">0 type errors · tests PASS</text>
+
+              <!-- Arrow 1 -> 2 -->
+              <line x1="264" y1="63" x2="344" y2="63" stroke="#4A505C" stroke-width="1.25" marker-end="url(#v-arr-ink)" />
+              <text x="306" y="53" text-anchor="middle" fill="#4A505C" font-family="JetBrains Mono, monospace" font-size="10">AST in RAM</text>
+
+              <rect x="348" y="18" width="244" height="90" fill="#FFFFFF" stroke="#0F1115" stroke-opacity="0.18" />
+              <rect x="348" y="18" width="244" height="2" fill="#D44A26" />
+              <text x="364" y="42" fill="#D44A26" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="500" letter-spacing="0.06em">02 · SINGLE SOURCE OF TRUTH</text>
+              <text x="364" y="66" fill="#0F1115" font-family="Inter, sans-serif" font-size="15" font-weight="600">Live Chop AST + Specs</text>
+              <text x="364" y="89" fill="#727887" font-family="JetBrains Mono, monospace" font-size="11">escrow_settlement.ch · /// lean</text>
+
+              <!-- Arrow 2 -> 3 -->
+              <line x1="592" y1="63" x2="672" y2="63" stroke="#D44A26" stroke-width="1.25" marker-end="url(#v-arr-accent)" />
+              <text x="634" y="53" text-anchor="middle" fill="#D44A26" font-family="JetBrains Mono, monospace" font-size="10" font-weight="500">chop_verify</text>
+
+              <rect x="676" y="18" width="244" height="90" fill="#FDF1ED" stroke="#D44A26" stroke-opacity="0.35" />
+              <rect x="676" y="18" width="244" height="2" fill="#D44A26" />
+              <text x="692" y="42" fill="#D44A26" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="500" letter-spacing="0.06em">03 · AUTO-EXTRACTED MODEL</text>
+              <text x="692" y="66" fill="#0F1115" font-family="Inter, sans-serif" font-size="15" font-weight="600">Lean 4.36 + BVDecide</text>
+              <text x="692" y="89" fill="#4A505C" font-family="JetBrains Mono, monospace" font-size="11">bit-exact Int64 · 0 sorry gate</text>
+
+              <!-- Branch Connectors from Box 3 (x=798, y=108) -->
+              <path d="M798 108 V134 H390 V156" stroke="#D44A26" stroke-width="1.25" fill="none" marker-end="url(#v-arr-accent)" />
+              <line x1="798" y1="134" x2="798" y2="156" stroke="#1A7F37" stroke-width="1.25" marker-end="url(#v-arr-ok)" />
+
+              <!-- Feedback loop from Bug Caught back UP to AI Agent (x=142, zero crossings!) -->
+              <line x1="142" y1="160" x2="142" y2="112" stroke="#D44A26" stroke-width="1.35" stroke-dasharray="4 3" marker-end="url(#v-arr-accent)" />
+              <rect x="28" y="124" width="228" height="21" fill="#FFFFFF" stroke="#D44A26" stroke-opacity="0.28" />
+              <text x="142" y="138" text-anchor="middle" fill="#D44A26" font-family="JetBrains Mono, monospace" font-size="10" font-weight="500">fix via chop_patch (0 disk writes)</text>
+
+              <!-- Tier 2 Left: Bug Caught (Counterexample) -->
+              <rect x="20" y="160" width="484" height="96" fill="#FFFCFB" stroke="#D44A26" stroke-opacity="0.38" />
+              <rect x="20" y="160" width="4" height="96" fill="#D44A26" />
+              <text x="38" y="185" fill="#D44A26" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="500" letter-spacing="0.05em">BUG CAUGHT IN RAM · VERIFY_COUNTEREXAMPLE (1.05s)</text>
+              <text x="38" y="210" fill="#0F1115" font-family="Inter, sans-serif" font-size="15.5" font-weight="600">Concrete 64-bit wraparound returned to agent</text>
+              <text x="38" y="235" fill="#4A505C" font-family="JetBrains Mono, monospace" font-size="11">platform_bal = 9223372036854775807, fee = ... &rarr; wraps to -2</text>
+
+              <!-- Tier 2 Right: Mathematically Proved -->
+              <rect x="536" y="160" width="384" height="96" fill="#F4FBF6" stroke="#1A7F37" stroke-opacity="0.34" />
+              <rect x="536" y="160" width="4" height="96" fill="#1A7F37" />
+              <text x="554" y="185" fill="#1A7F37" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="500" letter-spacing="0.05em">PROVED · VERIFY_OK · 0 SORRY (3.34s)</text>
+              <text x="554" y="210" fill="#0F1115" font-family="Inter, sans-serif" font-size="15.5" font-weight="600">All 2&#179;&#178;&#8304; 64-bit ledger states verified</text>
+              <text x="554" y="235" fill="#4A505C" font-family="JetBrains Mono, monospace" font-size="11">exact conservation · fee bounds · tenant isolation</text>
+
+              <!-- Connector Tier 2 Right -> Tier 3 Right -->
+              <line x1="728" y1="256" x2="728" y2="302" stroke="#1A7F37" stroke-width="1.3" marker-end="url(#v-arr-ok)" />
+              <rect x="646" y="269" width="164" height="21" fill="#FFFFFF" stroke="#1A7F37" stroke-opacity="0.28" />
+              <text x="728" y="283" text-anchor="middle" fill="#1A7F37" font-family="JetBrains Mono, monospace" font-size="10" font-weight="500">chop_merge / chop_flush</text>
+
+              <!-- Tier 3 Left: Contrast Without chop_verify -->
+              <rect x="20" y="306" width="484" height="66" fill="#FAFAF9" stroke="#0F1115" stroke-opacity="0.16" stroke-dasharray="4 3" />
+              <text x="38" y="329" fill="#727887" font-family="JetBrains Mono, monospace" font-size="10.5" letter-spacing="0.04em">WITHOUT CHOP_VERIFY (TYPES + UNIT TESTS ALONE)</text>
+              <text x="38" y="352" fill="#4A505C" font-family="Inter, sans-serif" font-size="13.5" font-weight="500">0 type errors &middot; $100 unit test passes &middot; ships silent Int64 wraparound</text>
+
+              <!-- Tier 3 Right: Verified Trunk / Native Binary -->
+              <rect x="536" y="306" width="384" height="66" fill="#FFFFFF" stroke="#0F1115" stroke-opacity="0.22" />
+              <text x="554" y="329" fill="#1A7F37" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="500" letter-spacing="0.04em">VERIFIED OUTPUT · ZERO BROKEN DISK WRITES</text>
+              <text x="554" y="352" fill="#0F1115" font-family="Inter, sans-serif" font-size="14" font-weight="600">Shared Trunk &rarr; Native LLVM Binary (-O2)</text>
+            </svg>
+          </div>
+
+          <div class="agent-graph-foot">
+            <span>Real recorded run on <code>examples/verify/escrow_settlement.ch</code> with <code>chop mcp.ch</code> + Lean 4.36.0.</span>
+            <a class="qs-link" href="./docs.html#library/dev/verify">Read std/dev/verify.ch API &rarr;</a>
+          </div>
+        </div>
+
+        <!-- Interactive 4-Step Real Escrow Settlement MCP + Lean 4 Trace -->
+        <div class="agent-shell">
+          <div id="lean-steps" class="agent-steps" role="tablist" aria-label="4-step Lean 4 formal verification trace"></div>
+
+          <div class="agent-console" aria-live="polite">
+            <div class="agent-console-bar">
+              <span id="lean-console-title" class="agent-console-title"></span>
+              <span id="lean-console-meta" class="agent-console-meta"></span>
+            </div>
+
+            <div id="lean-console-pane" class="agent-console-pane">
+              <div>
+                <div class="agent-block-label">MCP Tool Call (Live RAM Overlay)</div>
+                <pre class="agent-pre"><code id="lean-req-code"></code></pre>
+              </div>
+              <div>
+                <div class="agent-block-label">Live Chop Compiler &amp; Lean 4 Kernel Response</div>
+                <pre class="agent-pre"><code id="lean-res-code"></code></pre>
+              </div>
+            </div>
+
+            <div class="agent-console-foot">
+              <div id="lean-cli-cmd" class="agent-cli-cmd">
+                <span class="prompt">$</span> ./chop verify.ch -- examples/verify/escrow_settlement.ch
+              </div>
+              <button
+                id="lean-cli-copy"
+                type="button"
+                class="icon-btn"
+                data-copy-code="./chop verify.ch -- examples/verify/escrow_settlement.ch"
+              >Copy</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Concrete Benefits -->
+        <div class="agent-traits">
+          <article class="agent-trait">
+            <span class="agent-trait-label">01 · Beyond Unit Tests</span>
+            <h3>All 2&#179;&#178;&#8304; states, not 3 test cases</h3>
+            <p>
+              Unit tests check happy paths like <code>$100 @ 2.5%</code>. Lean 4&rsquo;s
+              <code>BVDecide</code> and <code>omega</code> catch 64-bit signed integer wraparound,
+              off-by-one parallel range gaps, and prefix-auth bypasses (<code>"acme"</code> vs.
+              <code>"acme_corp"</code>) across every possible input.
+            </p>
+          </article>
+
+          <article class="agent-trait">
+            <span class="agent-trait-label">02 · Zero Model Drift</span>
+            <h3>Derived straight from Chop&rsquo;s AST</h3>
+            <p>
+              Hand-writing a separate Lean model lets proofs drift from the real code.
+              <code>std/dev/verify.ch</code> auto-extracts every pure Chop function and bit-exact
+              64-bit literal directly from the live AST snapshot so implementation and proof stay in
+              lockstep.
+            </p>
+          </article>
+
+          <article class="agent-trait">
+            <span class="agent-trait-label">03 · Uncheatable Agent Loop</span>
+            <h3>Rejects <code>sorry</code> &amp; <code>axiom</code> in RAM</h3>
+            <p>
+              LLMs cannot hallucinate or hand-wave a passing proof: <code>chop_verify</code> treats
+              any <code>sorry</code>, <code>admit</code>, or untrusted <code>axiom</code> as a
+              failure, returning exact counterexamples or Lean tactic goals until the fix is proven
+              before merge.
+            </p>
+          </article>
+        </div>
       </div>
     </section>
 
@@ -414,7 +604,7 @@
               <p>
                 Bounded in-RAM <code>.chs</code> caches skip IR section decoding on
                 <code>check_only</code> hits (<code>130 ms &rarr; 17.9 ms</code>, <code>7.3&times;</code>
-                faster) while preserving full <code>!Send</code> and simplifier checks; deduplicated
+                faster) while preserving full <code>Send</code> thread-safety and simplifier checks; deduplicated
                 DAG traversal cuts warm <code>chop_deps</code> <code>28.6&times;</code>
                 (<code>232 ms &rarr; 8.1 ms</code>) and compact <code>chop_refs</code> runs in
                 <code>2.2&ndash;2.6 ms</code> (<code>&minus;81%</code> bytes).
@@ -505,23 +695,24 @@
       </div>
     </section>
 
-    <!-- Complete 21-Tool Reference Catalog -->
-    <section id="mcp-catalog" class="section section-divider reveal" aria-label="Complete 21-tool MCP catalog">
+    <!-- Complete 22-Tool Reference Catalog -->
+    <section id="mcp-catalog" class="section section-divider reveal" aria-label="Complete 22-tool MCP catalog">
       <div class="container">
         <div class="section-header">
           <span class="eyebrow">Tool Surface</span>
-          <h2 class="section-title">All 21 built-in MCP tools.</h2>
+          <h2 class="section-title">All 22 built-in MCP tools.</h2>
           <p class="section-lead">
             Every tool operates directly on the compiler&rsquo;s live AST and specializer state —
-            written in pure Chop across <code>mcp.ch</code>, <code>std/dev/workspace.ch</code>, and <code>std/dev/swarm.ch</code>.
+            written in pure Chop across <code>mcp.ch</code>, <code>std/dev/workspace.ch</code>,
+            <code>std/dev/verify.ch</code>, and <code>std/dev/swarm.ch</code>.
           </p>
         </div>
 
         <div class="mcp-catalog">
           <div class="mcp-group">
             <div class="mcp-group-head">
-              <h3 class="mcp-group-title">Core AST Workspace Tools</h3>
-              <span class="mcp-group-badge">15 tools · stdio &amp; swarm modes</span>
+              <h3 class="mcp-group-title">Core AST Workspace &amp; Verification Tools</h3>
+              <span class="mcp-group-badge">16 tools · stdio &amp; swarm modes</span>
             </div>
             <div id="mcp-tools-core" class="mcp-tools-grid"></div>
           </div>
@@ -558,8 +749,9 @@
             <span>Chop</span>
           </a>
           <p>
-            An AST-native language and RAM-trunk runtime built for concurrent AI swarms and humans
-            &mdash; deterministic RAII, static <code>!Send</code> safety, native LLVM, and zero-GC C-FFI.
+            An AST-native systems language built for concurrent AI swarms and humans
+            &mdash; deterministic RAII, native LLVM speed, conflict-free <code>[#id]</code> patching,
+            and live Lean 4 formal verification.
           </p>
         </div>
 
@@ -570,6 +762,7 @@
               <li><a href="./index.html">Overview</a></li>
               <li><a href="./playground.html">Full Playground</a></li>
               <li><a href="./agents.html">For Agents (MCP)</a></li>
+              <li><a href="#lean-verify">Lean 4 Verification</a></li>
               <li><a href="#mcp-benchmarks">MCP Benchmarks</a></li>
             </ul>
           </div>
@@ -588,16 +781,16 @@
             <h3>Project</h3>
             <ul>
               <li><a href="https://github.com/lochbrunner/slopchop" target="_blank" rel="noopener noreferrer">GitHub Repository</a></li>
-              <li><a href="./playground.html?ex=send-safety">Live !Send Demo</a></li>
-              <li><a href="#mcp-catalog">21 MCP Tools</a></li>
+              <li><a href="./playground.html?ex=send-safety">Thread Safety Demo</a></li>
+              <li><a href="#mcp-catalog">22 MCP Tools</a></li>
             </ul>
           </div>
         </div>
       </div>
 
       <div class="footer-bottom">
-        <span>Chop &mdash; AST-Native Language &amp; RAM-Trunk Runtime</span>
-        <span>RAM-Trunk MCP · Zero-GC C-FFI · Hybrid &amp; Native LLVM</span>
+        <span>Chop &mdash; AST-Native Systems Language</span>
+        <span>AST-Indexed MCP · Lean 4 Verification · Hybrid &amp; Native LLVM</span>
       </div>
     </div>
   </footer>

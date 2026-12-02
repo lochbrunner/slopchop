@@ -5548,6 +5548,18 @@ body.page-playground .pg-files-bar {
   font-weight: 500;
 }
 
+.llm-diag-badge.is-ok {
+  color: var(--ok);
+}
+
+.verify-diagram-card {
+  margin-bottom: 24px;
+}
+
+.verify-teaser-card {
+  margin-top: 24px;
+}
+
 .llm-diag-pre {
   margin: 0;
   padding: 14px 16px;

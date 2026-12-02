@@ -1929,7 +1929,7 @@ greet("Chop")`);
                     ${escapeHtml(ns.label)}
                   </button>
                 </h3>
-                <p class="msdn-ns-desc">${escapeHtml(ns.summary)}</p>
+                <p class="msdn-ns-desc">${renderInlineCode(ns.summary)}</p>
               </div>
               <div class="msdn-table-wrap">
                 <table class="msdn-table">
@@ -1956,8 +1956,8 @@ greet("Chop")`);
         <h2 class="msdn-title">Chop Library Reference<span class="accent-period">.</span></h2>
         <p class="msdn-lead">
           All <strong>${totalModuleCount} pure-Chop modules</strong> across <strong>${ref.namespaces.length} namespaces</strong>
-          are embedded directly in both the native <code>chop</code> binary and the WebAssembly bundle.
-          Select any namespace or module below — or filter live in the sidebar — to inspect signatures, parameter tables, remarks, and runnable examples.
+          — generated directly from Rust-style <code>//!</code> and <code>///</code> doc comments in <code>std/</code> via <code>chop doc.ch</code>.
+          Select any namespace or module below — or filter live in the sidebar — to inspect AST-verified signatures, parameter tables, methods, and runnable doctest examples.
         </p>
 
         <div class="msdn-meta-grid">
@@ -1966,16 +1966,16 @@ greet("Chop")`);
             <span class="msdn-meta-v">${ref.namespaces.length} Domains</span>
           </div>
           <div class="msdn-meta-cell">
-            <span class="msdn-meta-k">Embedded Modules</span>
+            <span class="msdn-meta-k">Modules</span>
             <span class="msdn-meta-v">${totalModuleCount} Pure-Chop .ch</span>
+          </div>
+          <div class="msdn-meta-cell">
+            <span class="msdn-meta-k">Doc Source</span>
+            <span class="msdn-meta-v">//! &amp; /// in std/</span>
           </div>
           <div class="msdn-meta-cell">
             <span class="msdn-meta-k">Memory Model</span>
             <span class="msdn-meta-v">Zero-GC RAII (~)</span>
-          </div>
-          <div class="msdn-meta-cell">
-            <span class="msdn-meta-k">Thread Safety</span>
-            <span class="msdn-meta-v">Static Send Check</span>
           </div>
         </div>
 
@@ -2148,6 +2148,48 @@ greet("Chop")`);
               `
               : "";
 
+          const returnsHtml = mem.returns
+            ? `
+                <div>
+                  <div class="msdn-sublabel">Returns</div>
+                  <div class="msdn-returns">${renderInlineCode(mem.returns)}</div>
+                </div>
+              `
+            : "";
+
+          const methodsHtml =
+            mem.methods && mem.methods.length
+              ? `
+                <div>
+                  <div class="msdn-sublabel">Handle Methods (${mem.methods.length})</div>
+                  <div class="msdn-table-wrap">
+                    <table class="msdn-table">
+                      <thead>
+                        <tr>
+                          <th style="width:36%;">Signature</th>
+                          <th style="width:14%;">Kind</th>
+                          <th>Description</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        ${mem.methods
+                          .map(
+                            (mt) => `
+                          <tr>
+                            <td><code>${escapeHtml(mt.syntax || mt.name)}</code></td>
+                            <td><code>${escapeHtml(mt.kind || "Method")}</code></td>
+                            <td>${renderInlineCode(mt.summary || "")}</td>
+                          </tr>
+                        `
+                          )
+                          .join("")}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              `
+              : "";
+
           return `
             <article id="msdn-mem-${mem.id}" class="msdn-member">
               <div class="msdn-member-head">
@@ -2161,10 +2203,8 @@ greet("Chop")`);
                   <pre class="msdn-sig-box"><code>${highlightChop(mem.syntax)}</code></pre>
                 </div>
                 ${paramsHtml}
-                <div>
-                  <div class="msdn-sublabel">Returns</div>
-                  <div class="msdn-returns">${renderInlineCode(mem.returns)}</div>
-                </div>
+                ${returnsHtml}
+                ${methodsHtml}
               </div>
             </article>
           `;
@@ -2187,12 +2227,20 @@ greet("Chop")`);
           const pgBtn = ex.playgroundId
             ? `<a class="icon-btn" href="./playground.html?ex=${encodeURIComponent(ex.playgroundId)}">Try in Playground &rarr;</a>`
             : "";
+          const outHtml = ex.output
+            ? `
+              <div class="msdn-ex-out">
+                <span class="msdn-ex-out-label ${ex.isErr ? "is-err" : ""}">${ex.isErr ? "Compile Error" : "Output"}</span>
+                <pre style="margin:0;font-family:inherit;white-space:pre-wrap;">${escapeHtml(ex.output)}</pre>
+              </div>
+            `
+            : "";
           return `
             <article class="msdn-example">
               <div class="msdn-ex-head">
                 <div>
                   <h4 class="msdn-ex-title">Example ${idx + 1}: ${escapeHtml(ex.title)}</h4>
-                  <p class="msdn-ex-desc">${renderInlineCode(ex.desc)}</p>
+                  ${ex.desc ? `<p class="msdn-ex-desc">${renderInlineCode(ex.desc)}</p>` : ""}
                 </div>
                 <div class="msdn-ex-actions">
                   ${pgBtn}
@@ -2206,10 +2254,7 @@ greet("Chop")`);
               <div class="msdn-ex-code">
                 <pre class="code-pre"><code>${highlightChop(ex.code)}</code></pre>
               </div>
-              <div class="msdn-ex-out">
-                <span class="msdn-ex-out-label ${ex.isErr ? "is-err" : ""}">${ex.isErr ? "Compile Error" : "Output"}</span>
-                <pre style="margin:0;font-family:inherit;white-space:pre-wrap;">${escapeHtml(ex.output)}</pre>
-              </div>
+              ${outHtml}
             </article>
           `;
         })
@@ -2222,6 +2267,21 @@ greet("Chop")`);
           return `<button type="button" class="msdn-see-btn" data-nav-mod="${target.id}">${escapeHtml(target.path)}</button>`;
         })
         .join("");
+
+      const hasOverview = overviewHtml.length > 0;
+      const hasMembers = (mod.members || []).length > 0;
+      const hasRemarks = remarksHtml.length > 0;
+      const hasExamples = examplesHtml.length > 0;
+      const hasSeeAlso = seeAlsoHtml.length > 0;
+
+      const tocItems = [
+        hasOverview ? `<a href="#msdn-sec-overview" data-scroll-to="msdn-sec-overview">Overview</a>` : "",
+        hasMembers ? `<a href="#msdn-sec-members" data-scroll-to="msdn-sec-members">Members</a>` : "",
+        hasMembers ? `<a href="#msdn-sec-reference" data-scroll-to="msdn-sec-reference">Detailed Reference</a>` : "",
+        hasRemarks ? `<a href="#msdn-sec-remarks" data-scroll-to="msdn-sec-remarks">Remarks</a>` : "",
+        hasExamples ? `<a href="#msdn-sec-examples" data-scroll-to="msdn-sec-examples">Examples</a>` : "",
+        hasSeeAlso ? `<a href="#msdn-sec-seealso" data-scroll-to="msdn-sec-seealso">See Also</a>` : ""
+      ].filter(Boolean).join("");
 
       msdnRoot.innerHTML = `
         <div class="msdn-crumb" aria-label="Breadcrumb">
@@ -2269,19 +2329,16 @@ greet("Chop")`);
 
         <div class="msdn-toc" aria-label="In this article">
           <span class="msdn-toc-label">In this article</span>
-          <a href="#msdn-sec-overview" data-scroll-to="msdn-sec-overview">Overview</a>
-          <a href="#msdn-sec-members" data-scroll-to="msdn-sec-members">Members</a>
-          <a href="#msdn-sec-reference" data-scroll-to="msdn-sec-reference">Detailed Reference</a>
-          <a href="#msdn-sec-remarks" data-scroll-to="msdn-sec-remarks">Remarks</a>
-          <a href="#msdn-sec-examples" data-scroll-to="msdn-sec-examples">Examples</a>
-          <a href="#msdn-sec-seealso" data-scroll-to="msdn-sec-seealso">See Also</a>
+          ${tocItems}
         </div>
 
+        ${hasOverview ? `
         <section id="msdn-sec-overview" class="msdn-section">
           <h3 class="msdn-h3">Overview</h3>
           ${overviewHtml}
-        </section>
+        </section>` : ""}
 
+        ${hasMembers ? `
         <section id="msdn-sec-members" class="msdn-section">
           <h3 class="msdn-h3">Members</h3>
           <div class="msdn-table-wrap">
@@ -2301,22 +2358,25 @@ greet("Chop")`);
         <section id="msdn-sec-reference" class="msdn-section">
           <h3 class="msdn-h3">Detailed Member Reference</h3>
           <div class="msdn-member-list">${memberCardsHtml}</div>
-        </section>
+        </section>` : ""}
 
+        ${hasRemarks ? `
         <section id="msdn-sec-remarks" class="msdn-section">
           <h3 class="msdn-h3">Remarks</h3>
           <div class="msdn-callouts">${remarksHtml}</div>
-        </section>
+        </section>` : ""}
 
+        ${hasExamples ? `
         <section id="msdn-sec-examples" class="msdn-section">
           <h3 class="msdn-h3">Examples</h3>
           <div class="msdn-examples">${examplesHtml}</div>
-        </section>
+        </section>` : ""}
 
+        ${hasSeeAlso ? `
         <section id="msdn-sec-seealso" class="msdn-section">
           <h3 class="msdn-h3">See Also</h3>
           <div class="msdn-see-also">${seeAlsoHtml}</div>
-        </section>
+        </section>` : ""}
       `;
     }
 
@@ -3732,6 +3792,7 @@ stdout run()
     { name: "chop_format", desc: "Format a Chop file in RAM with the lossless, comment-preserving formatter (`std/dev/fmt.ch`) with optional inline swarm `merge`." },
     { name: "chop_check", desc: "Run the in-RAM `.chs` (`skip_ir`) specializer check (`~18 ms` warm on 24 mods) with [#id] diagnostics — supports batching via `files: [...]`." },
     { name: "chop_eval", desc: "Execute a Chop expression or mini-test against uncommitted RAM buffers with captured stdout and value." },
+    { name: "chop_verify", desc: "Extract pure Chop functions from live RAM AST to Lean 4 (`int` or bit-exact `i64` `BVDecide`), check embedded `lean` / `# Spec` proofs, surface counterexamples, and reject `sorry`/`axiom`." },
     { name: "chop_diff", desc: "Show a compact unified diff of uncommitted RAM edits (`agent`, `trunk`, or `all` scope in swarm mode)." },
     { name: "chop_rollback", desc: "Discard uncommitted RAM edits (in swarm mode, reverts only the calling agent's private overlay)." },
     { name: "chop_flush", desc: "Write verified workspace state to disk (`< 4 ms` when rev already checked) as `chop`, `typed`, `chm`, `llvm`, or `native`." }
@@ -4069,6 +4130,195 @@ stdout run()
       stepsEl.querySelectorAll("[data-agent-idx]").forEach((btn) => {
         btn.addEventListener("click", () => {
           activeIdx = Number(btn.dataset.agentIdx);
+          render(true);
+        });
+      });
+    }
+
+    render(false);
+  }
+
+  /* ---------- Interactive 4-Step Lean 4 Verification Trace (agents.html#lean-verify) ---------- */
+  const LEAN_VERIFY_WORKFLOW = [
+    {
+      num: "01",
+      tool: "chop_patch + eval",
+      title: "Unit Tests Pass on Buggy Draft",
+      desc: "Agent writes naive 3-party escrow guard in RAM; 0 Chop type errors and $100 unit test passes.",
+      consoleTitle: "Step 01 · Naive can_settle in RAM — Type-Checks & Passes Unit Tests",
+      consoleMeta: "chop_patch (124ms) · chop_eval (44ms) · 0 errors",
+      cli: "./chop mcp.ch -- --entry examples/verify/escrow_settlement.ch",
+      req: `// 1. Agent patches naive settlement guard in RAM
+chop_patch({
+  file: "examples/verify/escrow_settlement.ch",
+  target: "can_settle",
+  op: "replace",
+  code: \`can_settle :+ (buyer_bal: i64, seller_bal: i64, platform_bal: i64, amount: i64, fee: i64) => {
+    amount > 0 && fee >= 0 && fee <= amount && buyer_bal >= amount
+  }\`
+})
+
+// 2. Agent runs unit test ($100.00 settlement @ 2.50% fee)
+chop_eval({
+  module_file: "examples/verify/escrow_settlement.ch",
+  code: "fee := mod.calc_fee_cents(10000, 250); ok := mod.can_settle(50000, 10000, 500, 10000, fee); assert(ok && fee == 250, \\"ok\\"); stdout s\\"unit_tests=PASS fee=\${fee} buyer=\${mod.settle_buyer(50000,10000)} seller=\${mod.settle_seller(10000,10000,fee)} platform=\${mod.settle_platform(500,fee)}\\""
+})`,
+      res: `PATCH_OK: escrow_settlement.ch updated in RAM (0 errors)
+
+EVAL_OK (exit_code=0)
+stdout:
+unit_tests=PASS fee=250 buyer=40000 seller=19750 platform=750
+
+// Type checker: 0 errors.
+// Unit tests:   100% green.
+// Hidden bug:   missing seller_bal & platform_bal Int64 overflow ceiling!`
+    },
+    {
+      num: "02",
+      tool: "chop_verify",
+      title: "Lean Catches 64-Bit Overflow",
+      desc: "AST auto-extracts to bit-exact Lean Int64; BVDecide returns concrete wraparound counterexample.",
+      consoleTitle: "Step 02 · chop_verify Extracts Live RAM AST → Concrete Counterexample",
+      consoleMeta: "mode=i64 · Lean 4.36 BVDecide · 1.05s · 0 disk writes",
+      cli: "./chop verify.ch -- examples/verify/escrow_settlement.ch --mode i64",
+      req: `// Verify live RAM AST against embedded \`\`\`lean i64 proof
+chop_verify({
+  file: "examples/verify/escrow_settlement.ch",
+  mode: "i64"
+})
+
+// Embedded theorem checked against auto-extracted AST defs:
+// theorem settle_conserves_funds
+//   (buyer_bal seller_bal platform_bal amount fee : Int64)
+//   (hb : 0 ≤ buyer_bal) (hs : 0 ≤ seller_bal) (hp : 0 ≤ platform_bal)
+//   (hok : can_settle buyer_bal seller_bal platform_bal amount fee = true) :
+//   0 ≤ b' ∧ b' < buyer_bal ∧ seller_bal ≤ s' ∧ platform_bal ≤ p' ∧
+//   (buyer_bal - b') = (s' - seller_bal) + (p' - platform_bal)`,
+      res: `VERIFY_COUNTEREXAMPLE: escrow_settlement.ch (mode=i64, 1 error(s), 1054ms)
+
+The prover found a counterexample, consider the following assignment:
+buyer_bal = 9223372036854775807
+seller_bal = 9223372036854775807
+platform_bal = 9223372036854775807
+amount = 9223372036854775807
+fee = 9223372036854775807
+
+// Why it failed:
+// platform_bal + fee = INT64_MAX + INT64_MAX wraps to -2!
+// Caught in RAM before merge or disk flush.`
+    },
+    {
+      num: "03",
+      tool: "chop_patch",
+      title: "Surgical Overflow Fix in RAM",
+      desc: "Agent adds overflow-free ceiling guards to can_settle in one AST-addressed patch.",
+      consoleTitle: "Step 03 · Agent Self-Corrects can_settle Directly in RAM",
+      consoleMeta: "chop_patch · 57ms · 0 errors · untouched disk",
+      cli: "./chop verify.ch -- examples/verify/escrow_settlement.ch --emit",
+      req: `// Patch can_settle with exact Int64 ceiling guards
+chop_patch({
+  file: "examples/verify/escrow_settlement.ch",
+  target: "can_settle",
+  op: "replace",
+  code: \`can_settle :+ (buyer_bal: i64, seller_bal: i64, platform_bal: i64, amount: i64, fee: i64) => {
+    max_i64 := 9223372036854775807
+    payout := amount - fee
+    amount > 0 && fee >= 0 && fee <= amount &&
+        buyer_bal >= amount &&
+        payout <= max_i64 - seller_bal &&
+        fee <= max_i64 - platform_bal
+  }\`
+})`,
+      res: `PATCH_OK: escrow_settlement.ch updated in RAM (0 errors)
+
+// Auto-extracted Lean 4 def (bit-exact literal from AST byte span):
+def can_settle (buyer_bal seller_bal platform_bal amount fee : Int64) : Bool :=
+  let max_i64 := 9223372036854775807
+  let payout := (amount - fee)
+  (((((decide (amount > 0) && decide (fee >= 0)) && decide (fee <= amount)) &&
+    decide (buyer_bal >= amount)) &&
+    decide (payout <= (max_i64 - seller_bal))) &&
+    decide (fee <= (max_i64 - platform_bal)))`
+    },
+    {
+      num: "04",
+      tool: "chop_verify",
+      title: "5 Theorems Proved (0 sorry)",
+      desc: "Lean 4 proves 3-party fund conservation across all 2³²⁰ states, fee bounds, and tenant isolation.",
+      consoleTitle: "Step 04 · Full Verification Gate Passed — Ready for Merge & Flush",
+      consoleMeta: "mode=int+i64 · 6 defs · 5 theorems · 0 sorry · 3.34s",
+      cli: "./chop verify.ch -- examples/verify/escrow_settlement.ch",
+      req: `// Run full multi-mode verification (Int64 BVDecide + Int omega/grind)
+chop_verify({
+  file: "examples/verify/escrow_settlement.ch"
+})
+
+// Verified invariants in one call:
+// 1. settle_conserves_funds (i64, BVDecide)  — all 2^320 64-bit states
+// 2. calc_fee_bounds_and_no_overflow (int)   — 0 <= fee <= amount & safe intermediates
+// 3. tenant_self_access (int, grind)         — exact tenant self access
+// 4. tenant_allows_subresource (decide)      — "acme" -> "acme/payouts/42"
+// 5. tenant_blocks_prefix_collision (decide) — "acme" -/-> "acme_corp/payouts/42"`,
+      res: `VERIFY_OK: escrow_settlement.ch (mode=int+i64, defs=6, theorems=5, 0 sorry, 3339ms)
+Lean: Lean (version 4.36.0, x86_64-unknown-linux-gnu, Release)
+
+// Zero sorry/admit/axiom loopholes allowed.
+// Agent can now safely chop_merge → chop_flush to disk.`
+    }
+  ];
+
+  function initLeanVerify() {
+    const stepsEl = document.getElementById("lean-steps");
+    const paneEl = document.getElementById("lean-console-pane");
+    const titleEl = document.getElementById("lean-console-title");
+    const metaEl = document.getElementById("lean-console-meta");
+    const reqEl = document.getElementById("lean-req-code");
+    const resEl = document.getElementById("lean-res-code");
+    const cliEl = document.getElementById("lean-cli-cmd");
+    const cliCopyBtn = document.getElementById("lean-cli-copy");
+    if (!stepsEl || !reqEl || !resEl) return;
+
+    let activeIdx = 1; // Default to Step 02 (counterexample) for instant impact
+
+    function render(animate) {
+      stepsEl.innerHTML = LEAN_VERIFY_WORKFLOW.map(
+        (s, idx) => `
+          <button
+            type="button"
+            role="tab"
+            class="agent-step ${idx === activeIdx ? "is-active" : ""}"
+            data-lean-idx="${idx}"
+            aria-selected="${idx === activeIdx}"
+          >
+            <div class="agent-step-head">
+              <span class="agent-step-num">${escapeHtml(s.num)}</span>
+              <span class="agent-step-tool">${escapeHtml(s.tool)}</span>
+            </div>
+            <div class="agent-step-title">${escapeHtml(s.title)}</div>
+            <div class="agent-step-desc">${escapeHtml(s.desc)}</div>
+          </button>
+        `
+      ).join("");
+
+      const cur = LEAN_VERIFY_WORKFLOW[activeIdx];
+      titleEl.textContent = cur.consoleTitle;
+      metaEl.textContent = cur.consoleMeta;
+      reqEl.innerHTML = highlightChop(cur.req);
+      resEl.innerHTML = highlightChop(cur.res);
+      if (cliEl) {
+        cliEl.innerHTML = `<span class="prompt">$</span> ${escapeHtml(cur.cli)}`;
+      }
+      if (cliCopyBtn) {
+        cliCopyBtn.dataset.copyCode = cur.cli;
+      }
+
+      if (animate) {
+        animateSwap(paneEl);
+      }
+
+      stepsEl.querySelectorAll("[data-lean-idx]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          activeIdx = Number(btn.dataset.leanIdx);
           render(true);
         });
       });
@@ -4877,12 +5127,14 @@ print(f"n={n} solutions={solutions}")`
 
   /* ---------- LlmReporter Code Highlighting (index.html) ---------- */
   function initLlmDiagShowcase() {
-    const pre = document.getElementById("llm-diag-code");
-    if (!pre) return;
-    const codeEl = pre.querySelector("code") || pre;
-    const raw = codeEl.textContent || "";
-    if (!raw.trim()) return;
-    codeEl.innerHTML = highlightChop(raw);
+    ["llm-diag-code", "lean-diag-code"].forEach((id) => {
+      const pre = document.getElementById(id);
+      if (!pre) return;
+      const codeEl = pre.querySelector("code") || pre;
+      const raw = codeEl.textContent || "";
+      if (!raw.trim()) return;
+      codeEl.innerHTML = highlightChop(raw);
+    });
   }
 
   /* ---------- 10-Second Side-by-Side Syntax Check: Python vs. Rust vs. Chop (index.html) ---------- */
@@ -5056,6 +5308,7 @@ stdout s"primes=\${total.load()}"`
     initCodeShowcase();
     initPlayground();
     initAgentSwarm();
+    initLeanVerify();
     initMcpBenchmarks();
     initCompileBenchmarks();
     initStageBreakdown();

@@ -54,7 +54,8 @@ window.CHOP_DOCS_GUIDES = (() => {
             ["`heap(val)`", "Thread-local mutable cell", "Allocates a mutable cell usable across nested closures on the same thread (statically `!Send`)."],
             ["`(a, b) => expr`", "Closure / function", "First-class function literal; braces `{ ... }` return the final expression."],
             ["`s\"hi ${name}\"`", "String interpolation", "Compiles multi-part interpolation into a single `chop_str_join` allocation with fast integer formatting."],
-            ["`for i in a..b`", "Range & labeled loops", "Half-open range `[a, b)` iteration supporting labeled `break` and `continue`."]
+            ["`for i in a..b`", "Range & labeled loops", "Half-open range `[a, b)` iteration supporting labeled `break` and `continue`."],
+            ["`//!` / `///` / `/** */`", "AST doc comments", "Rust-style Markdown module (`//!`) and declaration (`///`, `/** */`) docstrings stored in the AST & `.chm` v5, powering LSP hover, MCP outlines, and `chop doc.ch`."]
           ]
         }
       ],
@@ -1064,11 +1065,13 @@ $ ./chop build.ch -- app.ch --emit-llvm -o app.ll`,
           rows: [
             ["Test Runner", "`./chop test.ch -- [paths]`", "`std/dev/test.ch`", "Discovers `*_test.ch`, compiles via `build(result = true)`, supports `--filter`, `--verbose`, `--fail-fast`, `--list`."],
             ["Formatter", "`./chop fmt.ch -- [--write|--check|--diff] <paths>`", "`std/dev/fmt.ch`", "Lossless comment-preserving, strictly idempotent formatter (also exposed as `chop_format` in MCP & LSP)."],
-            ["LSP 3.17 Server", "`./chop lsp.ch [-- --connect URL]` / `chop-lsp`", "`std/dev/workspace.ch`", "Diagnostics, hover (including live swarm claims), go-to-definition, references, rename, outline, completion, format."],
+            ["Doc Generator & Doctests", "`./chop doc.ch -- [-f html|markdown|json|site-js] [--test|--check] <paths>`", "`std/dev/doc.ch`", "Extracts AST signatures + `//!`/`///` Markdown docstrings into searchable HTML, Markdown, JSON, or `site/docs-data.js`, and runs fenced `chop` doctests."],
+            ["Lean 4 Verifier", "`./chop verify.ch -- [--mode int|i64] [--symbol S] <paths>`", "`std/dev/verify.ch`", "Extracts pure Chop AST functions directly to Lean 4 (`Int` or bit-exact `Int64` `BVDecide`), checks embedded `lean` / `# Spec` proofs, catches overflow counterexamples, rejects `sorry`/`axiom`, and powers MCP `chop_verify`."],
+            ["LSP 3.17 Server", "`./chop lsp.ch [-- --connect URL]` / `chop-lsp`", "`std/dev/workspace.ch`", "Diagnostics, hover (including live swarm claims & `//!`/`///` docs), go-to-definition, references, rename, outline, completion, format."],
             ["DAP Debugger", "`./chop dap.ch` / `chop-dap`", "`dap.ch` / `chop-dap`", "Breakpoints, stepping (`next`/`stepIn`/`stepOut`), call stacks, Locals/Environment inspection, Watch/Debug Console."],
             ["Jupyter Server & Kernel", "`chop-jupyter serve` / `install-kernelspec`", "`chop-jupyter` + `std/dev/display.ch`", "Zero-dependency HTTP+WebSocket v5.3 server (Colab / VS Code / JupyterLab) and native ZeroMQ ZMTP 3.0 kernel with rich HTML tables."],
             ["VS Code Extension", "`editors/vscode`", "LSP + DAP + TextMate", "Zero-dependency syntax highlighting, 9 snippets, real-time diagnostics, and F5 debugging out of the box."],
-            ["MCP Agent Server", "`./chop mcp.ch [-- --listen HOST:PORT]`", "`std/dev/swarm.ch`", "21 AST-indexed RAM tools (`chop_outline`, `chop_patch`, `chop_patch_batch`, `chop_check`, `chop_eval`, `chop_claim`, `chop_merge`)."],
+            ["MCP Agent Server", "`./chop mcp.ch [-- --listen HOST:PORT]`", "`std/dev/swarm.ch`", "22 AST-indexed RAM tools (`chop_outline`, `chop_patch`, `chop_patch_batch`, `chop_check`, `chop_eval`, `chop_verify`, `chop_claim`, `chop_merge`)."],
             ["Diagnostic Frontends", "`--error-format human|llm|json|short`", "`std/dev/diagnostics.ch`", "Swappable `set reporter` output formats; `llm` annotates errors with exact `[#id]` AST patch handles."]
           ]
         }
@@ -1077,20 +1080,28 @@ $ ./chop build.ch -- app.ch --emit-llvm -o app.ll`,
         {
           kind: "note",
           title: "Zero disk thrashing during agent iteration",
-          body: "With `chop mcp.ch` (`~32 ms` warm native `.so` boot, `~18 ms` warm 24-module `.chs` `skip_ir` checks), agents use composite 2-turn workflows (`chop_claim(return_context=true)` → `chop_patch_batch(eval, merge)`), compact `chop_refs(compact=true)`, and filtered `chop_module_api(filter=...)` entirely in RAM — cutting wire tokens by 81% (Single MCP) and peak per-agent context by 93% with 5.4× fewer critical-path turns (4-Worker Swarm, `70 → 13` turns, `19` calls) across our 24-module LedgerGrid sprint while flushing only clean, verified code to disk."
+          body: "With `chop mcp.ch` (`~32 ms` warm native `.so` boot, `~18 ms` warm 24-module `.chs` `skip_ir` checks), agents use composite 2-turn workflows (`chop_claim(return_context=true)` → `chop_patch_batch(eval, merge)`), live Lean 4 proof checks (`chop_verify`), compact `chop_refs(compact=true)`, and filtered `chop_module_api(filter=...)` entirely in RAM — cutting wire tokens by 81% (Single MCP) and peak per-agent context by 93% with 5.4× fewer critical-path turns (4-Worker Swarm, `70 → 13` turns, `19` calls) across our 24-module LedgerGrid sprint while flushing only clean, verified code to disk."
         },
         {
           kind: "important",
-          title: "Explore VS Code, Jupyter & the 21-tool MCP benchmarks",
+          title: "Explore VS Code, Jupyter & the MCP benchmarks",
           body: "Read the dedicated VS Code & Jupyter guide (`#toolchain/editors`) for IDE setup, F5 debugging, and Colab/JupyterLab notebook workflows, or visit the For Agents page (`agents.html#mcp-benchmarks`) for full 3-way CLI vs. Single-Agent MCP vs. Swarm benchmarks."
         }
       ],
       examples: [
         {
-          title: "CI quality gate: tests + lossless format check + LLM diagnostics",
-          desc: "Run filtered suites, enforce canonical formatting with diffs, and verify whole-project types.",
+          title: "CI quality gate: tests + doctests + Lean 4 proofs + lossless format check",
+          desc: "Run filtered suites, execute doc-comment examples, verify embedded Lean 4 theorems, and enforce canonical formatting.",
           code: `# Run all stdlib tests matching "mutex"
 $ ./chop test.ch -- --filter mutex --verbose std/
+
+# Verify 100% doc coverage, run all \`\`\`chop doctests, and generate standalone HTML docs
+$ ./chop doc.ch -- --check std/
+$ ./chop doc.ch -- --test std/
+$ ./chop doc.ch -- -f html std/ -o docs-site/
+
+# Formally verify embedded \`\`\`lean proofs & # Spec contracts via Lean 4
+$ ./chop verify.ch -- examples/verify/ std/
 
 # Fail CI if any file has formatting diffs
 $ ./chop fmt.ch -- --check --diff chop/ std/
@@ -1098,6 +1109,9 @@ $ ./chop fmt.ch -- --check --diff chop/ std/
 # Check with structured LLM diagnostic format ([ #id ] AST handles)
 $ ./chop build.ch -- src/main.ch --check --all-errors --error-format llm`,
           output: `std/sync/mutex_test.ch: 12 passed, 0 failed
+Doc coverage: 41/41 modules with //!, 409/409 public exports with ///
+Doctests: 49 passed, 0 failed, 0 skipped
+Verification summary: 2 passed, 0 failed (10 defs, 18 theorems)
 fmt: 100% clean (0 diffs)
 check: 0 errors`
         },
@@ -1118,7 +1132,9 @@ $ ./chop lsp.ch -- --connect http://127.0.0.1:7331 --agent ide`,
       seeAlso: [
         { kind: "guide", id: "toolchain/editors", label: "VS Code & Jupyter" },
         { kind: "page", id: "./agents.html#mcp-benchmarks", label: "3-Way MCP & Swarm Benchmarks →" },
-        { kind: "page", id: "./agents.html", label: "For Agents (21 MCP Tools) →" },
+        { kind: "page", id: "./agents.html", label: "For Agents (MCP Tools) →" },
+        { kind: "module", id: "dev/verify", label: "std/dev/verify.ch" },
+        { kind: "module", id: "dev/doc", label: "std/dev/doc.ch" },
         { kind: "module", id: "dev/swarm", label: "std/dev/swarm.ch" },
         { kind: "module", id: "dev/workspace", label: "std/dev/workspace.ch" },
         { kind: "module", id: "dev/fmt", label: "std/dev/fmt.ch" }

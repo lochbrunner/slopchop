@@ -218,7 +218,7 @@
           </div>
           <div>
             <div class="metric-value">Zero<span class="unit">-GC</span></div>
-            <p class="metric-label">Direct C-ABI FFI, VS Code LSP, Jupyter kernel &amp; 21-tool MCP</p>
+            <p class="metric-label">VS Code LSP, Jupyter kernel, Lean 4 verifier &amp; 22-tool MCP</p>
           </div>
         </div>
         <p class="metrics-footnote">
@@ -656,10 +656,66 @@ context:
           </div>
         </div>
 
+        <!-- Real Verbatim Lean 4 Formal Verification Example (Escrow Settlement in RAM) -->
+        <div class="llm-diag-card verify-teaser-card" role="region" aria-label="Verbatim Lean 4 chop_verify counterexample and proof">
+          <div class="llm-diag-head">
+            <span class="llm-diag-title">Formal Verification in RAM &mdash; Catch 64-Bit Bugs That Pass Unit Tests</span>
+            <code class="llm-diag-cmd">$ chop verify.ch -- examples/verify/escrow_settlement.ch</code>
+          </div>
+
+          <div class="llm-diag-grid">
+            <div class="llm-diag-pane">
+              <div class="llm-diag-pane-bar">
+                <span>examples/verify/escrow_settlement.ch</span>
+                <span>0 type errors · $100 unit test PASS</span>
+              </div>
+              <pre id="lean-diag-code" class="llm-diag-pre"><code>// Compiles cleanly &amp; passes $100 unit test,
+// but wraps seller/platform past INT64_MAX:
+can_settle :+ (buyer: i64, seller: i64,
+               plat: i64, amt: i64,
+               fee: i64) =&gt; {
+    amt &gt; 0 &amp;&amp; fee &gt;= 0 &amp;&amp;
+        fee &lt;= amt &amp;&amp; buyer &gt;= amt
+}
+
+// One RAM chop_patch adds ceiling guards:
+//   payout &lt;= max_i64 - seller
+//   fee    &lt;= max_i64 - plat</code></pre>
+            </div>
+
+            <div class="llm-diag-pane">
+              <div class="llm-diag-pane-bar">
+                <span>Live MCP chop_verify &rarr; Lean 4.36 BVDecide</span>
+                <span class="llm-diag-badge is-ok">Counterexample &rarr; Proved (0 sorry)</span>
+              </div>
+              <pre class="llm-diag-pre llm-diag-out"><code><span class="diag-hdr">VERIFY_COUNTEREXAMPLE: escrow_settlement.ch (mode=i64, 1.05s)</span>
+The prover found a counterexample, consider the following assignment:
+<span class="diag-ptr">  buyer_bal = 9223372036854775807  platform_bal = 9223372036854775807
+  amount    = 9223372036854775807  fee          = 9223372036854775807</span>
+  // platform_bal + fee wraps to -2! Caught in RAM (0 disk writes).
+---
+<span class="diag-fix">VERIFY_OK: escrow_settlement.ch (mode=int+i64, defs=6, theorems=5, 0 sorry, 3.34s)</span>
+<span class="diag-ctx">  Proved across all 2&#179;&#178;&#8304; 64-bit states: fund conservation, fee bounds,
+  and multi-tenant path isolation ("acme" blocked from "acme_corp/").</span></code></pre>
+            </div>
+          </div>
+
+          <div class="llm-diag-foot">
+            <span>
+              <code>chop_verify</code> derives Lean 4 directly from the live RAM AST (zero model drift)
+              and rejects <code>sorry</code>/<code>axiom</code> shortcuts before agents merge or flush.
+            </span>
+            <a class="qs-link" href="./agents.html#lean-verify">See diagram &amp; 4-step MCP trace &rarr;</a>
+          </div>
+        </div>
+
         <div class="section-cta-row">
           <a id="explore-agent-mcp-cta" class="btn btn-primary" href="./agents.html">
             <span>Explore Agent MCP</span>
             <span class="btn-arrow" aria-hidden="true">&rarr;</span>
+          </a>
+          <a class="btn btn-secondary" href="./agents.html#lean-verify">
+            Lean 4 Verification in RAM
           </a>
           <a class="btn btn-secondary" href="./agents.html#mcp-benchmarks">
             View MCP Benchmarks
@@ -735,7 +791,7 @@ context:
             <h3 class="pillar-title">Self-Hosted &amp; Full Tooling</h3>
             <p class="pillar-desc">
               Ships with a self-hosted compiler, hybrid VM, LSP 3.17 server, F5 DAP debugger, VS
-              Code extension, Jupyter server &amp; kernel, lossless formatter, and 21-tool MCP swarm
+              Code extension, Jupyter server &amp; kernel, lossless formatter, Lean 4 verifier, and 22-tool MCP swarm
               daemon.
             </p>
           </article>
@@ -866,11 +922,11 @@ context:
 
           <a class="gateway-card" href="./agents.html">
             <div>
-              <span class="gateway-eyebrow">21 MCP Tools</span>
+              <span class="gateway-eyebrow">22 MCP Tools · Lean 4</span>
               <h3 class="gateway-title">For Agents &amp; Swarm MCP</h3>
               <p class="gateway-desc">
-                Walk through the 4-stage swarm workflow, inspect MCP vs. Direct CLI benchmarks,
-                launch modes, and the complete 21-tool MCP catalog.
+                Walk through the 4-stage swarm workflow, live Lean 4 formal verification in RAM,
+                MCP vs. Direct CLI benchmarks, and the complete 22-tool MCP catalog.
               </p>
             </div>
             <span class="gateway-link">Explore Agent MCP &rarr;</span>
@@ -936,7 +992,8 @@ context:
             <ul>
               <li><a href="https://github.com/lochbrunner/slopchop" target="_blank" rel="noopener noreferrer">GitHub Repository</a></li>
               <li><a href="./playground.html?ex=send-safety">Live Thread-Safety Demo</a></li>
-              <li><a href="./agents.html#mcp-catalog">21 MCP Tools</a></li>
+              <li><a href="./agents.html#lean-verify">Lean 4 Verification</a></li>
+              <li><a href="./agents.html#mcp-catalog">22 MCP Tools</a></li>
             </ul>
           </div>
         </div>
