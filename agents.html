@@ -200,6 +200,68 @@
       </div>
     </section>
 
+    <!-- High-Level Explanation: Why Chop's MCP Is Token & Turn Efficient -->
+    <section id="why-mcp" class="section section-divider reveal" aria-label="Why Chop MCP is token and turn efficient">
+      <div class="container">
+        <div class="section-header">
+          <span class="eyebrow">Why Fewer Tokens &amp; Turns</span>
+          <h2 class="section-title">Not JSON-RPC&mdash;server-side compiler intelligence.</h2>
+          <p class="section-lead">
+            Raw MCP adds JSON-RPC framing and an upfront tool schema; wrapping plain file read/write
+            and bash in MCP would cost <em>more</em> tokens than CLI. Chop&rsquo;s 80%&ndash;93%
+            token and 5.4&times; turn savings come from exposing semantic, AST-indexed, composite
+            compiler operations from a stateful RAM daemon instead of streaming whole files through
+            the LLM.
+          </p>
+        </div>
+
+        <div class="agent-traits">
+          <article class="agent-trait">
+            <span class="agent-trait-label">01 · Semantic Intent</span>
+            <h3>Rewrite 15 files in one call</h3>
+            <p>
+              Instead of grepping, reading whole files into context, and emitting brittle diffs,
+              agents inspect depth-0 AST outlines (<code>chop_outline</code>), pull single symbol
+              bodies (<code>chop_view</code>), and delegate cross-file refactors
+              (<code>chop_rename</code>) to the live dependency graph (<code>&minus;97%</code>
+              tokens on a 15-file rename).
+            </p>
+          </article>
+
+          <article class="agent-trait">
+            <span class="agent-trait-label">02 · Composite Tools</span>
+            <h3>2 turns per worker instead of 7</h3>
+            <p>
+              Rather than spending separate LLM round trips on claim &rarr; read &rarr; edit &rarr;
+              format &rarr; check &rarr; eval &rarr; merge, <code>chop_claim(return_context)</code>
+              leases symbols and prefetches outlines/APIs together, while
+              <code>chop_patch_batch(eval, merge)</code> patches, formats, verifies, evaluates, and
+              auto-merges in one pass (<code>70 &rarr; 13</code> critical turns).
+            </p>
+          </article>
+
+          <article class="agent-trait">
+            <span class="agent-trait-label">03 · Stateful RAM &amp; Swarms</span>
+            <h3>93% smaller peak context per agent</h3>
+            <p>
+              Keeping ASTs, <code>.chs</code> caches (<code>18 ms</code> checks), and the DAG warm
+              in RAM lets each swarm worker load only its claimed symbols (<code>1.2k&ndash;1.3k</code>
+              tokens/worker vs. <code>37.9k</code> CLI), with relative paths, grouped
+              <code>chop_refs</code>, and zero broken disk writes.
+            </p>
+          </article>
+        </div>
+
+        <p class="mcp-bench-note">
+          <strong>Trade-off:</strong> For a trivial one-file edit already in context, MCP&rsquo;s
+          one-time <code>tools/list</code> schema cost (<code>~1.1k</code> tokens single;
+          <code>~8.0k</code> across 5 role-scoped swarm agents) doesn&rsquo;t pay for itself. The
+          advantage compounds rapidly once a task involves multi-file exploration, cross-file
+          refactoring, iterative check/eval loops, or parallel agents.
+        </p>
+      </div>
+    </section>
+
     <!-- Measured 3-Way Benchmarks: Direct File + CLI vs. Single-Agent MCP vs. 4-Worker Swarm -->
     <section id="mcp-benchmarks" class="section section-divider reveal" aria-label="Measured 3-way benchmarks: Direct File + CLI vs Single-Agent MCP vs Multi-Agent MCP Swarm">
       <div class="container">
