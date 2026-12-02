@@ -3788,11 +3788,11 @@ stdout run()
     { name: "chop_refs", desc: "O(1) lookup (`~2–4 ms` warm) of definition + call sites with enclosing [#id] handles; `compact: true` groups 1-line-per-file (`−81%` bytes)." },
     { name: "chop_rename", desc: "Atomically rename a symbol across all dependent & standalone test files in 1 pass (compact by default; optional inline swarm `merge`)." },
     { name: "chop_patch", desc: "Apply syntax-gated AST-addressed edits (`replace`, `insert_before`, `insert_after`, `delete`, `append`, `create`) with optional `defer_check` or inline `merge`." },
-    { name: "chop_patch_batch", desc: "Transactional multi-file AST patches in RAM with 1 unified compile+eval pass (`eval: {code, module_file?}`) and optional safety-gated swarm `merge`." },
+    { name: "chop_patch_batch", desc: "Transactional multi-file AST patches in RAM with 1 unified compile+eval pass (`eval`), Lean 4 formal verification (`verify`), and safety-gated swarm `merge` in 1 call." },
     { name: "chop_format", desc: "Format a Chop file in RAM with the lossless, comment-preserving formatter (`std/dev/fmt.ch`) with optional inline swarm `merge`." },
     { name: "chop_check", desc: "Run the in-RAM `.chs` (`skip_ir`) specializer check (`~18 ms` warm on 24 mods) with [#id] diagnostics — supports batching via `files: [...]`." },
     { name: "chop_eval", desc: "Execute a Chop expression or mini-test against uncommitted RAM buffers with captured stdout and value." },
-    { name: "chop_verify", desc: "Extract pure Chop functions from live RAM AST to Lean 4 (`int` or bit-exact `i64` `BVDecide`), check embedded `lean` / `# Spec` proofs, surface counterexamples, and reject `sorry`/`axiom`." },
+    { name: "chop_verify", desc: "Extract pure Chop functions (incl. local `for` loops & relative `$import`s) from live RAM AST to Lean 4 (`int` or bit-exact `i64` `BVDecide`), map errors to `[#id]`, auto-replay counterexamples in RAM, cache proofs (`0ms` hits), and reject `sorry`/`axiom`." },
     { name: "chop_diff", desc: "Show a compact unified diff of uncommitted RAM edits (`agent`, `trunk`, or `all` scope in swarm mode)." },
     { name: "chop_rollback", desc: "Discard uncommitted RAM edits (in swarm mode, reverts only the calling agent's private overlay)." },
     { name: "chop_flush", desc: "Write verified workspace state to disk (`< 4 ms` when rev already checked) as `chop`, `typed`, `chm`, `llvm`, or `native`." }
@@ -3802,7 +3802,7 @@ stdout run()
     { name: "chop_swarm_status", desc: "Show Shared Trunk revision, connected agents, dirty overlay counts, and active AST claims with TTL (advances caller `seen_rev`)." },
     { name: "chop_claim", desc: "Atomic all-or-nothing AST leases (`claims: [...]`) with `return_context: true` + `module_apis`/`module_api_filter` to claim and prefetch context in 1 turn." },
     { name: "chop_release", desc: "Release one or all advisory AST claims held by the calling agent." },
-    { name: "chop_merge", desc: "Atomically promote overlay to Shared Trunk (`1–4 ms` verified fast-forward, `44–50 ms` AST rebase) with `seen_rev`-deduplicated `SYNC_DELTA`." },
+    { name: "chop_merge", desc: "Atomically promote overlay to Shared Trunk (`1–4 ms` fast-forward, `44–50 ms` AST rebase) with optional `--require-verify` Lean 4 proof gate and `SYNC_DELTA`." },
     { name: "chop_sync", desc: "Manually pull compact delta summaries of peer merges since `max(base_rev, seen_rev)` and check overlay drift." },
     { name: "chop_events", desc: "Poll the compact swarm event log (merges, claims, flushes) since `since_seq` (omitted from worker `tools/list` under `--orchestrator-only-flush`)." }
   ];
@@ -4176,25 +4176,20 @@ unit_tests=PASS fee=250 buyer=40000 seller=19750 platform=750
     {
       num: "02",
       tool: "chop_verify",
-      title: "Lean Catches 64-Bit Overflow",
-      desc: "AST auto-extracts to bit-exact Lean Int64; BVDecide returns concrete wraparound counterexample.",
-      consoleTitle: "Step 02 · chop_verify Extracts Live RAM AST → Concrete Counterexample",
-      consoleMeta: "mode=i64 · Lean 4.36 BVDecide · 1.05s · 0 disk writes",
-      cli: "./chop verify.ch -- examples/verify/escrow_settlement.ch --mode i64",
-      req: `// Verify live RAM AST against embedded \`\`\`lean i64 proof
+      title: "Lean Catches + Replays Bug",
+      desc: "Warm Lean sidecar maps error to [#2] and auto-replays the 64-bit counterexample in live RAM.",
+      consoleTitle: "Step 02 · chop_verify → [#2] Mapping + Live CHOP_COUNTEREXAMPLE_REPLAY",
+      consoleMeta: "mode=i64 · warm-lean · [#2] handle · live RAM replay",
+      cli: "CHOP_LEAN_SERVER=http://127.0.0.1:7339 ./chop verify.ch -- examples/verify/escrow_settlement.ch --mode i64",
+      req: `// Verify live RAM AST via warm Lean 4 LSP sidecar
 chop_verify({
   file: "examples/verify/escrow_settlement.ch",
   mode: "i64"
 })
 
-// Embedded theorem checked against auto-extracted AST defs:
-// theorem settle_conserves_funds
-//   (buyer_bal seller_bal platform_bal amount fee : Int64)
-//   (hb : 0 ≤ buyer_bal) (hs : 0 ≤ seller_bal) (hp : 0 ≤ platform_bal)
-//   (hok : can_settle buyer_bal seller_bal platform_bal amount fee = true) :
-//   0 ≤ b' ∧ b' < buyer_bal ∧ seller_bal ≤ s' ∧ platform_bal ≤ p' ∧
-//   (buyer_bal - b') = (s' - seller_bal) + (p' - platform_bal)`,
-      res: `VERIFY_COUNTEREXAMPLE: escrow_settlement.ch (mode=i64, 1 error(s), 1054ms)
+// In swarm mode with --require-verify, calling chop_merge now
+// automatically blocks with MERGE_BLOCKED_UNVERIFIED!`,
+      res: `VERIFY_COUNTEREXAMPLE: escrow_settlement.ch (mode=i64, 1 error(s), 917ms, warm-lean)
 
 The prover found a counterexample, consider the following assignment:
 buyer_bal = 9223372036854775807
@@ -4203,24 +4198,30 @@ platform_bal = 9223372036854775807
 amount = 9223372036854775807
 fee = 9223372036854775807
 
-// Why it failed:
-// platform_bal + fee = INT64_MAX + INT64_MAX wraps to -2!
-// Caught in RAM before merge or disk flush.`
+Diagnostics:
+generated.lean:79:3: error: The prover found a counterexample...
+  --> [#2] escrow_settlement.ch:L33 (symbol: can_settle)
+
+CHOP_COUNTEREXAMPLE_REPLAY (live RAM eval):
+  can_settle(9223372036854775807, ...) => 1   // buggy guard ACCEPTED!
+  settle_buyer(9223372036854775807, ...) => 0 // wraps in Int64 LLVM!`
     },
     {
       num: "03",
-      tool: "chop_patch",
-      title: "Surgical Overflow Fix in RAM",
-      desc: "Agent adds overflow-free ceiling guards to can_settle in one AST-addressed patch.",
-      consoleTitle: "Step 03 · Agent Self-Corrects can_settle Directly in RAM",
-      consoleMeta: "chop_patch · 57ms · 0 errors · untouched disk",
-      cli: "./chop verify.ch -- examples/verify/escrow_settlement.ch --emit",
-      req: `// Patch can_settle with exact Int64 ceiling guards
-chop_patch({
-  file: "examples/verify/escrow_settlement.ch",
-  target: "can_settle",
-  op: "replace",
-  code: \`can_settle :+ (buyer_bal: i64, seller_bal: i64, platform_bal: i64, amount: i64, fee: i64) => {
+      tool: "patch_batch+verify",
+      title: "1-Turn Fix, Eval, Prove & Merge",
+      desc: "Agent patches [#2], evaluates, proves all 5 theorems, and merges to Shared Trunk in 1 tool call.",
+      consoleTitle: "Step 03 · 1-Turn chop_patch_batch(patches, eval, verify, merge)",
+      consoleMeta: "patch + eval + Lean 4.36 + --require-verify merge gate (0ms cache hit)",
+      cli: "./chop mcp.ch -- --listen 127.0.0.1:7331 --require-verify --lean-server http://127.0.0.1:7339",
+      req: `// Fix [#2], test, prove, and merge in ONE MCP turn
+chop_patch_batch({
+  entry: "examples/verify/escrow_settlement.ch",
+  patches: [{
+    file: "examples/verify/escrow_settlement.ch",
+    target: "#2",
+    op: "replace",
+    code: \`can_settle :+ (buyer_bal: i64, seller_bal: i64, platform_bal: i64, amount: i64, fee: i64) => {
     max_i64 := 9223372036854775807
     payout := amount - fee
     amount > 0 && fee >= 0 && fee <= amount &&
@@ -4228,42 +4229,45 @@ chop_patch({
         payout <= max_i64 - seller_bal &&
         fee <= max_i64 - platform_bal
   }\`
+  }],
+  eval: { module_file: "examples/verify/escrow_settlement.ch",
+          code: "assert(!mod.can_settle(9223372036854775807, ...)); stdout \\"FIXED_EVAL_OK\\"" },
+  verify: true,
+  merge: { message: "verified overflow guard" }
 })`,
-      res: `PATCH_OK: escrow_settlement.ch updated in RAM (0 errors)
+      res: `PATCH_BATCH_OK (agent=worker-escrow): 1 file(s) staged in overlay (0 errors)
+EVAL_OK (exit_code=0)
+stdout:
+FIXED_EVAL_OK
 
-// Auto-extracted Lean 4 def (bit-exact literal from AST byte span):
-def can_settle (buyer_bal seller_bal platform_bal amount fee : Int64) : Bool :=
-  let max_i64 := 9223372036854775807
-  let payout := (amount - fee)
-  (((((decide (amount > 0) && decide (fee >= 0)) && decide (fee <= amount)) &&
-    decide (buyer_bal >= amount)) &&
-    decide (payout <= (max_i64 - seller_bal))) &&
-    decide (fee <= (max_i64 - platform_bal)))`
+VERIFY_OK: escrow_settlement.ch (mode=int+i64, defs=6, theorems=5, 0 sorry, warm-lean)
+Lean: Lean (version 4.36.0, x86_64-unknown-linux-gnu, Release)
+MERGE_OK: rev 1 committed by 'worker-escrow' (1 file(s), fast-forward, 0 errors)`
     },
     {
       num: "04",
-      tool: "chop_verify",
-      title: "5 Theorems Proved (0 sorry)",
-      desc: "Lean 4 proves 3-party fund conservation across all 2³²⁰ states, fee bounds, and tenant isolation.",
-      consoleTitle: "Step 04 · Full Verification Gate Passed — Ready for Merge & Flush",
-      consoleMeta: "mode=int+i64 · 6 defs · 5 theorems · 0 sorry · 3.34s",
-      cli: "./chop verify.ch -- examples/verify/escrow_settlement.ch",
-      req: `// Run full multi-mode verification (Int64 BVDecide + Int omega/grind)
+      tool: "fuzz + multi-file",
+      title: "Loops, $import & 0ms Cache",
+      desc: "Verify local for-loop accumulators, cross-module $imports, and ASCII # Spec fuzz+proofs.",
+      consoleTitle: "Step 04 · Cross-Module $import + Local for-Loop + ASCII # Spec Fuzzing",
+      consoleMeta: "examples/verify/checkout_batch.ch · 36 fuzz cases · 7 theorems · 0 sorry",
+      cli: "./chop verify.ch -- --fuzz examples/verify/checkout_batch.ch",
+      req: `// 1. Verify multi-file batch checkout (imports ./escrow_settlement.ch
+//    from live RAM + lowers local \`for _i in 0..count { total <- ... }\`
+//    to structurally recursive chop_for_range) + fast # Spec fuzzing:
 chop_verify({
-  file: "examples/verify/escrow_settlement.ch"
+  file: "examples/verify/checkout_batch.ch",
+  fuzz: true
 })
 
-// Verified invariants in one call:
-// 1. settle_conserves_funds (i64, BVDecide)  — all 2^320 64-bit states
-// 2. calc_fee_bounds_and_no_overflow (int)   — 0 <= fee <= amount & safe intermediates
-// 3. tenant_self_access (int, grind)         — exact tenant self access
-// 4. tenant_allows_subresource (decide)      — "acme" -> "acme/payouts/42"
-// 5. tenant_blocks_prefix_collision (decide) — "acme" -/-> "acme_corp/payouts/42"`,
-      res: `VERIFY_OK: escrow_settlement.ch (mode=int+i64, defs=6, theorems=5, 0 sorry, 3339ms)
+// 2. Repeat chop_verify on unchanged AST → instant in-RAM VerifyCache hit:
+chop_verify({ file: "examples/verify/escrow_settlement.ch", mode: "i64" })`,
+      res: `SPEC_FUZZ_OK: 36 boundary case(s) passed
+VERIFY_OK: checkout_batch.ch (mode=int, defs=4, theorems=7, 0 sorry, warm-lean)
 Lean: Lean (version 4.36.0, x86_64-unknown-linux-gnu, Release)
 
-// Zero sorry/admit/axiom loopholes allowed.
-// Agent can now safely chop_merge → chop_flush to disk.`
+// Repeated call hits content-addressed RAM VerifyCache (3ms wall):
+VERIFY_OK: escrow_settlement.ch (mode=i64, defs=6, theorems=1, 0 sorry, 0ms, cached)`
     }
   ];
 

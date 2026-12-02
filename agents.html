@@ -270,11 +270,12 @@
           <span class="eyebrow">Formal Verification in RAM · Lean 4</span>
           <h2 class="section-title">Catch bugs that pass type checks and unit tests.</h2>
           <p class="section-lead">
-            <code>chop_verify</code> automatically translates pure Chop functions directly from the
-            live AST in RAM into Lean 4 (mathematical <code>Int</code> or bit-exact 64-bit
-            <code>Int64</code> with <code>BVDecide</code>), proves embedded <code>lean</code> &amp;
-            <code># Spec</code> theorems, rejects <code>sorry</code>/<code>axiom</code> shortcuts,
-            and returns concrete counterexamples before an agent ever merges or flushes to disk.
+            <code>chop_verify</code> automatically translates pure Chop functions &mdash; including
+            local <code>for</code> accumulator loops and cross-module <code>$import</code> helpers
+            &mdash; directly from the live AST in RAM into Lean 4 (mathematical <code>Int</code> or
+            bit-exact 64-bit <code>Int64</code> with <code>BVDecide</code>), maps diagnostics back to
+            <code>[#id]</code> handles, auto-replays counterexamples in live RAM <code>chop_eval</code>,
+            and gates swarm merges via <code>--require-verify</code>.
           </p>
         </div>
 
@@ -282,7 +283,7 @@
         <div class="agent-graph-card verify-diagram-card">
           <div class="agent-graph-bar">
             <span class="agent-console-title">Closed-Loop Formal Verification in RAM</span>
-            <span class="agent-console-meta">chop_patch &rarr; chop_verify &rarr; Lean 4.36 (BVDecide / omega / grind)</span>
+            <span class="agent-console-meta">warm Lean 4.36 sidecar &middot; RAM proof cache &middot; --require-verify merge gate</span>
           </div>
 
           <div class="agent-graph-stage">
@@ -292,7 +293,7 @@
               fill="none"
               xmlns="http://www.w3.org/2000/svg"
               role="img"
-              aria-label="Architecture diagram showing an AI agent editing Chop code in RAM with chop_patch, auto-extracting the live Chop AST directly into Lean 4 via chop_verify, either returning a concrete 64-bit counterexample back to chop_patch in RAM or proving all 2 to the 320 states with 0 sorry before chop_merge and chop_flush."
+              aria-label="Architecture diagram showing an AI agent editing Chop code in RAM with chop_patch_batch, auto-extracting the live Chop AST directly into a warm Lean 4 sidecar via chop_verify, either returning a concrete 64-bit counterexample mapped to a Chop #id handle with live RAM eval replay or proving all 2 to the 320 states with 0 sorry before chop_merge and chop_flush."
             >
               <defs>
                 <marker id="v-arr-ink" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
@@ -320,8 +321,8 @@
               <rect x="348" y="18" width="244" height="90" fill="#FFFFFF" stroke="#0F1115" stroke-opacity="0.18" />
               <rect x="348" y="18" width="244" height="2" fill="#D44A26" />
               <text x="364" y="42" fill="#D44A26" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="500" letter-spacing="0.06em">02 · SINGLE SOURCE OF TRUTH</text>
-              <text x="364" y="66" fill="#0F1115" font-family="Inter, sans-serif" font-size="15" font-weight="600">Live Chop AST + Specs</text>
-              <text x="364" y="89" fill="#727887" font-family="JetBrains Mono, monospace" font-size="11">escrow_settlement.ch · /// lean</text>
+              <text x="364" y="66" fill="#0F1115" font-family="Inter, sans-serif" font-size="15" font-weight="600">Live AST + Loops + Specs</text>
+              <text x="364" y="89" fill="#727887" font-family="JetBrains Mono, monospace" font-size="11">/// lean · # Spec · $import</text>
 
               <!-- Arrow 2 -> 3 -->
               <line x1="592" y1="63" x2="672" y2="63" stroke="#D44A26" stroke-width="1.25" marker-end="url(#v-arr-accent)" />
@@ -329,9 +330,9 @@
 
               <rect x="676" y="18" width="244" height="90" fill="#FDF1ED" stroke="#D44A26" stroke-opacity="0.35" />
               <rect x="676" y="18" width="244" height="2" fill="#D44A26" />
-              <text x="692" y="42" fill="#D44A26" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="500" letter-spacing="0.06em">03 · AUTO-EXTRACTED MODEL</text>
+              <text x="692" y="42" fill="#D44A26" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="500" letter-spacing="0.06em">03 · WARM LEAN 4 + CACHE</text>
               <text x="692" y="66" fill="#0F1115" font-family="Inter, sans-serif" font-size="15" font-weight="600">Lean 4.36 + BVDecide</text>
-              <text x="692" y="89" fill="#4A505C" font-family="JetBrains Mono, monospace" font-size="11">bit-exact Int64 · 0 sorry gate</text>
+              <text x="692" y="89" fill="#4A505C" font-family="JetBrains Mono, monospace" font-size="11">warm LSP · 0ms RAM cache</text>
 
               <!-- Branch Connectors from Box 3 (x=798, y=108) -->
               <path d="M798 108 V134 H390 V156" stroke="#D44A26" stroke-width="1.25" fill="none" marker-end="url(#v-arr-accent)" />
@@ -339,27 +340,27 @@
 
               <!-- Feedback loop from Bug Caught back UP to AI Agent (x=142, zero crossings!) -->
               <line x1="142" y1="160" x2="142" y2="112" stroke="#D44A26" stroke-width="1.35" stroke-dasharray="4 3" marker-end="url(#v-arr-accent)" />
-              <rect x="28" y="124" width="228" height="21" fill="#FFFFFF" stroke="#D44A26" stroke-opacity="0.28" />
-              <text x="142" y="138" text-anchor="middle" fill="#D44A26" font-family="JetBrains Mono, monospace" font-size="10" font-weight="500">fix via chop_patch (0 disk writes)</text>
+              <rect x="24" y="124" width="236" height="21" fill="#FFFFFF" stroke="#D44A26" stroke-opacity="0.28" />
+              <text x="142" y="138" text-anchor="middle" fill="#D44A26" font-family="JetBrains Mono, monospace" font-size="10" font-weight="500">fix [#2] via patch_batch (1 turn)</text>
 
-              <!-- Tier 2 Left: Bug Caught (Counterexample) -->
+              <!-- Tier 2 Left: Bug Caught (Counterexample + Auto-Replay) -->
               <rect x="20" y="160" width="484" height="96" fill="#FFFCFB" stroke="#D44A26" stroke-opacity="0.38" />
               <rect x="20" y="160" width="4" height="96" fill="#D44A26" />
-              <text x="38" y="185" fill="#D44A26" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="500" letter-spacing="0.05em">BUG CAUGHT IN RAM · VERIFY_COUNTEREXAMPLE (1.05s)</text>
-              <text x="38" y="210" fill="#0F1115" font-family="Inter, sans-serif" font-size="15.5" font-weight="600">Concrete 64-bit wraparound returned to agent</text>
-              <text x="38" y="235" fill="#4A505C" font-family="JetBrains Mono, monospace" font-size="11">platform_bal = 9223372036854775807, fee = ... &rarr; wraps to -2</text>
+              <text x="38" y="185" fill="#D44A26" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="500" letter-spacing="0.05em">BUG CAUGHT · [#2] MAPPING + LIVE RAM REPLAY</text>
+              <text x="38" y="210" fill="#0F1115" font-family="Inter, sans-serif" font-size="15.5" font-weight="600">64-bit wraparound replayed automatically</text>
+              <text x="38" y="235" fill="#4A505C" font-family="JetBrains Mono, monospace" font-size="11">--&gt; [#2] escrow_settlement.ch:L33 · can_settle(...) =&gt; 1</text>
 
               <!-- Tier 2 Right: Mathematically Proved -->
               <rect x="536" y="160" width="384" height="96" fill="#F4FBF6" stroke="#1A7F37" stroke-opacity="0.34" />
               <rect x="536" y="160" width="4" height="96" fill="#1A7F37" />
-              <text x="554" y="185" fill="#1A7F37" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="500" letter-spacing="0.05em">PROVED · VERIFY_OK · 0 SORRY (3.34s)</text>
+              <text x="554" y="185" fill="#1A7F37" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="500" letter-spacing="0.05em">PROVED · VERIFY_OK · 0 SORRY (0ms CACHED)</text>
               <text x="554" y="210" fill="#0F1115" font-family="Inter, sans-serif" font-size="15.5" font-weight="600">All 2&#179;&#178;&#8304; 64-bit ledger states verified</text>
-              <text x="554" y="235" fill="#4A505C" font-family="JetBrains Mono, monospace" font-size="11">exact conservation · fee bounds · tenant isolation</text>
+              <text x="554" y="235" fill="#4A505C" font-family="JetBrains Mono, monospace" font-size="11">conservation · loops · cross-module imports</text>
 
               <!-- Connector Tier 2 Right -> Tier 3 Right -->
               <line x1="728" y1="256" x2="728" y2="302" stroke="#1A7F37" stroke-width="1.3" marker-end="url(#v-arr-ok)" />
-              <rect x="646" y="269" width="164" height="21" fill="#FFFFFF" stroke="#1A7F37" stroke-opacity="0.28" />
-              <text x="728" y="283" text-anchor="middle" fill="#1A7F37" font-family="JetBrains Mono, monospace" font-size="10" font-weight="500">chop_merge / chop_flush</text>
+              <rect x="632" y="269" width="192" height="21" fill="#FFFFFF" stroke="#1A7F37" stroke-opacity="0.28" />
+              <text x="728" y="283" text-anchor="middle" fill="#1A7F37" font-family="JetBrains Mono, monospace" font-size="10" font-weight="500">--require-verify &rarr; chop_merge</text>
 
               <!-- Tier 3 Left: Contrast Without chop_verify -->
               <rect x="20" y="306" width="484" height="66" fill="#FAFAF9" stroke="#0F1115" stroke-opacity="0.16" stroke-dasharray="4 3" />
@@ -374,7 +375,7 @@
           </div>
 
           <div class="agent-graph-foot">
-            <span>Real recorded run on <code>examples/verify/escrow_settlement.ch</code> with <code>chop mcp.ch</code> + Lean 4.36.0.</span>
+            <span>Real recorded run on <code>examples/verify/escrow_settlement.ch</code> &amp; <code>checkout_batch.ch</code> with <code>chop mcp.ch</code> + warm Lean 4.36.0.</span>
             <a class="qs-link" href="./docs.html#library/dev/verify">Read std/dev/verify.ch API &rarr;</a>
           </div>
         </div>
@@ -418,34 +419,32 @@
         <div class="agent-traits">
           <article class="agent-trait">
             <span class="agent-trait-label">01 · Beyond Unit Tests</span>
-            <h3>All 2&#179;&#178;&#8304; states, not 3 test cases</h3>
+            <h3>All 2&#179;&#178;&#8304; states, loops &amp; multi-file imports</h3>
             <p>
-              Unit tests check happy paths like <code>$100 @ 2.5%</code>. Lean 4&rsquo;s
-              <code>BVDecide</code> and <code>omega</code> catch 64-bit signed integer wraparound,
-              off-by-one parallel range gaps, and prefix-auth bypasses (<code>"acme"</code> vs.
-              <code>"acme_corp"</code>) across every possible input.
+              Lean 4&rsquo;s <code>BVDecide</code>, <code>omega</code>, and <code>grind</code> verify
+              pure functions, local <code>for</code> accumulator loops, and cross-module
+              <code>$import</code> calls&mdash;while ASCII <code># Spec</code> contracts power both
+              <code>--fuzz</code> boundary checks and formal proofs.
             </p>
           </article>
 
           <article class="agent-trait">
-            <span class="agent-trait-label">02 · Zero Model Drift</span>
-            <h3>Derived straight from Chop&rsquo;s AST</h3>
+            <span class="agent-trait-label">02 · Zero Drift &amp; Live Replay</span>
+            <h3>AST-derived with <code>[#id]</code> mapping</h3>
             <p>
-              Hand-writing a separate Lean model lets proofs drift from the real code.
-              <code>std/dev/verify.ch</code> auto-extracts every pure Chop function and bit-exact
-              64-bit literal directly from the live AST snapshot so implementation and proof stay in
-              lockstep.
+              Every Lean <code>def</code> and bit-exact 64-bit literal is derived straight from
+              Chop&rsquo;s live AST. Failures map back to <code>[#id] file:L&lt;line&gt;</code> and
+              automatically replay counterexamples in live RAM <code>chop_eval</code>.
             </p>
           </article>
 
           <article class="agent-trait">
-            <span class="agent-trait-label">03 · Uncheatable Agent Loop</span>
-            <h3>Rejects <code>sorry</code> &amp; <code>axiom</code> in RAM</h3>
+            <span class="agent-trait-label">03 · Warm Sidecar &amp; Merge Gate</span>
+            <h3>1-turn fix+verify &amp; <code>--require-verify</code></h3>
             <p>
-              LLMs cannot hallucinate or hand-wave a passing proof: <code>chop_verify</code> treats
-              any <code>sorry</code>, <code>admit</code>, or untrusted <code>axiom</code> as a
-              failure, returning exact counterexamples or Lean tactic goals until the fix is proven
-              before merge.
+              Pair <code>scripts/lean_server.py</code> with Chop&rsquo;s in-RAM <code>VerifyCache</code>
+              (<code>0ms</code> hits), run <code>chop_patch_batch(..., verify, merge)</code> in one
+              call, and block unverified or <code>sorry</code>/<code>axiom</code> swarm merges automatically.
             </p>
           </article>
         </div>
