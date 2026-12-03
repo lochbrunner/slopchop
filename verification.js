@@ -11,18 +11,18 @@
     { file: "chop/lexer.ch", label: "Lexer", step: "01", role: "UTF-8 & doc-comment rules" },
     { file: "chop/parser.ch", label: "Parser", step: "02", role: "Precedence, ops & space calls" },
     { file: "chop/dep_graph.ch", label: "Dep Graph", step: "03", role: "Innermost lexical shadowing" },
-    { file: "chop/executor.ch", label: "Executor", step: "04", role: "Comptime $if, truthy & $args" },
-    { file: "chop/specializer.ch", label: "Specializer", step: "05", role: "RAII, Send, divergence & moves" },
-    { file: "chop/simplifier.ch", label: "Simplifier", step: "06", role: "AST-to-IR list cloning" },
-    { file: "chop/llvm_emit.ch", label: "LLVM Emit", step: "07", role: "BVDecide, LIFO drops & opt" },
+    { file: "chop/executor.ch", label: "Executor", step: "04", role: "Comptime $if, truthy & AST folding" },
+    { file: "chop/specializer.ch", label: "Specializer", step: "05", role: "Type eq symmetry, RAII, Send & maps" },
+    { file: "chop/simplifier.ch", label: "Simplifier", step: "06", role: "Hash maps & AST-to-IR cloning" },
+    { file: "chop/llvm_emit.ch", label: "LLVM Emit", step: "07", role: "Ownership scan, BVDecide & LIFO" },
   ];
 
   const PIPELINE_SUPPORT = [
     { file: "chop/span.ch", label: "Span", step: "S1", role: "100% — spans & error clone" },
     { file: "chop/ast.ch", label: "AST", step: "S2", role: "AST arena & stmt summaries" },
-    { file: "chop/diagnostics.ch", label: "Diagnostics", step: "S3", role: "Line tables & UTF-8 counts" },
-    { file: "chop/module_ir.ch", label: "Module IR", step: "S4", role: ".chm interface & dep dedup" },
-    { file: "chop/spec_ir.ch", label: "Spec IR", step: "S5", role: ".chs snapshots & mod-IDs" },
+    { file: "chop/diagnostics.ch", label: "Diagnostics", step: "S3", role: "Stateful diag bag & UTF-8 lines" },
+    { file: "chop/module_ir.ch", label: "Module IR", step: "S4", role: ".chm binary codec & dep dedup" },
+    { file: "chop/spec_ir.ch", label: "Spec IR", step: "S5", role: ".chs snapshot codec & mod-IDs" },
     { file: "chop/exporter.ch", label: "Exporter", step: "S6", role: ".chir binary framing" },
   ];
 
@@ -180,6 +180,31 @@ count_utf8_chars := (s, start_off, end_off) => {
 `count_utf8_chars("hello", -5, 3) => 3  (proved: count_utf8_chars_le_bytes & _nonneg)`,
       cause:
         "Attempting to prove count_utf8_chars_le_bytes immediately exposed the missing start_off >= 0 clamp. Clamping lo := max(start_off, 0) and replacing while + bits.and with a pure for-range loop fixed the bug, proved 4 Lean 4 theorems, and eliminated the loop-index heap cell.",
+    },
+    {
+      id: "bug4",
+      tab: "#4 · object type eq",
+      severity: "Soundness (type confusion / missing-member crash)",
+      severityKind: "err",
+      affected: "Both Rust cchop & self-hosted chop",
+      file: "chop/specializer.ch & core/src/specializer.rs",
+      theorem: "types_equal_symm",
+      code:
+`type Dup      := { x: i32, x: i32 }
+type Distinct := { x: i32, y: string }
+
+consume := (v: Vector<Box<Distinct>>) => { 0 }
+
+v := $Vector(Box<Dup>)()
+consume(v)  // BUG: Dup has no field y!`,
+      before:
+`Rust cchop --check:        exit 0 (SILENTLY ACCEPTED — runtime missing member y!)
+Self-hosted chop --check:  exit 0 (SILENTLY ACCEPTED — runtime missing member y!)`,
+      after:
+`Rust cchop --check:        exit 1 — error[E0401]: type mismatch: expected Vector<Box<Distinct>>
+Self-hosted chop --check:  exit 1 — error[E0401]: type mismatch: expected Vector<Box<Distinct>>`,
+      cause:
+        "types_equal_resolved checked fa.len() == fb.len() and every field of A against B, assuming equal lengths implied bijective names. Duplicate field names in A ({ x, x } vs { x, y }) broke symmetry and let incompatible boxed containers coerce. Adding the reverse field pass (preserving left-to-right coinductive visiting orientation) fixed both compilers and enabled the machine-checked types_equal_symm theorem across all 10 type kinds.",
     },
   ];
 

@@ -6,12 +6,12 @@
   <title>Formal Verification Coverage — Chop (Lean 4.36 · 0 sorry)</title>
   <meta
     name="description"
-    content="Live auto-generated Lean 4 formal verification coverage across 13 self-hosted Chop compiler stages, stdlib, and verified examples — 216 machine-checked theorems, 0 sorry, and 5 real compiler bugs caught and fixed."
+    content="Live auto-generated Lean 4 formal verification coverage across 13 self-hosted Chop compiler stages, stdlib, and verified examples — 315 machine-checked theorems, 0 sorry, and 6 real compiler bugs caught and fixed."
   />
   <meta property="og:title" content="Formal Verification Coverage — Chop (Lean 4.36 · 0 sorry)" />
   <meta
     property="og:description"
-    content="Explore 19 Lean-verified Chop modules (13 compiler stages, 247 pure defs, 216 theorems, 0 sorry, 456 # Spec fuzz cases) and the 5 real compiler bugs uncovered via formal verification."
+    content="Explore 19 Lean-verified Chop modules (13 compiler stages, 396 pure & stateful defs, 315 theorems, 0 sorry, 456 # Spec fuzz cases) and the 6 real compiler bugs uncovered via formal verification."
   />
   <meta property="og:type" content="website" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -113,7 +113,7 @@
         <span class="eyebrow">Lean 4.36 · Zero Sorry · Auto-Generated</span>
         <h1 class="subhero-title">Formal verification coverage<span class="accent-period">.</span></h1>
         <p class="subhero-lead">
-          Every module count, extracted pure Chop definition, Lean 4 theorem, and skipped impure
+          Every module count, extracted pure &amp; stateful Chop definition, Lean 4 theorem, and skipped impure
           function below is generated directly from live runs of
           <code>chop verify.ch -- --fuzz -f site-js</code> against the real Lean 4 kernel &mdash;
           zero hand-maintained spreadsheets, zero <code>sorry</code>, zero custom axioms.
@@ -124,7 +124,7 @@
             <span class="btn-arrow" aria-hidden="true">&rarr;</span>
           </a>
           <a class="btn btn-secondary" href="#bugs-caught">
-            5 Compiler Bugs Caught
+            6 Compiler Bugs Caught
           </a>
           <a class="btn btn-secondary" href="./agents.html#lean-verify">
             MCP + Lean 4 Architecture
@@ -145,19 +145,19 @@
           </div>
           <div>
             <div class="metric-value">
-              <span id="vm-theorems">216</span><span class="unit"> thms</span>
+              <span id="vm-theorems">315</span><span class="unit"> thms</span>
             </div>
             <p class="metric-label">Machine-checked in Lean 4 (<code id="vm-sorry">0 sorry</code>, 0 custom axioms)</p>
           </div>
           <div>
             <div class="metric-value">
-              <span id="vm-defs">247</span><span class="unit"> defs</span>
+              <span id="vm-defs">396</span><span class="unit"> defs</span>
             </div>
-            <p class="metric-label">Pure Chop functions extracted directly from the live AST</p>
+            <p class="metric-label">Pure &amp; stateful Chop functions extracted from the live AST</p>
           </div>
           <div>
             <div class="metric-value">
-              <span>5</span><span class="unit"> bugs</span>
+              <span>6</span><span class="unit"> bugs</span>
             </div>
             <p class="metric-label">Real compiler bugs caught &amp; fixed · <span id="vm-fuzz">456</span> <code># Spec</code> fuzz cases</p>
           </div>
@@ -176,9 +176,11 @@
           <span class="eyebrow">Self-Hosted Compiler Pipeline</span>
           <h2 class="section-title">13 compiler stages verified from lexer to LLVM codegen.</h2>
           <p class="section-lead">
-            Pure algorithmic kernels inside Chop&rsquo;s self-hosted compiler are extracted straight
-            from <code>chop/*.ch</code> into Lean 4 and proved with <code>0 sorry</code>. Click any
-            stage below to inspect its exact theorems, pure definitions, and skipped imperative code.
+            Pure algorithmic kernels and stateful compiler passes (state-passing mutable structs,
+            open-addressed <code>cells.*</code> hash maps, and fuel-bounded mutual recursion) are
+            extracted straight from <code>chop/*.ch</code> into Lean 4 and proved with
+            <code>0 sorry</code>. Click any stage below to inspect its exact theorems, definitions,
+            and skipped imperative code.
           </p>
         </div>
 
@@ -207,11 +209,12 @@
       <div class="container">
         <div class="section-header">
           <span class="eyebrow">Auditable Proof Inventory</span>
-          <h2 class="section-title">What is proved &mdash; and what stays outside the pure subset.</h2>
+          <h2 class="section-title">What is proved &mdash; and what stays outside the verified subset.</h2>
           <p class="section-lead">
-            Every row reports both extracted pure definitions and skipped imperative functions
-            (raw <code>memory.read</code> buffers, LLVM IR string emitters, FFI, and <code>while</code>
-            loops). Click any module row to browse every theorem name, pure function, and skip reason.
+            Every row reports both extracted pure/state-passing definitions and skipped imperative
+            functions (LLVM IR string emitters, FFI, multi-owner mutation, and arbitrary
+            <code>while</code> loops). Click any module row to browse every theorem name, extracted
+            function, and skip reason.
           </p>
         </div>
 
@@ -229,7 +232,7 @@
               id="vc-search"
               type="search"
               class="vc-search-input"
-              placeholder="Search module, function, or theorem (e.g. merge_moved_fields, bv_decide, llvm_emit)..."
+              placeholder="Search module, function, or theorem (e.g. types_equal_symm, scan_may_own, bv_decide)..."
               autocomplete="off"
             />
           </div>
@@ -241,7 +244,7 @@
           <div class="vc-table-head" aria-hidden="true">
             <span>Module</span>
             <span>Mode</span>
-            <span>Pure / Skipped</span>
+            <span>Verified / Skipped</span>
             <span>Theorems</span>
             <span>Fuzz</span>
             <span>Lean Time</span>
@@ -252,17 +255,17 @@
       </div>
     </section>
 
-    <!-- Section 3: 5 Real Compiler Bugs Uncovered & Fixed -->
-    <section id="bugs-caught" class="section section-divider reveal" aria-label="Five real compiler bugs caught and fixed via formal verification">
+    <!-- Section 3: 6 Real Compiler Bugs Uncovered & Fixed -->
+    <section id="bugs-caught" class="section section-divider reveal" aria-label="Six real compiler bugs caught and fixed via formal verification">
       <div class="container">
         <div class="section-header">
           <span class="eyebrow">Real Bugs Caught by Proofs</span>
-          <h2 class="section-title">Five real compiler bugs uncovered and fixed in both compilers.</h2>
+          <h2 class="section-title">Six real compiler bugs uncovered and fixed in both compilers.</h2>
           <p class="section-lead">
-            Writing formal specifications for branch ownership merging and UTF-8 column counting
-            exposed five concrete bugs across Rust <code>cchop</code> and self-hosted <code>chop</code>.
-            Every fix keeps zero design changes and zero compile-speed regressions, and is locked in
-            by Rust unit tests plus Lean 4 theorems.
+            Writing formal specifications for branch ownership merging, UTF-8 column counting, and
+            structural type-equality symmetry exposed six concrete bugs across Rust <code>cchop</code>
+            and self-hosted <code>chop</code>. Every fix keeps zero design changes and zero
+            compile-speed regressions, and is locked in by Rust unit tests plus Lean 4 theorems.
           </p>
         </div>
 
@@ -284,24 +287,24 @@
 
         <div class="agent-traits">
           <article class="agent-trait">
-            <span class="agent-trait-label">01 · Dual Semantics &amp; Containers</span>
-            <h3>Mathematical <code>Int</code> &amp; bit-exact <code>Int64</code></h3>
+            <span class="agent-trait-label">01 · Dual Semantics &amp; Stateful Passes</span>
+            <h3>Pure, state-passing &amp; bit-exact <code>Int64</code></h3>
             <p>
-              <code>std/dev/verify.ch</code> translates pure Chop functions, local <code>List</code>/<code>Vec</code>
-              accumulators, early-return search loops, and record-element lists into Lean 4
-              <code>Int</code> (proved via <code>omega</code>/induction) or bit-exact <code>Int64</code>
-              (discharged across all 2<sup>64</sup> states via <code>Std.Tactic.BVDecide</code>).
+              <code>std/dev/verify.ch</code> lifts pure functions, single-owner state-passing
+              compiler structs, <code>cells.*</code> open-addressed hash maps, and fuel-bounded
+              mutual recursion directly into Lean 4 <code>Int</code> (proved via <code>omega</code>/induction)
+              or bit-exact <code>Int64</code> (<code>Std.Tactic.BVDecide</code>).
             </p>
           </article>
 
           <article class="agent-trait">
-            <span class="agent-trait-label">02 · Honest Pure-Subset Boundary</span>
+            <span class="agent-trait-label">02 · Honest Verification Boundary</span>
             <h3>Impure code is reported, never faked</h3>
             <p>
-              Functions mutating non-local lists, reading raw memory buffers, emitting LLVM IR
-              strings, or calling OS/FFI primitives are explicitly listed under
-              <strong>Skipped Impure Items</strong> rather than stubbed with axioms. Every verified
-              file must pass with <code>0 sorry</code> and zero custom <code>axiom</code> declarations.
+              Functions mutating multiple aliased objects, emitting LLVM IR strings, or calling
+              OS/FFI primitives are explicitly listed under <strong>Skipped Impure Items</strong>
+              rather than stubbed with axioms. Every verified file must pass with
+              <code>0 sorry</code> and zero custom <code>axiom</code> declarations.
             </p>
           </article>
 
