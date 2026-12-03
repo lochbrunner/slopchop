@@ -520,8 +520,11 @@ button {
 
 .hero-kicker {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: center;
   gap: 10px;
+  row-gap: 4px;
   font-family: var(--font-mono);
   font-size: 12px;
   font-weight: 500;
@@ -531,8 +534,29 @@ button {
   margin-bottom: 22px;
 }
 
+.hero-kicker-pair {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+}
+
 .hero-kicker span.sep {
   color: var(--accent);
+}
+
+@media (max-width: 560px) {
+  .hero-kicker {
+    font-size: 11px;
+    gap: 8px;
+    row-gap: 4px;
+  }
+  .hero-kicker-pair {
+    gap: 8px;
+  }
+  .hero-kicker .sep-mid {
+    display: none;
+  }
 }
 
 .hero-title {
