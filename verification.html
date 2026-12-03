@@ -6,12 +6,12 @@
   <title>Formal Verification Coverage — Chop (Lean 4.36 · 0 sorry)</title>
   <meta
     name="description"
-    content="Live auto-generated Lean 4 formal verification coverage across 12 self-hosted Chop compiler stages, stdlib, and verified examples — 157 machine-checked theorems, 0 sorry, and 5 real compiler bugs caught and fixed."
+    content="Live auto-generated Lean 4 formal verification coverage across 13 self-hosted Chop compiler stages, stdlib, and verified examples — 216 machine-checked theorems, 0 sorry, and 5 real compiler bugs caught and fixed."
   />
   <meta property="og:title" content="Formal Verification Coverage — Chop (Lean 4.36 · 0 sorry)" />
   <meta
     property="og:description"
-    content="Explore 17 Lean-verified Chop modules (12 compiler stages, 190 pure defs, 157 theorems, 0 sorry, 456 # Spec fuzz cases) and the 5 real compiler bugs uncovered via formal verification."
+    content="Explore 19 Lean-verified Chop modules (13 compiler stages, 247 pure defs, 216 theorems, 0 sorry, 456 # Spec fuzz cases) and the 5 real compiler bugs uncovered via formal verification."
   />
   <meta property="og:type" content="website" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -139,19 +139,19 @@
         <div class="metrics-grid">
           <div>
             <div class="metric-value">
-              <span id="vm-passed">17</span><span class="unit">/<span id="vm-total">17</span></span>
+              <span id="vm-passed">19</span><span class="unit">/<span id="vm-total">19</span></span>
             </div>
-            <p class="metric-label">Verified modules (<span id="vm-cat-breakdown">12 compiler · 1 stdlib · 4 examples</span>)</p>
+            <p class="metric-label">Verified modules (<span id="vm-cat-breakdown">13 compiler · 1 stdlib · 5 examples</span>)</p>
           </div>
           <div>
             <div class="metric-value">
-              <span id="vm-theorems">157</span><span class="unit"> thms</span>
+              <span id="vm-theorems">216</span><span class="unit"> thms</span>
             </div>
             <p class="metric-label">Machine-checked in Lean 4 (<code id="vm-sorry">0 sorry</code>, 0 custom axioms)</p>
           </div>
           <div>
             <div class="metric-value">
-              <span id="vm-defs">190</span><span class="unit"> defs</span>
+              <span id="vm-defs">247</span><span class="unit"> defs</span>
             </div>
             <p class="metric-label">Pure Chop functions extracted directly from the live AST</p>
           </div>
@@ -174,7 +174,7 @@
       <div class="container">
         <div class="section-header">
           <span class="eyebrow">Self-Hosted Compiler Pipeline</span>
-          <h2 class="section-title">12 compiler stages verified from lexer to LLVM codegen.</h2>
+          <h2 class="section-title">13 compiler stages verified from lexer to LLVM codegen.</h2>
           <p class="section-lead">
             Pure algorithmic kernels inside Chop&rsquo;s self-hosted compiler are extracted straight
             from <code>chop/*.ch</code> into Lean 4 and proved with <code>0 sorry</code>. Click any
@@ -319,7 +319,7 @@
         <div class="vc-repro-box">
           <div class="vc-repro-row">
             <div>
-              <span class="vc-repro-label">Verify all 17 modules + 456 # Spec fuzz cases</span>
+              <span class="vc-repro-label">Verify all 19 modules + 456 # Spec fuzz cases</span>
               <code class="vc-repro-cmd">$ chop verify.ch -- --fuzz chop/ examples/verify/ std/</code>
             </div>
             <button

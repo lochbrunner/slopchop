@@ -9,20 +9,21 @@
 
   const PIPELINE_CORE = [
     { file: "chop/lexer.ch", label: "Lexer", step: "01", role: "UTF-8 & doc-comment rules" },
-    { file: "chop/parser.ch", label: "Parser", step: "02", role: "Precedence & associativity" },
+    { file: "chop/parser.ch", label: "Parser", step: "02", role: "Precedence, ops & space calls" },
     { file: "chop/dep_graph.ch", label: "Dep Graph", step: "03", role: "Innermost lexical shadowing" },
-    { file: "chop/executor.ch", label: "Executor", step: "04", role: "Comptime $if string order" },
-    { file: "chop/specializer.ch", label: "Specializer", step: "05", role: "Ownership & branch merges" },
+    { file: "chop/executor.ch", label: "Executor", step: "04", role: "Comptime $if, truthy & $args" },
+    { file: "chop/specializer.ch", label: "Specializer", step: "05", role: "RAII, Send, divergence & moves" },
     { file: "chop/simplifier.ch", label: "Simplifier", step: "06", role: "AST-to-IR list cloning" },
-    { file: "chop/llvm_emit.ch", label: "LLVM Emit", step: "07", role: "i64 BVDecide & LIFO drops" },
+    { file: "chop/llvm_emit.ch", label: "LLVM Emit", step: "07", role: "BVDecide, LIFO drops & opt" },
   ];
 
   const PIPELINE_SUPPORT = [
-    { file: "chop/span.ch", label: "Span", step: "S1", role: "Merge algebraic laws" },
-    { file: "chop/diagnostics.ch", label: "Diagnostics", step: "S2", role: "UTF-8 char counting" },
-    { file: "chop/module_ir.ch", label: "Module IR", step: "S3", role: ".chm dep deduplication" },
-    { file: "chop/spec_ir.ch", label: "Spec IR", step: "S4", role: ".chs mod-ID roundtrip" },
-    { file: "chop/exporter.ch", label: "Exporter", step: "S5", role: ".chir binary framing" },
+    { file: "chop/span.ch", label: "Span", step: "S1", role: "100% — spans & error clone" },
+    { file: "chop/ast.ch", label: "AST", step: "S2", role: "AST arena & stmt summaries" },
+    { file: "chop/diagnostics.ch", label: "Diagnostics", step: "S3", role: "Line tables & UTF-8 counts" },
+    { file: "chop/module_ir.ch", label: "Module IR", step: "S4", role: ".chm interface & dep dedup" },
+    { file: "chop/spec_ir.ch", label: "Spec IR", step: "S5", role: ".chs snapshots & mod-IDs" },
+    { file: "chop/exporter.ch", label: "Exporter", step: "S6", role: ".chir binary framing" },
   ];
 
   const COMPILER_BUGS = [
@@ -208,7 +209,7 @@ count_utf8_chars := (s, start_off, end_off) => {
       if (bucket.startsWith("calls non-pure or external function")) {
         bucket = "Calls impure / low-level host or buffer helper";
       } else if (bucket.startsWith("imperative `for_range`")) {
-        bucket = "Multi-accumulator imperative loop";
+        bucket = "Imperative for_range with non-local side effects";
       } else if (bucket.startsWith("uses imperative loop")) {
         bucket = "Imperative while loop";
       } else if (bucket.startsWith("object contains non-pure") || bucket.startsWith("object methods/closures")) {
