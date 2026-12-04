@@ -15,16 +15,18 @@
     { file: "chop/specializer.ch", label: "Specializer", step: "05", role: "Type eq, value match, RAII & Send" },
     { file: "chop/simplifier.ch", label: "Simplifier", step: "06", role: "AST-to-IR cloning & string vecs" },
     { file: "chop/llvm_emit.ch", label: "LLVM Emit", step: "07", role: "Arity, escape, ownership & BVDecide" },
+    { file: "chop/llvm_driver.ch", label: "LLVM Driver", step: "08", role: "Clang/LLC flags & -D user defines" },
   ];
 
   const PIPELINE_SUPPORT = [
     { file: "chop/span.ch", label: "Span", step: "S1", role: "100% — spans & error clone" },
     { file: "chop/ast.ch", label: "AST", step: "S2", role: "AST arena & stmt summaries" },
-    { file: "chop/diagnostics.ch", label: "Diagnostics", step: "S3", role: "Stateful diag bag & UTF-8 lines" },
-    { file: "chop/int_map.ch", label: "IntMap", step: "S4", role: "100% — open-addressed hash map" },
-    { file: "chop/module_ir.ch", label: "Module IR", step: "S5", role: ".chm binary codec & dep dedup" },
-    { file: "chop/spec_ir.ch", label: "Spec IR", step: "S6", role: ".chs snapshot codec & mod-IDs" },
-    { file: "chop/exporter.ch", label: "Exporter", step: "S7", role: ".chir binary framing" },
+    { file: "chop/ir.ch", label: "Typed IR", step: "S3", role: "IR stmt, expr & fn constructors" },
+    { file: "chop/diagnostics.ch", label: "Diagnostics", step: "S4", role: "Stateful diag bag & UTF-8 lines" },
+    { file: "chop/int_map.ch", label: "IntMap", step: "S5", role: "100% — open-addressed hash map" },
+    { file: "chop/module_ir.ch", label: "Module IR", step: "S6", role: ".chm binary codec & dep dedup" },
+    { file: "chop/spec_ir.ch", label: "Spec IR", step: "S7", role: ".chs snapshot codec & mod-IDs" },
+    { file: "chop/exporter.ch", label: "Exporter", step: "S8", role: ".chir binary framing" },
   ];
 
   const COMPILER_BUGS = [
@@ -230,6 +232,57 @@ Self-hosted chop --check:  exit 1 — error[E0401]: cannot insert wider concrete
       cause:
         "Sibling of Bug #4 inside check_value_matches_visiting (exact_object_layout): checking inner.f_len == rt.list_len after confirming every expected field existed assumed no duplicate field names in the expected object type, letting { x, y } slip into $Vector({ x, x }). Adding the reverse concrete-field check closed the hole in both compilers and is formally proved by check_value_matches_exact_layout_rejects_extra_field.",
     },
+    {
+      id: "bug5",
+      tab: "#5 · HTTP drive bypass",
+      severity: "Security (static file root escape via drive-prefixed path)",
+      severityKind: "err",
+      affected: "Stdlib HTTP server (std/net/http.ch)",
+      file: "std/net/http.ch",
+      theorem: "sanitize_static_path_never_abs",
+      afterLabel: "AFTER FIX (std/net/http.ch verified):",
+      code:
+`http := $import std/net/http.ch
+
+// Leading "/" stripped -> "C:/Windows/..."
+// path.join(root, rel) saw is_abs(rel) == 1
+// and discarded root completely!
+resp := http.serve_static(
+    "/srv/www",
+    "/C:/Windows/win.ini"
+)`,
+      before:
+`sanitize_static_path("/C:/Windows/win.ini") => { ok: true, rel: "C:/Windows/win.ini" }
+path.join("/srv/www", "C:/Windows/win.ini") => "C:/Windows/win.ini"  (ROOT DISCARDED!)`,
+      after:
+`sanitize_static_path("/C:/Windows/win.ini") => { ok: false, rel: "" }
+http.serve_static("/srv/www", "/C:/Windows/win.ini").status => 400 (Bad Request)`,
+      cause:
+        "Attempting to prove sanitize_static_path_never_abs immediately exposed that stripping leading '/' left Windows drive-prefixed paths ('C:/...' or 'C:...') intact, which path.is_abs classifies as absolute and path.join resolves by discarding root_dir. Rejecting path_mod.is_abs(rel) before segment checks closed the bypass and is universally proved for all strings p.",
+    },
+    {
+      id: "bug6",
+      tab: "#6 · HTTP empty hex",
+      severity: "RFC 9112 parsing (empty chunk size accepted as 0)",
+      severityKind: "warn",
+      affected: "Stdlib hex/chunk parser (std/text/str.ch)",
+      file: "std/text/str.ch",
+      theorem: "parse_hex_uint_rejects_empty_before_semi",
+      afterLabel: "AFTER FIX (std/text/str.ch verified):",
+      code:
+`str := $import std/text/str.ch
+
+// Malformed HTTP/1.1 chunk size line with
+// 0 hex digits before ";" chunk extension:
+r := str.parse_hex_uint(";ext=1")`,
+      before:
+`str.parse_hex_uint(";ext=1") => { ok: true, value: 0 }  (TRUNCATED CHUNKED STREAM!)`,
+      after:
+`str.parse_hex_uint(";ext=1") => { ok: false, value: 0 }
+str.parse_hex_uint("1f;ext=1") => { ok: true, value: 31 }`,
+      cause:
+        "parse_hex_uint broke on ';' without checking whether at least one hex digit had been parsed, returning { ok: true, value: 0 } for ';ext' and causing HTTP/1.1 chunked decoding to treat malformed lines as a valid 0-byte terminator. Requiring i > 0 before ';' fixed the parser and is proved in Lean 4.",
+    },
   ];
 
   function esc(s) {
@@ -320,7 +373,7 @@ Self-hosted chop --check:  exit 1 — error[E0401]: cannot insert wider concrete
           const defs = mod ? mod.defs : 0;
           const isI64 = mod && mod.mode.includes("i64");
           const arrow =
-            showArrows && idx < items.length - 1
+            showArrows && idx < items.length - 1 && (idx + 1) % 4 !== 0
               ? '<span class="pipeline-arrow" aria-hidden="true">&rarr;</span>'
               : "";
           return `
@@ -602,7 +655,7 @@ Self-hosted chop --check:  exit 1 — error[E0401]: cannot insert wider concrete
 
     renderAll();
 
-    // 3. Render interactive 7 Compiler Bugs Caught showcase
+    // 3. Render interactive 9 Real Bugs Caught showcase
     let activeBugIdx = 0;
     const bugTabsEl = document.getElementById("vc-bug-tabs");
     const bugCardEl = document.getElementById("vc-bug-card");
@@ -629,6 +682,7 @@ Self-hosted chop --check:  exit 1 — error[E0401]: cannot insert wider concrete
       });
 
       const b = COMPILER_BUGS[activeBugIdx];
+      const afterHdr = b.afterLabel || "AFTER FIX (Rust cchop & self-hosted chop parity):";
       bugCardEl.innerHTML = `
         <div class="llm-diag-head">
           <span class="llm-diag-title">${esc(b.severity)}</span>
@@ -650,7 +704,7 @@ Self-hosted chop --check:  exit 1 — error[E0401]: cannot insert wider concrete
             <pre class="llm-diag-pre llm-diag-out"><code><span class="diag-hdr">BEFORE FIX:</span>
 <span class="diag-ptr">${esc(b.before)}</span>
 
-<span class="diag-fix">AFTER FIX (Rust cchop &amp; self-hosted chop parity):</span>
+<span class="diag-fix">${esc(afterHdr)}</span>
 <span class="diag-ctx">${esc(b.after)}</span></code></pre>
           </div>
         </div>

@@ -6,12 +6,12 @@
   <title>Formal Verification Coverage — Chop (Lean 4.36 · 0 sorry)</title>
   <meta
     name="description"
-    content="Live auto-generated Lean 4 formal verification coverage across 14 self-hosted Chop compiler stages, stdlib, and verified examples — 341 machine-checked theorems, 0 sorry, and 7 real compiler bugs caught and fixed."
+    content="Live auto-generated Lean 4 formal verification coverage across 16 self-hosted Chop compiler stages, 5 stdlib modules, and verified examples — 414 machine-checked theorems, 0 sorry, and 9 real compiler &amp; stdlib bugs caught and fixed."
   />
   <meta property="og:title" content="Formal Verification Coverage — Chop (Lean 4.36 · 0 sorry)" />
   <meta
     property="og:description"
-    content="Explore 20 Lean-verified Chop modules (14 compiler stages, 395 pure & stateful defs, 341 theorems, 0 sorry, 456 # Spec fuzz cases) and the 7 real compiler bugs uncovered via formal verification."
+    content="Explore 26 Lean-verified Chop modules (16 compiler stages, 5 stdlib modules, 461 pure &amp; stateful defs, 414 theorems, 0 sorry, 456 # Spec fuzz cases) and the 9 real compiler &amp; stdlib bugs uncovered via formal verification."
   />
   <meta property="og:type" content="website" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -124,7 +124,7 @@
             <span class="btn-arrow" aria-hidden="true">&rarr;</span>
           </a>
           <a class="btn btn-secondary" href="#bugs-caught">
-            7 Compiler Bugs Caught
+            9 Real Bugs Caught
           </a>
           <a class="btn btn-secondary" href="./agents.html#lean-verify">
             MCP + Lean 4 Architecture
@@ -139,27 +139,27 @@
         <div class="metrics-grid">
           <div>
             <div class="metric-value">
-              <span id="vm-passed">20</span><span class="unit">/<span id="vm-total">20</span></span>
+              <span id="vm-passed">26</span><span class="unit">/<span id="vm-total">26</span></span>
             </div>
-            <p class="metric-label">Verified modules (<span id="vm-cat-breakdown">14 compiler · 1 stdlib · 5 examples</span>)</p>
+            <p class="metric-label">Verified modules (<span id="vm-cat-breakdown">16 compiler · 5 stdlib · 5 examples</span>)</p>
           </div>
           <div>
             <div class="metric-value">
-              <span id="vm-theorems">341</span><span class="unit"> thms</span>
+              <span id="vm-theorems">414</span><span class="unit"> thms</span>
             </div>
             <p class="metric-label">Machine-checked in Lean 4 (<code id="vm-sorry">0 sorry</code>, 0 custom axioms)</p>
           </div>
           <div>
             <div class="metric-value">
-              <span id="vm-defs">395</span><span class="unit"> defs</span>
+              <span id="vm-defs">461</span><span class="unit"> defs</span>
             </div>
             <p class="metric-label">Pure &amp; stateful Chop functions extracted from the live AST</p>
           </div>
           <div>
             <div class="metric-value">
-              <span>7</span><span class="unit"> bugs</span>
+              <span>9</span><span class="unit"> bugs</span>
             </div>
-            <p class="metric-label">Real compiler bugs caught &amp; fixed · <span id="vm-fuzz">456</span> <code># Spec</code> fuzz cases</p>
+            <p class="metric-label">Real compiler &amp; stdlib bugs fixed · <span id="vm-fuzz">456</span> <code># Spec</code> fuzz cases</p>
           </div>
         </div>
         <p id="vm-footnote" class="metrics-footnote">
@@ -174,7 +174,7 @@
       <div class="container">
         <div class="section-header">
           <span class="eyebrow">Self-Hosted Compiler Pipeline</span>
-          <h2 class="section-title">14 compiler stages verified from lexer to LLVM codegen.</h2>
+          <h2 class="section-title">16 compiler stages verified from lexer to LLVM driver.</h2>
           <p class="section-lead">
             Pure algorithmic kernels and stateful compiler passes (state-passing mutable structs,
             open-addressed <code>cells.*</code> hash maps, and fuel-bounded mutual recursion) are
@@ -188,7 +188,7 @@
           <div class="pipeline-row-block">
             <div class="pipeline-row-label">
               <span>Core Compilation Pipeline</span>
-              <span class="pipeline-row-meta">Source &rarr; AST &rarr; Ownership &rarr; IR &rarr; LLVM</span>
+              <span class="pipeline-row-meta">Source &rarr; AST &rarr; Ownership &rarr; IR &rarr; LLVM &rarr; Binary</span>
             </div>
             <div id="pipeline-core-grid" class="pipeline-stage-grid"></div>
           </div>
@@ -196,7 +196,7 @@
           <div class="pipeline-row-block pipeline-row-support">
             <div class="pipeline-row-label">
               <span>Shared IR, Diagnostics &amp; Binary Persistence</span>
-              <span class="pipeline-row-meta">Spans · UTF-8 Columns · IntMap · .chm / .chs / .chir Codecs</span>
+              <span class="pipeline-row-meta">Spans · AST · Typed IR · UTF-8 Columns · IntMap · .chm / .chs / .chir Codecs</span>
             </div>
             <div id="pipeline-support-grid" class="pipeline-stage-grid pipeline-stage-grid--support"></div>
           </div>
@@ -255,18 +255,19 @@
       </div>
     </section>
 
-    <!-- Section 3: 7 Real Compiler Bugs Uncovered & Fixed -->
-    <section id="bugs-caught" class="section section-divider reveal" aria-label="Seven real compiler bugs caught and fixed via formal verification">
+    <!-- Section 3: 9 Real Compiler & Stdlib Bugs Uncovered & Fixed -->
+    <section id="bugs-caught" class="section section-divider reveal" aria-label="Nine real compiler and stdlib bugs caught and fixed via formal verification">
       <div class="container">
         <div class="section-header">
           <span class="eyebrow">Real Bugs Caught by Proofs</span>
-          <h2 class="section-title">Seven real compiler bugs uncovered and fixed in both compilers.</h2>
+          <h2 class="section-title">Nine real compiler &amp; stdlib bugs uncovered and fixed.</h2>
           <p class="section-lead">
             Writing formal specifications for branch ownership merging, UTF-8 column counting,
-            structural type-equality symmetry, and unboxed exact-layout verification exposed seven
-            concrete bugs across Rust <code>cchop</code> and self-hosted <code>chop</code>. Every
-            fix keeps zero design changes and zero compile-speed regressions, and is locked in by
-            Rust unit tests plus Lean 4 theorems.
+            structural type-equality symmetry, unboxed exact-layout verification, static HTTP path
+            sanitization, and RFC 9112 chunk-size hex parsing exposed nine concrete bugs across Rust
+            <code>cchop</code>, self-hosted <code>chop</code>, and <code>std/</code>. Every fix
+            keeps zero design changes and zero compile-speed regressions, and is locked in by
+            runtime tests plus Lean 4 theorems.
           </p>
         </div>
 
@@ -323,7 +324,7 @@
         <div class="vc-repro-box">
           <div class="vc-repro-row">
             <div>
-              <span class="vc-repro-label">Verify all 20 modules + 456 # Spec fuzz cases</span>
+              <span class="vc-repro-label">Verify all 26 modules + 456 # Spec fuzz cases</span>
               <code class="vc-repro-cmd">$ chop verify.ch -- --fuzz chop/ examples/verify/ std/</code>
             </div>
             <button
