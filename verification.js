@@ -12,18 +12,19 @@
     { file: "chop/parser.ch", label: "Parser", step: "02", role: "Precedence, ops & space calls" },
     { file: "chop/dep_graph.ch", label: "Dep Graph", step: "03", role: "Innermost lexical shadowing" },
     { file: "chop/executor.ch", label: "Executor", step: "04", role: "Comptime $if, truthy & AST folding" },
-    { file: "chop/specializer.ch", label: "Specializer", step: "05", role: "Type eq symmetry, RAII, Send & maps" },
-    { file: "chop/simplifier.ch", label: "Simplifier", step: "06", role: "Hash maps & AST-to-IR cloning" },
-    { file: "chop/llvm_emit.ch", label: "LLVM Emit", step: "07", role: "Ownership scan, BVDecide & LIFO" },
+    { file: "chop/specializer.ch", label: "Specializer", step: "05", role: "Type eq, value match, RAII & Send" },
+    { file: "chop/simplifier.ch", label: "Simplifier", step: "06", role: "AST-to-IR cloning & string vecs" },
+    { file: "chop/llvm_emit.ch", label: "LLVM Emit", step: "07", role: "Arity, escape, ownership & BVDecide" },
   ];
 
   const PIPELINE_SUPPORT = [
     { file: "chop/span.ch", label: "Span", step: "S1", role: "100% — spans & error clone" },
     { file: "chop/ast.ch", label: "AST", step: "S2", role: "AST arena & stmt summaries" },
     { file: "chop/diagnostics.ch", label: "Diagnostics", step: "S3", role: "Stateful diag bag & UTF-8 lines" },
-    { file: "chop/module_ir.ch", label: "Module IR", step: "S4", role: ".chm binary codec & dep dedup" },
-    { file: "chop/spec_ir.ch", label: "Spec IR", step: "S5", role: ".chs snapshot codec & mod-IDs" },
-    { file: "chop/exporter.ch", label: "Exporter", step: "S6", role: ".chir binary framing" },
+    { file: "chop/int_map.ch", label: "IntMap", step: "S4", role: "100% — open-addressed hash map" },
+    { file: "chop/module_ir.ch", label: "Module IR", step: "S5", role: ".chm binary codec & dep dedup" },
+    { file: "chop/spec_ir.ch", label: "Spec IR", step: "S6", role: ".chs snapshot codec & mod-IDs" },
+    { file: "chop/exporter.ch", label: "Exporter", step: "S7", role: ".chir binary framing" },
   ];
 
   const COMPILER_BUGS = [
@@ -206,6 +207,29 @@ Self-hosted chop --check:  exit 1 — error[E0401]: type mismatch: expected Vect
       cause:
         "types_equal_resolved checked fa.len() == fb.len() and every field of A against B, assuming equal lengths implied bijective names. Duplicate field names in A ({ x, x } vs { x, y }) broke symmetry and let incompatible boxed containers coerce. Adding the reverse field pass (preserving left-to-right coinductive visiting orientation) fixed both compilers and enabled the machine-checked types_equal_symm theorem across all 10 type kinds.",
     },
+    {
+      id: "bug4b",
+      tab: "#4B · exact layout",
+      severity: "Soundness (wider concrete object in unboxed container)",
+      severityKind: "err",
+      affected: "Both Rust cchop & self-hosted chop",
+      file: "chop/specializer.ch & core/src/specializer.rs",
+      theorem: "check_value_matches_exact_layout_rejects_extra_field",
+      code:
+`type Dup := { x: i32, x: i32 }
+
+v := $Vector(Dup)()
+// BUG: wider concrete layout!
+v.push({ x :+ 1, y :+ "extra" })`,
+      before:
+`Rust cchop --check:        exit 0 (SILENTLY ACCEPTED wider concrete object!)
+Self-hosted chop --check:  exit 0 (SILENTLY ACCEPTED wider concrete object!)`,
+      after:
+`Rust cchop --check:        exit 1 — error[E0401]: cannot insert wider concrete object into unboxed container
+Self-hosted chop --check:  exit 1 — error[E0401]: cannot insert wider concrete object into unboxed container`,
+      cause:
+        "Sibling of Bug #4 inside check_value_matches_visiting (exact_object_layout): checking inner.f_len == rt.list_len after confirming every expected field existed assumed no duplicate field names in the expected object type, letting { x, y } slip into $Vector({ x, x }). Adding the reverse concrete-field check closed the hole in both compilers and is formally proved by check_value_matches_exact_layout_rejects_extra_field.",
+    },
   ];
 
   function esc(s) {
@@ -305,7 +329,7 @@ Self-hosted chop --check:  exit 1 — error[E0401]: type mismatch: expected Vect
                 type="button"
                 class="pipeline-node${expandedFile === st.file ? " is-selected" : ""}"
                 data-jump-file="${esc(st.file)}"
-                aria-label="Inspect ${esc(st.label)} (${esc(st.file)}): ${thms} Lean 4 theorems, ${defs} pure defs"
+                aria-label="Inspect ${esc(st.label)} (${esc(st.file)}): ${thms} Lean 4 theorems, ${defs} verified defs"
               >
                 <div class="pipeline-node-top">
                   <span class="pipeline-step">${esc(st.step)}</span>
@@ -371,7 +395,7 @@ Self-hosted chop --check:  exit 1 — error[E0401]: type mismatch: expected Vect
       if (tab === "defs") {
         const items = mod.def_items || [];
         if (!items.length) {
-          return '<p class="vc-drawer-empty">No standalone top-level pure definitions recorded.</p>';
+          return '<p class="vc-drawer-empty">No standalone top-level verified definitions recorded.</p>';
         }
         return `
           <div class="vc-chip-grid">
@@ -388,7 +412,7 @@ Self-hosted chop --check:  exit 1 — error[E0401]: type mismatch: expected Vect
       if (tab === "skipped") {
         const items = mod.skipped_items || [];
         if (!items.length) {
-          return '<p class="vc-drawer-empty vc-drawer-pure">100% of top-level functions in this module are inside the pure Lean 4 subset.</p>';
+          return '<p class="vc-drawer-empty vc-drawer-pure">100% of top-level functions in this module are inside the verified Lean 4 subset.</p>';
         }
         const groups = groupSkipReasons(items);
         const shown = items.slice(0, 60);
@@ -458,7 +482,7 @@ Self-hosted chop --check:  exit 1 — error[E0401]: type mismatch: expected Vect
       if (statusEl) {
         statusEl.innerHTML =
           `Showing <strong>${filtered.length}</strong> of ${modules.length} modules &middot; ` +
-          `<strong>${sumDefs}</strong> pure defs &middot; <strong>${sumThms}</strong> theorems (<code>0 sorry</code>) &middot; ` +
+          `<strong>${sumDefs}</strong> verified defs &middot; <strong>${sumThms}</strong> theorems (<code>0 sorry</code>) &middot; ` +
           `${sumSkip} skipped impure functions`;
       }
 
@@ -498,7 +522,7 @@ Self-hosted chop --check:  exit 1 — error[E0401]: type mismatch: expected Vect
                   <span class="vc-mode-badge${isI64 ? " is-i64" : ""}">${esc(m.mode)}</span>
                 </span>
                 <span class="vc-cell-purity">
-                  <span class="vc-purity-text"><strong>${m.defs}</strong> pure / ${m.skipped_count} impure</span>
+                  <span class="vc-purity-text"><strong>${m.defs}</strong> verified / ${m.skipped_count} skipped</span>
                   <span class="vc-purity-bar" aria-hidden="true"><span style="width:${Math.max(pct, 4)}%"></span></span>
                 </span>
                 <span class="vc-cell-thms">
@@ -518,7 +542,7 @@ Self-hosted chop --check:  exit 1 — error[E0401]: type mismatch: expected Vect
                       Theorems (${(m.theorem_items || []).length})
                     </button>
                     <button type="button" role="tab" class="vc-dtab${dTab === "defs" ? " is-active" : ""}" data-dtab="defs" data-dfile="${esc(m.file)}" aria-selected="${dTab === "defs"}">
-                      Extracted Pure Defs (${(m.def_items || []).length})
+                      Verified Defs (${(m.def_items || []).length})
                     </button>
                     <button type="button" role="tab" class="vc-dtab${dTab === "skipped" ? " is-active" : ""}" data-dtab="skipped" data-dfile="${esc(m.file)}" aria-selected="${dTab === "skipped"}">
                       Skipped Impure (${(m.skipped_items || []).length})
@@ -578,7 +602,7 @@ Self-hosted chop --check:  exit 1 — error[E0401]: type mismatch: expected Vect
 
     renderAll();
 
-    // 3. Render interactive 5 Compiler Bugs Caught showcase
+    // 3. Render interactive 7 Compiler Bugs Caught showcase
     let activeBugIdx = 0;
     const bugTabsEl = document.getElementById("vc-bug-tabs");
     const bugCardEl = document.getElementById("vc-bug-card");

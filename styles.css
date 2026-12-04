@@ -5783,7 +5783,7 @@ body.page-playground .pg-files-bar {
 }
 
 .pipeline-stage-grid--support {
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(7, minmax(0, 1fr));
 }
 
 .pipeline-node-wrap {
@@ -6312,8 +6312,8 @@ body.page-playground .pg-files-bar {
 }
 
 .vc-bug-segmented .seg-btn {
-  padding: 9px 14px;
-  font-size: 12.5px;
+  padding: 9px 11px;
+  font-size: 12px;
 }
 
 .vc-bug-card {
@@ -6361,7 +6361,7 @@ body.page-playground .pg-files-bar {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
   .pipeline-stage-grid--support {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
   .pipeline-arrow {
     display: none;

@@ -11,7 +11,7 @@
   <meta property="og:title" content="Chop — AST-Native Language &amp; In-Memory Swarm Runtime" />
   <meta
     property="og:description"
-    content="An AST-native language with a live in-memory workspace built for concurrent AI swarms and humans — pairing 32ms warm in-memory MCP rebasing and Lean 4 formal verification (315 theorems, 0 sorry) with deterministic RAII and 1.14× Rust native speed."
+    content="An AST-native language with a live in-memory workspace built for concurrent AI swarms and humans — pairing 32ms warm in-memory MCP rebasing and Lean 4 formal verification (341 theorems, 0 sorry) with deterministic RAII and 1.14× Rust native speed."
   />
   <meta property="og:type" content="website" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -224,8 +224,8 @@
             <p class="metric-label">Fewer blocking swarm turns &mdash; 32ms warm boot, 0 broken writes*</p>
           </div>
           <div>
-            <div class="metric-value"><span data-count-to="315" data-decimals="0">315</span><span class="unit"> proofs</span></div>
-            <p class="metric-label">Lean 4 theorems (<code>0 sorry</code>) across 13 compiler stages &mdash; 6 real bugs caught</p>
+            <div class="metric-value"><span data-count-to="341" data-decimals="0">341</span><span class="unit"> proofs</span></div>
+            <p class="metric-label">Lean 4 theorems (<code>0 sorry</code>) across 14 compiler stages &mdash; 7 real bugs caught</p>
           </div>
         </div>
         <p class="metrics-footnote">
@@ -693,7 +693,7 @@ can_settle :+ (buyer: i64, seller: i64,
             <div class="llm-diag-pane">
               <div class="llm-diag-pane-bar">
                 <span>Live MCP chop_verify &rarr; Lean 4.36 BVDecide</span>
-                <span class="llm-diag-badge is-ok">19 modules · 315 theorems · 0 sorry</span>
+                <span class="llm-diag-badge is-ok">20 modules · 341 theorems · 0 sorry</span>
               </div>
               <pre class="llm-diag-pre llm-diag-out"><code><span class="diag-hdr">VERIFY_COUNTEREXAMPLE: escrow_settlement.ch (mode=i64, 1.05s)</span>
 The prover found a counterexample, consider the following assignment:
@@ -702,8 +702,8 @@ The prover found a counterexample, consider the following assignment:
   // platform_bal + fee wraps to -2! Caught in RAM (0 disk writes).
 ---
 <span class="diag-fix">VERIFY_OK: escrow_settlement.ch (mode=int+i64, defs=6, theorems=5, 0 sorry, 3.34s)</span>
-<span class="diag-ctx">  Self-hosted compiler verified: 13 compiler stages (273 compiler theorems,
-  stateful passes, maps, mutual rec &amp; i64 BVDecide, 0 sorry) &mdash; 6 bugs fixed.</span></code></pre>
+<span class="diag-ctx">  Self-hosted compiler verified: 14 compiler stages (299 compiler theorems,
+  stateful passes, maps, mutual rec &amp; i64 BVDecide, 0 sorry) &mdash; 7 bugs fixed.</span></code></pre>
             </div>
           </div>
 
@@ -712,7 +712,7 @@ The prover found a counterexample, consider the following assignment:
               <code>chop_verify</code> extracts Lean 4 from the live RAM AST (stateful passes,
               <code>List</code>/<code>Vec</code> &amp; <code>i64</code>), verifies Chop&rsquo;s own compiler, and rejects <code>sorry</code>/<code>axiom</code>.
             </span>
-            <a class="qs-link" href="./verification.html">Inspect 315-theorem coverage &amp; 6 bugs caught &rarr;</a>
+            <a class="qs-link" href="./verification.html">Inspect 341-theorem coverage &amp; 7 bugs caught &rarr;</a>
           </div>
         </div>
 
@@ -797,7 +797,7 @@ The prover found a counterexample, consider the following assignment:
             <span class="pillar-num">04</span>
             <h3 class="pillar-title">Formally Verified Self-Hosted Toolchain</h3>
             <p class="pillar-desc">
-              Ships with a self-hosted compiler (13 stages verified by 273 Lean 4 theorems,
+              Ships with a self-hosted compiler (14 stages verified by 299 Lean 4 theorems,
               <code>0 sorry</code>), hybrid VM, LSP 3.17 server, F5 DAP debugger, VS Code
               extension, Jupyter kernel, lossless formatter, and 22-tool MCP swarm daemon.
             </p>
@@ -929,11 +929,11 @@ The prover found a counterexample, consider the following assignment:
 
           <a class="gateway-card" href="./agents.html">
             <div>
-              <span class="gateway-eyebrow">22 MCP Tools · 315 Lean 4 Proofs</span>
+              <span class="gateway-eyebrow">22 MCP Tools · 341 Lean 4 Proofs</span>
               <h3 class="gateway-title">For Agents &amp; Swarm MCP</h3>
               <p class="gateway-desc">
                 Walk through the 4-stage swarm workflow, live Lean 4 formal verification in RAM
-                (13 compiler stages, 0 sorry), MCP vs. Direct CLI benchmarks, and the 22-tool catalog.
+                (14 compiler stages, 0 sorry), MCP vs. Direct CLI benchmarks, and the 22-tool catalog.
               </p>
             </div>
             <span class="gateway-link">Explore Agent MCP &rarr;</span>
