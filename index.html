@@ -11,7 +11,7 @@
   <meta property="og:title" content="Chop — AST-Native Language &amp; In-Memory Swarm Runtime" />
   <meta
     property="og:description"
-    content="An AST-native language with a live in-memory workspace built for concurrent AI swarms and humans — pairing 32ms warm in-memory MCP rebasing and Lean 4 formal verification (414 theorems, 0 sorry) with deterministic RAII and 1.14× Rust native speed."
+    content="An AST-native language with a live in-memory workspace built for concurrent AI swarms and humans — pairing 32ms warm in-memory MCP rebasing and Lean 4 formal verification (423 theorems, 0 sorry) with deterministic RAII and 1.14× Rust native speed."
   />
   <meta property="og:type" content="website" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -41,10 +41,10 @@
 
       <ul class="nav-links" role="navigation" aria-label="Primary">
         <li><a href="./playground.html">Playground</a></li>
+        <li><a href="./examples.html">Examples</a></li>
         <li><a href="./agents.html">For Agents</a></li>
         <li><a href="./verification.html">Verification</a></li>
         <li><a href="./docs.html">Docs</a></li>
-        <li><a href="#language">Language</a></li>
         <li><a href="#benchmarks">Benchmarks</a></li>
       </ul>
 
@@ -94,6 +94,7 @@
   <div id="mobile-drawer" class="mobile-drawer">
     <nav aria-label="Mobile navigation">
       <a href="./playground.html">Playground</a>
+      <a href="./examples.html">Examples</a>
       <a href="./agents.html">For Agents</a>
       <a href="./verification.html">Verification</a>
       <a href="#why-chop">Why Chop</a>
@@ -224,7 +225,7 @@
             <p class="metric-label">Fewer blocking swarm turns &mdash; 32ms warm boot, 0 broken writes*</p>
           </div>
           <div>
-            <div class="metric-value"><span data-count-to="414" data-decimals="0">414</span><span class="unit"> proofs</span></div>
+            <div class="metric-value"><span data-count-to="423" data-decimals="0">423</span><span class="unit"> proofs</span></div>
             <p class="metric-label">Lean 4 theorems (<code>0 sorry</code>) across 16 compiler stages &amp; stdlib &mdash; 9 bugs caught</p>
           </div>
         </div>
@@ -693,7 +694,7 @@ can_settle :+ (buyer: i64, seller: i64,
             <div class="llm-diag-pane">
               <div class="llm-diag-pane-bar">
                 <span>Live MCP chop_verify &rarr; Lean 4.36 BVDecide</span>
-                <span class="llm-diag-badge is-ok">26 modules · 414 theorems · 0 sorry</span>
+                <span class="llm-diag-badge is-ok">28 modules · 423 theorems · 0 sorry</span>
               </div>
               <pre class="llm-diag-pre llm-diag-out"><code><span class="diag-hdr">VERIFY_COUNTEREXAMPLE: escrow_settlement.ch (mode=i64, 1.05s)</span>
 The prover found a counterexample, consider the following assignment:
@@ -702,8 +703,8 @@ The prover found a counterexample, consider the following assignment:
   // platform_bal + fee wraps to -2! Caught in RAM (0 disk writes).
 ---
 <span class="diag-fix">VERIFY_OK: escrow_settlement.ch (mode=int+i64, defs=6, theorems=5, 0 sorry, 3.34s)</span>
-<span class="diag-ctx">  Self-hosted compiler + stdlib verified: 16 compiler stages &amp; 5 stdlib modules
-  (311 compiler / 414 total theorems, 0 sorry) &mdash; 9 real bugs fixed.</span></code></pre>
+<span class="diag-ctx">  Self-hosted compiler + stdlib verified: 16 compiler stages &amp; 7 stdlib modules
+  (311 compiler / 423 total theorems, 0 sorry) &mdash; 9 real bugs fixed.</span></code></pre>
             </div>
           </div>
 
@@ -712,7 +713,7 @@ The prover found a counterexample, consider the following assignment:
               <code>chop_verify</code> extracts Lean 4 from the live RAM AST (stateful passes,
               <code>List</code>/<code>Vec</code> &amp; <code>i64</code>), verifies Chop&rsquo;s own compiler, and rejects <code>sorry</code>/<code>axiom</code>.
             </span>
-            <a class="qs-link" href="./verification.html">Inspect 414-theorem coverage &amp; 9 bugs caught &rarr;</a>
+            <a class="qs-link" href="./verification.html">Inspect 423-theorem coverage &amp; 9 bugs caught &rarr;</a>
           </div>
         </div>
 
@@ -824,6 +825,13 @@ The prover found a counterexample, consider the following assignment:
             </p>
           </article>
         </div>
+
+        <div class="section-cta-row">
+          <a id="explore-notable-examples-cta" class="btn btn-secondary" href="./examples.html">
+            <span>Browse Notable Examples (.chx UI, SQLite FFI, Async HTTP &amp; Lean 4)</span>
+            <span class="btn-arrow" aria-hidden="true">&rarr;</span>
+          </a>
+        </div>
       </div>
     </section>
 
@@ -911,7 +919,7 @@ The prover found a counterexample, consider the following assignment:
       <div class="container">
         <div class="section-header">
           <span class="eyebrow">Go Deeper</span>
-          <h2 class="section-title">Explore the playground, agent MCP, and docs.</h2>
+          <h2 class="section-title">Explore the playground, notable examples, agent MCP, and docs.</h2>
         </div>
 
         <div class="gateway-grid">
@@ -927,13 +935,26 @@ The prover found a counterexample, consider the following assignment:
             <span class="gateway-link">Open Playground &rarr;</span>
           </a>
 
+          <a class="gateway-card" href="./examples.html">
+            <div>
+              <span class="gateway-eyebrow">UI · FFI · Async HTTP · Lean 4</span>
+              <h3 class="gateway-title">Notable Examples</h3>
+              <p class="gateway-desc">
+                Compare React-style <code>.chx</code> JSX via programmable <code>set import</code>
+                against a native Chop UI DSL, zero-GC SQLite3 &amp; zlib FFI, an async
+                <code>poll(2)</code> HTTP/1.1 server, and Lean 4 <code>BVDecide</code> proofs.
+              </p>
+            </div>
+            <span class="gateway-link">Browse Notable Examples &rarr;</span>
+          </a>
+
           <a class="gateway-card" href="./agents.html">
             <div>
-              <span class="gateway-eyebrow">22 MCP Tools · 414 Lean 4 Proofs</span>
+              <span class="gateway-eyebrow">22 MCP Tools · 423 Lean 4 Proofs</span>
               <h3 class="gateway-title">For Agents &amp; Swarm MCP</h3>
               <p class="gateway-desc">
                 Walk through the 4-stage swarm workflow, live Lean 4 formal verification in RAM
-                (16 compiler stages &amp; 5 stdlib modules, 0 sorry), MCP vs. Direct CLI benchmarks, and the 22-tool catalog.
+                (16 compiler stages &amp; 7 stdlib modules, 0 sorry), MCP vs. Direct CLI benchmarks, and the 22-tool catalog.
               </p>
             </div>
             <span class="gateway-link">Explore Agent MCP &rarr;</span>
@@ -945,7 +966,7 @@ The prover found a counterexample, consider the following assignment:
               <h3 class="gateway-title">Docs</h3>
               <p class="gateway-desc">
                 Core language features, Hybrid VM &amp; LLVM builds, VS Code extension,
-                Jupyter notebooks, Getting Started, and the 41-module pure-Chop Library.
+                Jupyter notebooks, Getting Started, and the 43-module pure-Chop Library.
               </p>
             </div>
             <span class="gateway-link">Read Docs &rarr;</span>
@@ -978,6 +999,7 @@ The prover found a counterexample, consider the following assignment:
             <h3>Explore</h3>
             <ul>
               <li><a href="./playground.html">Playground</a></li>
+              <li><a href="./examples.html">Examples</a></li>
               <li><a href="./agents.html">For Agents</a></li>
               <li><a href="./verification.html">Verification</a></li>
               <li><a href="./benchmarks.html">Benchmarks</a></li>

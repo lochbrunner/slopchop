@@ -6,12 +6,12 @@
   <title>Formal Verification Coverage — Chop (Lean 4.36 · 0 sorry)</title>
   <meta
     name="description"
-    content="Live auto-generated Lean 4 formal verification coverage across 16 self-hosted Chop compiler stages, 5 stdlib modules, and verified examples — 414 machine-checked theorems, 0 sorry, and 9 real compiler &amp; stdlib bugs caught and fixed."
+    content="Live auto-generated Lean 4 formal verification coverage across 16 self-hosted Chop compiler stages, 7 stdlib modules, and verified examples — 423 machine-checked theorems, 0 sorry, and 9 real compiler &amp; stdlib bugs caught and fixed."
   />
   <meta property="og:title" content="Formal Verification Coverage — Chop (Lean 4.36 · 0 sorry)" />
   <meta
     property="og:description"
-    content="Explore 26 Lean-verified Chop modules (16 compiler stages, 5 stdlib modules, 461 pure &amp; stateful defs, 414 theorems, 0 sorry, 456 # Spec fuzz cases) and the 9 real compiler &amp; stdlib bugs uncovered via formal verification."
+    content="Explore 28 Lean-verified Chop modules (16 compiler stages, 7 stdlib modules, 477 pure &amp; stateful defs, 423 theorems, 0 sorry, 456 # Spec fuzz cases) and the 9 real compiler &amp; stdlib bugs uncovered via formal verification."
   />
   <meta property="og:type" content="website" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -41,10 +41,10 @@
 
       <ul class="nav-links" role="navigation" aria-label="Primary">
         <li><a href="./playground.html">Playground</a></li>
+        <li><a href="./examples.html">Examples</a></li>
         <li><a href="./agents.html">For Agents</a></li>
         <li><a href="./verification.html" class="is-active" aria-current="page">Verification</a></li>
         <li><a href="./docs.html">Docs</a></li>
-        <li><a href="./index.html#language">Language</a></li>
         <li><a href="./benchmarks.html">Benchmarks</a></li>
       </ul>
 
@@ -95,6 +95,7 @@
     <nav aria-label="Mobile navigation">
       <a href="./index.html">Overview</a>
       <a href="./playground.html">Playground</a>
+      <a href="./examples.html">Examples</a>
       <a href="./agents.html">For Agents</a>
       <a href="./verification.html">Verification</a>
       <a href="./benchmarks.html">Benchmarks</a>
@@ -139,19 +140,19 @@
         <div class="metrics-grid">
           <div>
             <div class="metric-value">
-              <span id="vm-passed">26</span><span class="unit">/<span id="vm-total">26</span></span>
+              <span id="vm-passed">28</span><span class="unit">/<span id="vm-total">28</span></span>
             </div>
-            <p class="metric-label">Verified modules (<span id="vm-cat-breakdown">16 compiler · 5 stdlib · 5 examples</span>)</p>
+            <p class="metric-label">Verified modules (<span id="vm-cat-breakdown">16 compiler · 7 stdlib · 5 examples</span>)</p>
           </div>
           <div>
             <div class="metric-value">
-              <span id="vm-theorems">414</span><span class="unit"> thms</span>
+              <span id="vm-theorems">423</span><span class="unit"> thms</span>
             </div>
             <p class="metric-label">Machine-checked in Lean 4 (<code id="vm-sorry">0 sorry</code>, 0 custom axioms)</p>
           </div>
           <div>
             <div class="metric-value">
-              <span id="vm-defs">461</span><span class="unit"> defs</span>
+              <span id="vm-defs">477</span><span class="unit"> defs</span>
             </div>
             <p class="metric-label">Pure &amp; stateful Chop functions extracted from the live AST</p>
           </div>
@@ -324,7 +325,7 @@
         <div class="vc-repro-box">
           <div class="vc-repro-row">
             <div>
-              <span class="vc-repro-label">Verify all 26 modules + 456 # Spec fuzz cases</span>
+              <span class="vc-repro-label">Verify all 28 modules + 456 # Spec fuzz cases</span>
               <code class="vc-repro-cmd">$ chop verify.ch -- --fuzz chop/ examples/verify/ std/</code>
             </div>
             <button
@@ -372,6 +373,7 @@
             <h3>Explore</h3>
             <ul>
               <li><a href="./playground.html">Playground</a></li>
+              <li><a href="./examples.html">Examples</a></li>
               <li><a href="./agents.html">For Agents</a></li>
               <li><a href="./verification.html">Verification</a></li>
               <li><a href="./benchmarks.html">Benchmarks</a></li>
