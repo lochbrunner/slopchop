@@ -198,6 +198,67 @@ process.exit(code)`,
 
   const CATALOG = [
     {
+      id: "chop-os",
+      category: "os",
+      eyebrow: "Bare-Metal RISC-V 64 OS · Zero C / C++ / Rust / .S",
+      title: "ChopOS: Pure-Chop Bare-Metal OS with Embedded Chop Interpreter & REPL",
+      path: "examples/chop_os/",
+      summary:
+        "A standalone RISC-V 64 operating system compiled directly by Chop's self-hosted freestanding backend (--target riscv64-virt) with zero C, zero C++, zero Rust, zero libc, and zero external assembly. Boots in ~60 ms on QEMU virt with a capability-scoped HAL (set hal), Lean 4-verified 4 KiB physical page allocator (14 theorems, 0 sorry), hierarchical RAMFS, cooperative async task scheduler, UART shell, and Chop's own self-hosted parser + AST interpreter & REPL running live inside the OS.",
+      highlights: [
+        "100% pure Chop from _start boot IR (chop/llvm_freestanding.ch) through PMM, RAMFS, scheduler & shell",
+        "Embedded self-hosted Chop interpreter & stateful REPL execute .ch scripts & $import directly from RAMFS",
+        "14 Lean 4 theorems (0 sorry) verify PMM alignment/disjointness/roundtrip, HAL CLINT math & RAMFS paths",
+      ],
+      modules: [
+        { label: "chop/llvm_freestanding.ch", href: "./docs.html#toolchain" },
+        { label: "std/collections/list.ch", href: "./docs.html#library/collections/list" },
+        { label: "std/text/str.ch", href: "./docs.html#library/text/str" },
+        { label: "std/core/scope.ch", href: "./docs.html#library/core/scope" },
+      ],
+      codeLabel: "examples/chop_os/kernel.ch + /home/os_demo.ch",
+      code:
+`// --- kernel.ch: boot on bare-metal RISC-V 64 (zero C/Rust/libc) ---
+hw_hal := hal_m.QemuVirtHal()
+set hal := hw_hal                        // capability-scoped MMIO HAL
+
+pmm := pmm_m.PageAllocator(pmm_m.align_up_page(hw_hal.kernel_end()), 1024)
+fs  := ramfs_m.RamFs()
+fs.seed_defaults(hw_hal.uptime_ms())
+sched := sched_m.Scheduler()
+shell_m.run(pmm, fs, sched)              // UART shell + built-in Chop REPL
+
+// --- /home/os_demo.ch: interpreted live INSIDE ChopOS via \`chop\` ---
+page := os.alloc_page()                  // Lean-verified 4 KiB physical frame
+hw.write32(page, 0xCAFE_BABE)
+hw.fence()
+assert(hw.read32(page) == 0xCAFE_BABE, "physical RAM readback")
+os.free_page(page)
+os.write_file("/tmp/report.txt", s"arch=\${os.arch()} page=\${os.fmt_hex(page)}\\n")`,
+      outputLabel: "Live QEMU RISC-V 64 Serial Transcript",
+      output:
+`============================================================
+  ChopOS v0.1.0 — 100% Pure-Chop Bare-Metal RISC-V 64 OS
+  Zero C | Zero C++ | Zero Rust | Zero External Assembly
+============================================================
+[boot] arch=riscv64 hart=0 kernel=0x80000000..0x810d6950
+[boot] PMM ready: 1024 x 4 KiB pages (4 MiB) @ 0x810d7000
+[boot] ready in 64 ms
+
+chop-os:/$ chop /home/fib.ch
+fib(10) = 55, fact(7) = 5040
+primes < 30: 2, 3, 5, 7, 11, 13, 17, 19, 23, 29
+chop-os:/$ chop /home/os_demo.ch
+[chop-script] wrote /tmp/report.txt: arch=riscv64 page=0x810d9000 magic=0xcafebabe
+chop-os:/$ repl
+chop> m := $import /home/math.ch
+chop> m.fib(12)
+=> 144`,
+      runCmd: "chop examples/chop_os/run.ch -- --verify --verbose",
+      buildCmd: "chop build.ch -- examples/chop_os/kernel.ch --target riscv64-virt -o /tmp/chop_os.elf",
+      extraLink: { label: "ChopOS Getting Started & Real Hardware Guide →", href: "./chop-os.html" },
+    },
+    {
       id: "react-ui",
       category: "ui",
       eyebrow: "Declarative UI · Programmable Importers",

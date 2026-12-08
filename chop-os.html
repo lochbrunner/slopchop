@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ChopOS — 100% Pure-Chop Bare-Metal RISC-V 64 OS</title>
+  <meta
+    name="description"
+    content="ChopOS Getting Started &amp; Real Hardware Guide: build and boot a 100% pure-Chop bare-metal RISC-V 64 OS with zero C/C++/Rust, Lean 4-verified PMM, RAMFS, cooperative async scheduler, and embedded Chop interpreter &amp; REPL — plus how to install and port to real RISC-V, x86_64 UEFI, and ARM64 devices."
+  />
+  <meta property="og:title" content="ChopOS — 100% Pure-Chop Bare-Metal RISC-V 64 OS" />
+  <meta
+    property="og:description"
+    content="Getting Started on QEMU virt and installing on real physical hardware (RISC-V 64 boards, x86_64 UEFI USB, ARM64 Raspberry Pi) — zero C, zero C++, zero Rust, zero external assembly."
+  />
+  <meta property="og:type" content="website" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;450;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet"
+  />
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M4 5.5L13.5 3L10.5 21L4 18.5V5.5Z' fill='%230F1115'/%3E%3Cpath d='M15.2 5.2L20 7.2V16.8L12.8 19.6L15.2 5.2Z' fill='%23D44A26'/%3E%3C/svg%3E"
+  />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- Sticky Frosted-Glass Navigation -->
+  <header id="site-header" class="site-header">
+    <div class="container nav-inner">
+      <a href="./index.html" id="nav-brand" class="brand" aria-label="Chop Home">
+        <svg class="brand-mark" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M4 5.5L13.5 3L10.5 21L4 18.5V5.5Z" fill="#0F1115" />
+          <path d="M15.2 5.2L20 7.2V16.8L12.8 19.6L15.2 5.2Z" fill="#D44A26" />
+        </svg>
+        <span>Chop</span>
+      </a>
+
+      <ul class="nav-links" role="navigation" aria-label="Primary">
+        <li><a href="./playground.html">Playground</a></li>
+        <li><a href="./examples.html" class="is-active" aria-current="page">Examples</a></li>
+        <li><a href="./agents.html">For Agents</a></li>
+        <li><a href="./verification.html">Verification</a></li>
+        <li><a href="./docs.html">Docs</a></li>
+        <li><a href="./benchmarks.html">Benchmarks</a></li>
+      </ul>
+
+      <div class="nav-actions">
+        <a id="nav-get-started" class="nav-cta" href="#getting-started">Get Started</a>
+        <button
+          id="nav-toggle"
+          class="nav-toggle"
+          type="button"
+          aria-label="Toggle navigation menu"
+          aria-expanded="false"
+          aria-controls="mobile-drawer"
+        >
+          <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+            <path d="M2.5 5.5H15.5M2.5 12.5H15.5" stroke="#0F1115" stroke-width="1.5" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+    </div>
+    <a
+      id="nav-github-link"
+      class="github-corner"
+      href="https://github.com/lochbrunner/slopchop"
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="Fork Chop on GitHub"
+      title="Fork Chop on GitHub"
+    >
+      <svg viewBox="0 0 250 250" aria-hidden="true">
+        <path d="M0,0 L115,115 L130,115 L142,142 L250,250 L250,0 Z"></path>
+        <path
+          d="M128.3,109.0 C113.8,99.7 119.0,89.6 119.0,89.6 C122.0,82.7 120.5,78.6 120.5,78.6 C119.2,72.0 123.4,76.3 123.4,76.3 C127.3,80.9 125.5,87.3 125.5,87.3 C122.9,97.6 130.6,101.9 134.4,103.2"
+          fill="currentColor"
+          class="octo-arm"
+        ></path>
+        <path
+          d="M115.0,115.0 C114.9,115.1 118.7,116.5 119.8,115.4 L133.7,101.6 C136.9,99.2 139.9,98.4 142.2,98.6 C133.8,88.0 127.5,74.4 143.8,58.0 C148.5,53.4 154.0,51.2 159.7,51.0 C160.3,49.4 163.2,43.6 171.4,40.1 C171.4,40.1 176.1,42.5 178.8,56.2 C183.1,58.6 187.2,61.8 190.9,65.4 C194.5,69.0 197.7,73.2 200.1,77.6 C213.8,80.2 216.3,84.9 216.3,84.9 C212.7,93.1 206.9,96.0 205.4,96.6 C205.1,102.4 203.0,107.8 198.3,112.5 C181.9,128.9 168.3,122.5 157.7,114.1 C157.9,116.9 156.7,120.9 152.7,124.9 L141.0,136.5 C139.8,137.7 141.6,141.9 141.8,141.8 Z"
+          fill="currentColor"
+          class="octo-body"
+        ></path>
+      </svg>
+    </a>
+    <div id="scroll-progress" class="scroll-progress" aria-hidden="true"></div>
+  </header>
+
+  <!-- Mobile Frosted Drawer -->
+  <div id="mobile-drawer" class="mobile-drawer">
+    <nav aria-label="Mobile navigation">
+      <a href="./index.html">Overview</a>
+      <a href="./playground.html">Playground</a>
+      <a href="./examples.html">Examples</a>
+      <a href="./chop-os.html">ChopOS</a>
+      <a href="./agents.html">For Agents</a>
+      <a href="./verification.html">Verification</a>
+      <a href="./benchmarks.html">Benchmarks</a>
+      <a href="./docs.html">Docs</a>
+      <a href="https://github.com/lochbrunner/slopchop" target="_blank" rel="noopener noreferrer">GitHub</a>
+    </nav>
+  </div>
+
+  <main id="top">
+    <!-- Subpage Hero -->
+    <section class="subhero">
+      <div class="container">
+        <span class="eyebrow">Bare-Metal RISC-V 64 OS · Zero C / C++ / Rust / .S · examples/chop_os/</span>
+        <h1 class="subhero-title">ChopOS<span class="accent-period">.</span></h1>
+        <p class="subhero-lead">
+          A modular bare-metal operating system written <strong>100% in pure Chop</strong> &mdash;
+          compiled directly by Chop&rsquo;s self-hosted freestanding backend
+          (<code>--target riscv64-virt</code>) with zero C, zero C++, zero Rust, zero
+          <code>libc</code>, and zero external assembly files. Boots in ~64&nbsp;ms on QEMU
+          <code>virt</code> with a capability-scoped HAL, Lean 4-verified 4&nbsp;KiB page allocator,
+          RAMFS, cooperative <code>async</code> scheduler, UART shell, and Chop&rsquo;s own
+          self-hosted parser, AST interpreter &amp; interactive REPL running inside the OS.
+        </p>
+        <div class="subhero-actions">
+          <a class="btn btn-primary" href="#getting-started">
+            <span>Getting Started (QEMU)</span>
+            <span class="btn-arrow" aria-hidden="true">&rarr;</span>
+          </a>
+          <a class="btn btn-secondary" href="#real-hardware">
+            Install on Real Hardware
+          </a>
+          <a class="btn btn-secondary" href="#architecture">
+            Architecture &amp; I/O Support
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Editorial Metrics Strip -->
+    <section class="metrics-strip reveal" aria-label="ChopOS key metrics">
+      <div class="container">
+        <div class="metrics-grid">
+          <div>
+            <div class="metric-value">0<span class="unit"> C/Rust</span></div>
+            <p class="metric-label">Pure Chop from <code>_start</code> boot IR (<code>chop/llvm_freestanding.ch</code>) to shell &amp; REPL</p>
+          </div>
+          <div>
+            <div class="metric-value">~64<span class="unit"> ms</span></div>
+            <p class="metric-label">Cold boot to interactive UART shell &amp; Chop REPL on <code>qemu-system-riscv64</code></p>
+          </div>
+          <div>
+            <div class="metric-value">14<span class="unit"> proofs</span></div>
+            <p class="metric-label">Lean 4 theorems (<code>0 sorry</code>) verifying PMM alignment/roundtrip, HAL math &amp; RAMFS paths</p>
+          </div>
+          <div>
+            <div class="metric-value">1.54<span class="unit"> MB</span></div>
+            <p class="metric-label">Standalone ELF64 RISC-V kernel embedding Chop&rsquo;s real self-hosted parser &amp; evaluator</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Getting Started: QEMU & Embedded Chop REPL -->
+    <section id="getting-started" class="section section-divider reveal" aria-label="Getting started with ChopOS on QEMU">
+      <div class="container">
+        <div class="section-header">
+          <span class="eyebrow">Getting Started · Emulated Hardware (Works Today)</span>
+          <h2 class="section-title">Build, verify, and boot ChopOS in 60 seconds.</h2>
+          <p class="section-lead">
+            The self-hosted <code>chop</code> compiler emits target-agnostic LLVM IR plus a
+            pure-Chop freestanding runtime and links a standalone RISC-V 64 ELF64 kernel using only
+            <code>clang</code> and <code>ld.lld</code> &mdash; no cross-GCC, no <code>rustc</code>
+            runtime, and no <code>libc</code>.
+          </p>
+        </div>
+
+        <div class="gs-steps">
+          <article id="os-step-1" class="gs-step">
+            <div class="gs-step-head">
+              <div class="gs-step-title-wrap">
+                <span class="gs-step-num">01</span>
+                <h3 class="gs-step-title">Install QEMU &amp; LLVM linker, then build self-hosted <code>chop</code></h3>
+              </div>
+              <span class="gs-step-note">Linux / Ubuntu</span>
+            </div>
+            <p class="gs-step-desc">
+              Install <code>qemu-system-riscv64</code> (<code>qemu-system-misc</code>) and
+              <code>ld.lld</code> alongside <code>clang</code>, then bootstrap the unified
+              self-hosted <code>chop</code> binary once.
+            </p>
+            <div class="qs-terminal">
+              <pre class="qs-code"><code><span class="prompt">$</span> sudo apt-get install -y qemu-system-misc clang lld
+<span class="prompt">$</span> cargo build --release --workspace
+<span class="prompt">$</span> ./target/release/cchop chop/chop.ch -o ./chop</code></pre>
+              <button
+                type="button"
+                class="icon-btn qs-copy-btn"
+                data-copy-code="sudo apt-get install -y qemu-system-misc clang lld
+cargo build --release --workspace
+./target/release/cchop chop/chop.ch -o ./chop"
+              >Copy</button>
+            </div>
+          </article>
+
+          <article id="os-step-2" class="gs-step">
+            <div class="gs-step-head">
+              <div class="gs-step-title-wrap">
+                <span class="gs-step-num">02</span>
+                <h3 class="gs-step-title">Run Lean 4 verification + automated QEMU boot &amp; REPL test</h3>
+              </div>
+              <span class="gs-step-note">examples/chop_os/run.ch</span>
+            </div>
+            <p class="gs-step-desc">
+              Formally verifies <code>hal.ch</code>, <code>pmm.ch</code>, and <code>ramfs.ch</code>
+              (14 Lean 4 theorems, <code>0 sorry</code>), compiles the RISC-V 64 ELF64 kernel,
+              checks ELF headers (<code>e_machine == 243</code>), and drives a full scripted UART
+              shell + Chop REPL session inside QEMU.
+            </p>
+            <div class="qs-terminal">
+              <pre class="qs-code"><code><span class="prompt">$</span> ./chop examples/chop_os/run.ch -- --verify --verbose</code></pre>
+              <button
+                type="button"
+                class="icon-btn qs-copy-btn"
+                data-copy-code="./chop examples/chop_os/run.ch -- --verify --verbose"
+              >Copy</button>
+            </div>
+          </article>
+
+          <article id="os-step-3" class="gs-step">
+            <div class="gs-step-head">
+              <div class="gs-step-title-wrap">
+                <span class="gs-step-num">03</span>
+                <h3 class="gs-step-title">Build the standalone kernel ELF &amp; boot interactively</h3>
+              </div>
+              <span class="gs-step-note">--target riscv64-virt</span>
+            </div>
+            <p class="gs-step-desc">
+              Compile <code>examples/chop_os/kernel.ch</code> directly to an ELF64 image and attach
+              your terminal to the NS16550A serial console. Type <code>poweroff</code> for a clean
+              SiFive Test Finisher shutdown, or press <code>Ctrl-A</code> then <code>X</code> to
+              exit QEMU.
+            </p>
+            <div class="qs-terminal">
+              <pre class="qs-code"><code><span class="prompt">$</span> ./chop build.ch -- examples/chop_os/kernel.ch --target riscv64-virt -o /tmp/chop_os.elf
+<span class="prompt">$</span> qemu-system-riscv64 -M virt -bios none -nographic -kernel /tmp/chop_os.elf</code></pre>
+              <button
+                type="button"
+                class="icon-btn qs-copy-btn"
+                data-copy-code="./chop build.ch -- examples/chop_os/kernel.ch --target riscv64-virt -o /tmp/chop_os.elf
+qemu-system-riscv64 -M virt -bios none -nographic -kernel /tmp/chop_os.elf"
+              >Copy</button>
+            </div>
+          </article>
+
+          <article id="os-step-4" class="gs-step">
+            <div class="gs-step-head">
+              <div class="gs-step-title-wrap">
+                <span class="gs-step-num">04</span>
+                <h3 class="gs-step-title">Run Chop scripts &amp; the interactive Chop REPL inside ChopOS</h3>
+              </div>
+              <span class="gs-step-note">chop · repl · os.*</span>
+            </div>
+            <p class="gs-step-desc">
+              Once at the <code>chop-os:/$</code> prompt, execute seeded <code>.ch</code> scripts
+              from RAMFS (with relative <code>$import</code>), write new Chop files live, script
+              physical 4&nbsp;KiB pages via <code>os.*</code>, or drop into the stateful
+              <code>repl</code>.
+            </p>
+            <div class="llm-diag-card" style="margin-top: 12px;">
+              <div class="llm-diag-grid">
+                <div class="llm-diag-pane">
+                  <div class="llm-diag-pane-bar">
+                    <span>Commands to try inside ChopOS</span>
+                    <button
+                      type="button"
+                      class="icon-btn"
+                      data-copy-code="uname
+mem
+chop /home/fib.ch
+chop /home/os_demo.ch
+chop -e &quot;6 * 7&quot;
+repl
+m := $import /home/math.ch
+m.fib(12)
+:vars
+:quit
+poweroff"
+                    >Copy</button>
+                  </div>
+                  <pre class="llm-diag-pre"><code>uname
+mem
+chop /home/fib.ch
+chop /home/os_demo.ch
+chop -e "6 * 7"
+repl
+m := $import /home/math.ch
+m.fib(12)
+:vars
+:quit
+poweroff</code></pre>
+                </div>
+                <div class="llm-diag-pane">
+                  <div class="llm-diag-pane-bar">
+                    <span>Verified QEMU RISC-V 64 Serial Output</span>
+                    <span class="llm-diag-badge is-ok">Exit 0 · 64 ms boot</span>
+                  </div>
+                  <pre class="llm-diag-pre llm-diag-out"><code>chop-os:/$ chop /home/fib.ch
+fib(10) = 55, fact(7) = 5040
+primes &lt; 30: 2, 3, 5, 7, 11, 13, 17, 19, 23, 29
+chop-os:/$ chop /home/os_demo.ch
+[chop-script] wrote /tmp/report.txt: arch=riscv64 page=0x810d9000 magic=0xcafebabe free_pages=1022/1024
+chop-os:/$ chop -e "6 * 7"
+42
+chop-os:/$ repl
+chop&gt; m := $import /home/math.ch
+chop&gt; m.fib(12)
+=&gt; 144
+chop&gt; :vars
+  m = { fib: &lt;fn&gt;, fact: &lt;fn&gt;, is_prime: &lt;fn&gt; }
+chop&gt; :quit</code></pre>
+                </div>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Installing & Porting to Real Physical Hardware -->
+    <section id="real-hardware" class="section section-divider reveal" aria-label="Installing ChopOS on real physical hardware">
+      <div class="container">
+        <div class="section-header">
+          <span class="eyebrow">Getting Started · Real Physical Devices</span>
+          <h2 class="section-title">How installing ChopOS on a real device works.</h2>
+          <p class="section-lead">
+            Booting on real silicon stays <strong>100% pure Chop</strong>, because ChopOS already
+            isolates hardware behind scoped <code>set hal</code> / <code>require hal</code> DI
+            (leaving <code>pmm.ch</code>, <code>ramfs.ch</code>, <code>sched.ch</code>,
+            <code>chop_interp.ch</code>, and <code>shell.ch</code> untouched). Moving off QEMU
+            <code>virt</code> requires adapting four concrete layers: firmware handoff, hardware
+            discovery, real device drivers, and 64-bit hardware primitives.
+          </p>
+        </div>
+
+        <!-- Interactive Platform Switcher -->
+        <div class="ex-filter-bar">
+          <div id="os-hw-tabs" class="segmented" role="tablist" aria-label="Select target real hardware platform">
+            <button id="os-hw-tab-uefi" type="button" role="tab" class="seg-btn is-active" data-hw-target="uefi" aria-selected="true">x86_64 PC / Laptop (UEFI USB)</button>
+            <button id="os-hw-tab-riscv" type="button" role="tab" class="seg-btn" data-hw-target="riscv" aria-selected="false">RISC-V 64 Board (U-Boot + OpenSBI)</button>
+            <button id="os-hw-tab-arm64" type="button" role="tab" class="seg-btn" data-hw-target="arm64" aria-selected="false">ARM64 Board (Raspberry Pi)</button>
+          </div>
+        </div>
+
+        <div id="os-hw-panel" class="os-hw-panel" role="tabpanel" aria-labelledby="os-hw-tab-uefi">
+          <!-- Populated cleanly via progressive JS + static fallback below -->
+          <div class="os-hw-panel-head">
+            <div>
+              <h3 id="os-hw-title" class="os-hw-panel-title">Fastest on an Everyday PC / Laptop: Bootable FAT32 UEFI USB Stick</h3>
+              <p id="os-hw-sub" class="os-hw-panel-sub">
+                Drop a single PE/COFF <code>\EFI\BOOT\BOOTX64.EFI</code> onto any FAT32 USB drive and select it from your PC&rsquo;s UEFI boot menu &mdash; test the exact same binary in QEMU + OVMF first.
+              </p>
+            </div>
+            <span id="os-hw-badge" class="os-pill is-next">Planned target: --target x86_64-uefi</span>
+          </div>
+          <div class="os-hw-grid">
+            <div class="os-hw-col">
+              <h4>Firmware Handoff &amp; Install Flow</h4>
+              <ul id="os-hw-boot-list" class="os-hw-list">
+                <li><strong>Compiler backend:</strong> add <code>--target x86_64-uefi</code> in <code>chop/llvm_freestanding.ch</code> + <code>chop/llvm_driver.ch</code> using LLVM&rsquo;s built-in <code>clang --target=x86_64-unknown-windows</code> and <code>lld-link /subsystem:efi_application</code>.</li>
+                <li><strong>USB installation:</strong> format a USB stick as FAT32, copy <code>BOOTX64.EFI</code> to <code>/EFI/BOOT/BOOTX64.EFI</code>, disable Secure Boot (or sign with MOK), and boot from USB.</li>
+                <li><strong>Local dry run:</strong> boot the identical image in <code>qemu-system-x86_64 -bios OVMF.fd -drive format=raw,file=fat:rw:esp/</code> before touching physical hardware.</li>
+              </ul>
+            </div>
+            <div class="os-hw-col">
+              <h4>What You Get Out of the Box</h4>
+              <ul id="os-hw-caps-list" class="os-hw-list">
+                <li><strong>Real screen output:</strong> UEFI GOP hands ChopOS a flat linear pixel framebuffer address &mdash; render a crisp bitmap console with <code>hw.write32(fb + off, rgb)</code> and zero GPU driver.</li>
+                <li><strong>Real keyboard &amp; FAT32 USB storage:</strong> UEFI Boot Services provide Simple Text Input, timers, and FAT32 file I/O before <code>ExitBootServices()</code>.</li>
+                <li><strong>Full hardware discovery:</strong> UEFI memory map, ACPI tables, and PCIe ECAM configuration space replace QEMU&rsquo;s hardcoded memory layout.</li>
+              </ul>
+            </div>
+          </div>
+          <div id="os-hw-callout" class="os-hw-callout">
+            <strong>Best for:</strong> Booting ChopOS on a spare desktop or laptop with a real monitor, keyboard, and USB drive without having to write 50 chipset drivers first.
+          </div>
+        </div>
+
+        <!-- Four Concrete Hardware Layers -->
+        <div class="os-layer-grid">
+          <article class="os-layer-card">
+            <div class="os-layer-head">
+              <span class="os-layer-num">LAYER 01</span>
+              <span class="os-pill is-next">Boot &amp; Firmware</span>
+            </div>
+            <h3>Firmware handoff replaces <code>-bios none</code></h3>
+            <p>
+              QEMU&rsquo;s <code>-bios none</code> initializes DRAM and jumps straight to
+              <code>0x8000_0000</code> in RISC-V M-mode. Real boards boot through
+              <strong>U-Boot + OpenSBI</strong> (RISC-V S-mode @ <code>0x8020_0000</code>),
+              <strong>UEFI</strong> (x86_64 PE/COFF <code>BOOTX64.EFI</code>), or GPU boot
+              firmware (Raspberry Pi <code>kernel8.img</code>).
+            </p>
+            <p>
+              On RISC-V S-mode, ChopOS delegates console/timer/reset to standard OpenSBI
+              <code>ecall</code> instead of writing M-mode CSRs directly.
+            </p>
+          </article>
+
+          <article class="os-layer-card">
+            <div class="os-layer-head">
+              <span class="os-layer-num">LAYER 02</span>
+              <span class="os-pill is-next">Discovery</span>
+            </div>
+            <h3>FDT / ACPI replaces hardcoded QEMU addresses</h3>
+            <p>
+              Today <code>examples/chop_os/hal.ch</code> hardcodes QEMU <code>virt</code> MMIO
+              addresses (<code>UART 0x1000_0000</code>, <code>CLINT 0x0200_BFF8</code>,
+              <code>SiFive Test 0x0010_0000</code>). Every physical board maps RAM and peripherals
+              differently.
+            </p>
+            <p>
+              On RISC-V/ARM64, a ~150-line pure-Chop <strong>Flattened Device Tree (FDT)</strong>
+              parser reads the <code>.dtb</code> pointer in register <code>a1</code>; on x86_64,
+              UEFI memory maps, ACPI, and PCIe ECAM enumerate devices dynamically.
+            </p>
+          </article>
+
+          <article class="os-layer-card">
+            <div class="os-layer-head">
+              <span class="os-layer-num">LAYER 03</span>
+              <span class="os-pill is-hard">Drivers</span>
+            </div>
+            <h3>Realistic drivers vs. modern laptop caveats</h3>
+            <p>
+              <strong>Very realistic in pure Chop:</strong> linear framebuffer display (UEFI GOP /
+              mailbox), UART serial consoles, NVMe / SDHCI / AHCI block storage via DMA rings from
+              <code>pmm.ch</code>, PS/2 keyboards, and standard wired Ethernet (Intel e1000 /
+              Realtek / DWMAC).
+            </p>
+            <p>
+              <strong>Genuinely hard on consumer laptops (in any language):</strong> vendor Wi-Fi,
+              Bluetooth, 3D GPU acceleration, USB-C/xHCI power delivery, and proprietary audio
+              codecs require large firmware blobs and years of chipset-specific driver work.
+            </p>
+          </article>
+
+          <article class="os-layer-card">
+            <div class="os-layer-head">
+              <span class="os-layer-num">LAYER 04</span>
+              <span class="os-pill is-next">2 Runtime Additions</span>
+            </div>
+            <h3>Full 64-bit MMIO &amp; interrupt trap stubs</h3>
+            <p>
+              Because Chop&rsquo;s unified number is IEEE-754 <code>f64</code> (exact up to
+              53&nbsp;bits), 64-bit PCIe BARs or page-table flags in bit 63 (like NX/XD) need a
+              hi/lo 32-bit helper (<code>hw.write64_parts(addr, lo, hi)</code>) or an opaque 64-bit
+              address handle &mdash; with zero change to normal Chop syntax.
+            </p>
+            <p>
+              Hardware IRQs and non-coherent DMA add a register save/restore trap stub and explicit
+              cache-flush barriers inside <code>chop/llvm_freestanding.ch</code>.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Architecture, Memory Map & Current Hardware Support Matrix -->
+    <section id="architecture" class="section section-divider reveal" aria-label="ChopOS architecture, memory map, and I/O support">
+      <div class="container">
+        <div class="section-header">
+          <span class="eyebrow">Architecture &amp; Current I/O Status</span>
+          <h2 class="section-title">What works today &mdash; and what&rsquo;s next.</h2>
+          <p class="section-lead">
+            Every kernel subsystem lives under <code>examples/chop_os/</code> (~1,870 lines of pure
+            Chop, plus <code>chop/llvm_freestanding.ch</code>) with clear separation between real
+            MMIO hardware I/O and in-memory subsystems.
+          </p>
+        </div>
+
+        <div class="pillars-grid">
+          <article class="pillar-cell">
+            <span class="pillar-num">01</span>
+            <h3 class="pillar-title">Scoped HAL (<code>hal.ch</code>)</h3>
+            <p class="pillar-desc">
+              Wraps NS16550A UART TX/RX, 10&nbsp;MHz CLINT <code>mtime</code>, and SiFive Test
+              poweroff behind <code>set hal</code> / <code>require hal</code>. Swapping boards
+              replaces only the HAL provider. Verified with <strong>3 Lean 4 theorems</strong>.
+            </p>
+          </article>
+          <article class="pillar-cell">
+            <span class="pillar-num">02</span>
+            <h3 class="pillar-title">Verified PMM (<code>pmm.ch</code>)</h3>
+            <p class="pillar-desc">
+              Manages 1,024 &times; 4&nbsp;KiB physical RAM frames above <code>_kernel_end</code>
+              with contiguous allocation, double-free &amp; alignment guards, and live RAM R/W
+              self-testing. Verified with <strong>7 Lean 4 theorems</strong>.
+            </p>
+          </article>
+          <article class="pillar-cell">
+            <span class="pillar-num">03</span>
+            <h3 class="pillar-title">Hierarchical RAMFS (<code>ramfs.ch</code>)</h3>
+            <p class="pillar-desc">
+              Directories, files, CLINT timestamps, <code>.</code>/<code>..</code> normalization,
+              <code>ls</code>/<code>tree</code>/CRUD, and seeded demo scripts under
+              <code>/home/</code>. Verified with <strong>4 Lean 4 theorems</strong>.
+            </p>
+          </article>
+          <article class="pillar-cell">
+            <span class="pillar-num">04</span>
+            <h3 class="pillar-title">Async Scheduler (<code>sched.ch</code>)</h3>
+            <p class="pillar-desc">
+              Round-robin cooperative kernel scheduler driving genuine Chop <code>async</code> /
+              <code>await</code> coroutines (workers, Fibonacci, CLINT timer sleepers) with
+              <code>spawn</code>, <code>run-tasks</code>, and <code>ps</code>.
+            </p>
+          </article>
+          <article class="pillar-cell">
+            <span class="pillar-num">05</span>
+            <h3 class="pillar-title">In-OS Chop REPL (<code>chop_interp.ch</code>)</h3>
+            <p class="pillar-desc">
+              Embeds Chop&rsquo;s real self-hosted lexer, parser, AST, and diagnostics directly in
+              the kernel &mdash; runs <code>.ch</code> scripts &amp; <code>$import</code> from
+              RAMFS, <code>chop -e</code>, stateful <code>repl</code>, and <code>os.*</code> hooks.
+            </p>
+          </article>
+          <article class="pillar-cell">
+            <span class="pillar-num">06</span>
+            <h3 class="pillar-title">UART Serial Shell (<code>shell.ch</code>)</h3>
+            <p class="pillar-desc">
+              Interactive line editing, backspace, quote/escape tokenizer, and 20+ commands
+              (<code>chop</code>, <code>repl</code>, <code>uname</code>, <code>mem</code>,
+              <code>palloc</code>, <code>ptest</code>, <code>ls</code>, <code>tree</code>,
+              <code>selftest</code>, <code>poweroff</code>).
+            </p>
+          </article>
+        </div>
+
+        <!-- Hardware & I/O Capability Matrix -->
+        <div class="os-status-table-wrap">
+          <table class="os-status-table">
+            <thead>
+              <tr>
+                <th>Subsystem / I/O</th>
+                <th>Status</th>
+                <th>Current Implementation / Path Forward</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Serial Console (NS16550A UART)</strong></td>
+                <td><span class="os-pill is-live">Real MMIO</span></td>
+                <td>Polled RX/TX directly against <code>0x1000_0000</code> (<code>THR</code>/<code>RBR</code>/<code>LSR</code>) via <code>hw.read8</code>/<code>hw.write8</code>.</td>
+              </tr>
+              <tr>
+                <td><strong>Hardware Clock (CLINT <code>mtime</code>)</strong></td>
+                <td><span class="os-pill is-live">Real MMIO</span></td>
+                <td>Monotonic 10&nbsp;MHz 64-bit hardware counter @ <code>0x0200_BFF8</code> powering <code>uptime</code>, <code>sleep</code>, and <code>async_runtime.now_ms()</code>.</td>
+              </tr>
+              <tr>
+                <td><strong>Physical RAM &amp; Board Poweroff</strong></td>
+                <td><span class="os-pill is-live">Real MMIO</span></td>
+                <td>4&nbsp;KiB frames above <code>_kernel_end</code> verified with live <code>hw.read32</code>/<code>write32</code>; clean shutdown via SiFive Test (<code>0x0010_0000 = 0x5555</code>).</td>
+              </tr>
+              <tr>
+                <td><strong>Persistent Disk / Block Storage</strong></td>
+                <td><span class="os-pill is-next">Not Yet (RAMFS)</span></td>
+                <td>Currently in-memory RAMFS only (lost on reboot). Next step: <code>virtio-blk</code> MMIO driver (QEMU) or NVMe / SDHCI / UEFI block I/O on real hardware.</td>
+              </tr>
+              <tr>
+                <td><strong>Networking &amp; Graphics</strong></td>
+                <td><span class="os-pill is-next">Not Yet</span></td>
+                <td>Serial terminal only today. Next step: <code>virtio-net</code> (Ethernet/UDP/HTTP), <code>virtio-gpu</code>/<code>ramfb</code>, or UEFI GOP framebuffer on PCs.</td>
+              </tr>
+              <tr>
+                <td><strong>Interrupts, Virtual Memory &amp; SMP</strong></td>
+                <td><span class="os-pill is-next">Cooperative M-Mode</span></td>
+                <td>Single-hart flat physical memory with cooperative <code>async</code> tasks. Next step: CLINT <code>mtimecmp</code> + PLIC IRQs, Sv39 page tables, and S/U-mode isolation.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- QEMU virt Physical Memory Map -->
+        <div style="margin-top: 24px;">
+          <pre class="os-memmap"><code>QEMU RISC-V 64 `virt` Physical Memory Map
+────────────────────────────────────────────────────────────────────────────
+0x0010_0000  SiFive Test Finisher MMIO    (write 0x5555 -> clean poweroff)
+0x0200_BFF8  CLINT mtime                  (64-bit monotonic counter @ 10 MHz)
+0x1000_0000  NS16550A UART                (serial console TX / RX)
+0x1000_1000  VirtIO MMIO slots 0..7       (available for virtio-blk / net / gpu)
+0x8000_0000  ChopOS ELF64 kernel          (.text.boot _start, .text, .rodata, .data,
+                                           .bss + 16 MiB Chop heap + 256 KiB stack)
+_kernel_end  Aligned up to 4 KiB          -> Lean-verified PMM pool (1,024 × 4 KiB = 4 MiB)
+0x8800_0000  End of default 128 MiB RAM</code></pre>
+        </div>
+
+        <div class="vc-repro-box" style="margin-top: 24px;">
+          <div class="vc-repro-row">
+            <div>
+              <span class="vc-repro-label">Verify Lean 4 kernel theorems standalone (<code>hal.ch</code>, <code>pmm.ch</code>, <code>ramfs.ch</code>)</span>
+              <code class="vc-repro-cmd">$ ./chop verify.ch -- --fuzz examples/chop_os/hal.ch examples/chop_os/pmm.ch examples/chop_os/ramfs.ch</code>
+            </div>
+            <button type="button" class="icon-btn" data-copy-code="./chop verify.ch -- --fuzz examples/chop_os/hal.ch examples/chop_os/pmm.ch examples/chop_os/ramfs.ch">Copy</button>
+          </div>
+          <div class="vc-repro-row">
+            <div>
+              <span class="vc-repro-label">Run the bare-metal smoke kernel test (<code>tests/freestanding_riscv64_test.ch</code>)</span>
+              <code class="vc-repro-cmd">$ ./chop tests/freestanding_riscv64_test.ch</code>
+            </div>
+            <button type="button" class="icon-btn" data-copy-code="./chop tests/freestanding_riscv64_test.ch">Copy</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Quiet Minimal Footer -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-inner">
+        <div class="footer-brand">
+          <a href="./index.html" class="brand">
+            <svg class="brand-mark" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M4 5.5L13.5 3L10.5 21L4 18.5V5.5Z" fill="#0F1115" />
+              <path d="M15.2 5.2L20 7.2V16.8L12.8 19.6L15.2 5.2Z" fill="#D44A26" />
+            </svg>
+            <span>Chop</span>
+          </a>
+          <p>
+            An AST-native language with a live in-memory workspace built for concurrent AI swarms
+            and humans &mdash; deterministic RAII, Lean 4 formal verification, and native LLVM speed.
+          </p>
+        </div>
+
+        <div class="footer-cols">
+          <div class="footer-col">
+            <h3>Explore</h3>
+            <ul>
+              <li><a href="./playground.html">Playground</a></li>
+              <li><a href="./examples.html">Examples</a></li>
+              <li><a href="./chop-os.html">ChopOS</a></li>
+              <li><a href="./agents.html">For Agents</a></li>
+              <li><a href="./verification.html">Verification</a></li>
+              <li><a href="./benchmarks.html">Benchmarks</a></li>
+            </ul>
+          </div>
+
+          <div class="footer-col">
+            <h3>Docs</h3>
+            <ul>
+              <li><a href="./docs.html#getting-started">Getting Started</a></li>
+              <li><a href="./docs.html#language">Language</a></li>
+              <li><a href="./docs.html#toolchain">Toolchain</a></li>
+              <li><a href="./docs.html#library">Library</a></li>
+            </ul>
+          </div>
+
+          <div class="footer-col">
+            <h3>Project</h3>
+            <ul>
+              <li><a href="https://github.com/lochbrunner/slopchop" target="_blank" rel="noopener noreferrer">GitHub Repository</a></li>
+              <li><a href="./examples.html#ex-chop-os">Notable Examples Card</a></li>
+              <li><a href="./verification.html">Verification Explorer</a></li>
+              <li><a href="./agents.html#mcp-catalog">22 MCP Tools</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>Chop &mdash; AST-Native Language &amp; In-Memory Swarm Runtime</span>
+        <span>Zero C/Rust Bare-Metal OS · Lean 4 Verified · Native LLVM</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      "use strict";
+      const TARGETS = {
+        uefi: {
+          title: "Fastest on an Everyday PC / Laptop: Bootable FAT32 UEFI USB Stick",
+          sub: "Drop a single PE/COFF \\EFI\\BOOT\\BOOTX64.EFI onto any FAT32 USB drive and select it from your PC’s UEFI boot menu — test the exact same binary in QEMU + OVMF first.",
+          badge: "Planned target: --target x86_64-uefi",
+          boot: [
+            "<strong>Compiler backend:</strong> add <code>--target x86_64-uefi</code> in <code>chop/llvm_freestanding.ch</code> + <code>chop/llvm_driver.ch</code> using LLVM’s built-in <code>clang --target=x86_64-unknown-windows</code> and <code>lld-link /subsystem:efi_application</code>.",
+            "<strong>USB installation:</strong> format a USB stick as FAT32, copy <code>BOOTX64.EFI</code> to <code>/EFI/BOOT/BOOTX64.EFI</code>, disable Secure Boot (or sign with MOK), and boot from USB.",
+            "<strong>Local dry run:</strong> boot the identical image in <code>qemu-system-x86_64 -bios OVMF.fd -drive format=raw,file=fat:rw:esp/</code> before touching physical hardware."
+          ],
+          caps: [
+            "<strong>Real screen output:</strong> UEFI GOP hands ChopOS a flat linear pixel framebuffer address — render a crisp bitmap console with <code>hw.write32(fb + off, rgb)</code> and zero GPU driver.",
+            "<strong>Real keyboard &amp; FAT32 USB storage:</strong> UEFI Boot Services provide Simple Text Input, timers, and FAT32 file I/O before <code>ExitBootServices()</code>.",
+            "<strong>Full hardware discovery:</strong> UEFI memory map, ACPI tables, and PCIe ECAM configuration space replace QEMU’s hardcoded memory layout."
+          ],
+          callout: "<strong>Best for:</strong> Booting ChopOS on a spare desktop or laptop with a real monitor, keyboard, and USB drive without having to write 50 chipset drivers first."
+        },
+        riscv: {
+          title: "Closest to Today’s Kernel: Real RISC-V 64 Board (U-Boot + OpenSBI)",
+          sub: "Flash a microSD card for boards like StarFive VisionFive 2, Milk-V Mars, or SiFive HiFive Premier and connect over a USB-to-TTL serial cable.",
+          badge: "Planned target: --target riscv64-sbi",
+          boot: [
+            "<strong>S-mode handoff:</strong> U-Boot + OpenSBI initialize DRAM and clocks, then jump to ChopOS at <code>0x8020_0000</code> in <strong>Supervisor Mode (S-mode)</strong> instead of QEMU’s M-mode <code>0x8000_0000</code>.",
+            "<strong>Image extraction:</strong> convert the ELF to a raw binary (<code>llvm-objcopy -O binary chop_os.elf chop_os.bin</code>) on a microSD FAT partition and boot via U-Boot (<code>fatload mmc 0:1 0x80200000 chop_os.bin; go 0x80200000</code>).",
+            "<strong>OpenSBI calls:</strong> replace direct M-mode CSRs with standard SBI <code>ecall</code> hooks for early console, timer (<code>sbi_set_timer</code>), and system reset."
+          ],
+          caps: [
+            "<strong>Same RV64GC instruction set:</strong> reuses Chop’s existing RV64D freestanding runtime, PMM, RAMFS, scheduler, and in-OS Chop REPL with minimal target changes.",
+            "<strong>Device Tree discovery:</strong> parse the Flattened Device Tree (<code>.dtb</code>) pointer passed in register <code>a1</code> (~150 lines of pure Chop) to discover real RAM, UART, and timer clocks.",
+            "<strong>Clean driver path:</strong> 16550A/DW8250 UART, SDHCI microSD storage, and DWMAC Gigabit Ethernet map cleanly to <code>hw.read32</code>/<code>write32</code>."
+          ],
+          callout: "<strong>Best for:</strong> Smallest delta from today’s working RISC-V 64 kernel — ideal if you already have a RISC-V SBC and a USB-serial adapter."
+        },
+        arm64: {
+          title: "ARM64 Single-Board Computer: Raspberry Pi 3 / 4 / 5",
+          sub: "Copy kernel8.img onto a standard FAT32 microSD boot partition alongside the Pi’s firmware files and boot directly into EL2/EL1.",
+          badge: "Planned target: --target aarch64-raspi",
+          boot: [
+            "<strong>Compiler backend:</strong> add an AArch64 freestanding boot stub and target triple (<code>aarch64-unknown-none-elf</code>) in <code>chop/llvm_freestanding.ch</code> (LLVM <code>clang</code> + <code>ld.lld</code> already support AArch64).",
+            "<strong>SD card install:</strong> extract raw <code>kernel8.img</code> loaded at <code>0x80000</code> by the Pi GPU bootloader and place it on the FAT32 boot partition with <code>config.txt</code>.",
+            "<strong>Local dry run:</strong> test locally in <code>qemu-system-aarch64 -M raspi3b -kernel kernel8.img</code> before flashing the microSD card."
+          ],
+          caps: [
+            "<strong>PL011 / Mini UART console:</strong> plug a USB-TTL serial cable into GPIO pins 14/15 for immediate shell and Chop REPL access.",
+            "<strong>HDMI framebuffer via Mailbox:</strong> request a linear HDMI framebuffer from the VideoCore mailbox MMIO interface — draw pixels and text with zero 3D GPU driver.",
+            "<strong>SDHCI storage &amp; ARM Generic Timer:</strong> standard ARM architectural timer (<code>CNTPCT_EL0</code>) plus EMMC/SDHCI for persistent files."
+          ],
+          callout: "<strong>Best for:</strong> Widely available inexpensive hardware with well-documented UART, HDMI framebuffer mailbox, and microSD interfaces."
+        }
+      };
+
+      function renderTarget(key) {
+        const t = TARGETS[key] || TARGETS.uefi;
+        const titleEl = document.getElementById("os-hw-title");
+        const subEl = document.getElementById("os-hw-sub");
+        const badgeEl = document.getElementById("os-hw-badge");
+        const bootEl = document.getElementById("os-hw-boot-list");
+        const capsEl = document.getElementById("os-hw-caps-list");
+        const calloutEl = document.getElementById("os-hw-callout");
+        const panelEl = document.getElementById("os-hw-panel");
+        if (titleEl) titleEl.textContent = t.title;
+        if (subEl) subEl.textContent = t.sub;
+        if (badgeEl) badgeEl.textContent = t.badge;
+        if (bootEl) bootEl.innerHTML = t.boot.map((x) => "<li>" + x + "</li>").join("");
+        if (capsEl) capsEl.innerHTML = t.caps.map((x) => "<li>" + x + "</li>").join("");
+        if (calloutEl) calloutEl.innerHTML = t.callout;
+        if (panelEl) panelEl.setAttribute("aria-labelledby", "os-hw-tab-" + key);
+      }
+
+      document.querySelectorAll("[data-hw-target]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const key = btn.getAttribute("data-hw-target");
+          document.querySelectorAll("[data-hw-target]").forEach((b) => {
+            const on = b === btn;
+            b.classList.toggle("is-active", on);
+            b.setAttribute("aria-selected", on ? "true" : "false");
+          });
+          renderTarget(key);
+        });
+      });
+    })();
+  </script>
+  <script src="./app.js" defer></script>
+</body>
+</html>

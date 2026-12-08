@@ -6,12 +6,12 @@
   <title>Notable Examples — Chop</title>
   <meta
     name="description"
-    content="Explore real end-to-end Chop programs: React-style .chx JSX vs. native Chop declarative UI DSL, zero-GC SQLite3 &amp; zlib C-ABI FFI, a concurrent poll(2) async HTTP/1.1 server, and Lean 4 BVDecide formal verification."
+    content="Explore real end-to-end Chop programs: a 100% pure-Chop bare-metal RISC-V 64 OS (ChopOS) with built-in Chop interpreter &amp; REPL, React-style .chx JSX vs. native Chop UI DSL, zero-GC SQLite3 &amp; zlib FFI, async poll(2) HTTP/1.1 server, and Lean 4 BVDecide formal verification."
   />
   <meta property="og:title" content="Notable Examples — Chop" />
   <meta
     property="og:description"
-    content="Interactive React-style .chx vs. native Chop UI DSL comparison, zero-GC SQLite3 + zlib FFI, async poll(2) HTTP/1.1 server, and Lean 4 formal proofs."
+    content="100% pure-Chop bare-metal RISC-V 64 OS with built-in Chop REPL, React-style .chx vs. native Chop UI DSL, zero-GC SQLite3 + zlib FFI, async HTTP/1.1 server, and Lean 4 formal proofs."
   />
   <meta property="og:type" content="website" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -111,25 +111,26 @@
     <!-- Subpage Hero -->
     <section class="subhero">
       <div class="container">
-        <span class="eyebrow">Real Programs · Zero GC · Self-Hosted</span>
+        <span class="eyebrow">Real Programs · Zero GC · Bare-Metal to Web</span>
         <h1 class="subhero-title">Notable examples<span class="accent-period">.</span></h1>
         <p class="subhero-lead">
-          Four end-to-end programs straight from <code>examples/</code> &mdash; React-style
-          <code>.chx</code> JSX via programmable <code>set import</code> alongside a native Chop UI
-          DSL, zero-GC SQLite3 &amp; zlib C-ABI FFI, a concurrent <code>poll(2)</code> async
-          HTTP/1.1 server, and bit-exact Lean 4 formal proofs. Every example runs on the hybrid VM
-          or compiles to a standalone native LLVM <code>-O2</code> binary.
+          Five end-to-end programs straight from <code>examples/</code> &mdash; a 100% pure-Chop
+          bare-metal RISC-V 64 OS (<code>ChopOS</code>) with an embedded self-hosted Chop
+          interpreter &amp; REPL, React-style <code>.chx</code> JSX via programmable
+          <code>set import</code> alongside a native Chop UI DSL, zero-GC SQLite3 &amp; zlib C-ABI
+          FFI, a concurrent <code>poll(2)</code> async HTTP/1.1 server, and bit-exact Lean 4 formal
+          proofs.
         </p>
         <div class="subhero-actions">
-          <a class="btn btn-primary" href="#react-ui">
-            <span>Compare .chx JSX vs. Native DSL</span>
+          <a class="btn btn-primary" href="./chop-os.html">
+            <span>ChopOS Guide &amp; Getting Started</span>
             <span class="btn-arrow" aria-hidden="true">&rarr;</span>
           </a>
-          <a class="btn btn-secondary" href="#catalog">
-            Browse All 4 Suites
+          <a class="btn btn-secondary" href="#react-ui">
+            Compare .chx JSX vs. Native DSL
           </a>
-          <a class="btn btn-secondary" href="./playground.html">
-            Try Live in Playground
+          <a class="btn btn-secondary" href="#catalog">
+            Browse All 5 Suites
           </a>
         </div>
       </div>
@@ -140,12 +141,12 @@
       <div class="container">
         <div class="metrics-grid">
           <div>
-            <div class="metric-value">4<span class="unit"> suites</span></div>
-            <p class="metric-label">End-to-end projects under <code>examples/</code> (UI, FFI, Async HTTP, Lean 4)</p>
+            <div class="metric-value">5<span class="unit"> suites</span></div>
+            <p class="metric-label">End-to-end projects under <code>examples/</code> (Bare-Metal OS, UI, FFI, Async HTTP, Lean 4)</p>
           </div>
           <div>
-            <div class="metric-value">0<span class="unit"> GC</span></div>
-            <p class="metric-label">Deterministic RAII, scratch arenas &amp; C-ABI buffers across every example</p>
+            <div class="metric-value">0<span class="unit"> C/Rust</span></div>
+            <p class="metric-label"><code>ChopOS</code> boots on RISC-V 64 QEMU with zero C, C++, Rust, libc, or external <code>.S</code></p>
           </div>
           <div>
             <div class="metric-value">100<span class="unit">%</span></div>
@@ -153,7 +154,7 @@
           </div>
           <div>
             <div class="metric-value">0<span class="unit"> sorry</span></div>
-            <p class="metric-label">Lean 4 proofs covering HTML XSS escaping, <code>.chx</code> parsing &amp; settlement</p>
+            <p class="metric-label">Lean 4 proofs covering PMM frames, RAMFS paths, HTML escaping &amp; settlement</p>
           </div>
         </div>
       </div>
@@ -257,16 +258,17 @@
       <div class="container">
         <div class="section-header">
           <span class="eyebrow">End-to-End Suites</span>
-          <h2 class="section-title">From C-ABI SQLite FFI to async HTTP &amp; Lean 4 proofs.</h2>
+          <h2 class="section-title">From a bare-metal RISC-V 64 OS to C-ABI FFI, async HTTP &amp; Lean 4.</h2>
           <p class="section-lead">
-            Filter by domain to inspect real code excerpts, deterministic RAII patterns, expected
-            runtime output, and exact stdlib modules powering each project.
+            Filter by domain to inspect real code excerpts, verified serial &amp; runtime outputs,
+            deterministic RAII patterns, and exact modules powering each project.
           </p>
         </div>
 
         <div class="ex-filter-bar">
           <div id="ex-cat-tabs" class="segmented" role="tablist" aria-label="Filter notable examples by category">
-            <button id="ex-cat-all" type="button" role="tab" class="seg-btn is-active" data-ex-cat="all" aria-selected="true">All (4)</button>
+            <button id="ex-cat-all" type="button" role="tab" class="seg-btn is-active" data-ex-cat="all" aria-selected="true">All (5)</button>
+            <button id="ex-cat-os" type="button" role="tab" class="seg-btn" data-ex-cat="os" aria-selected="false">Bare-Metal OS</button>
             <button id="ex-cat-ui" type="button" role="tab" class="seg-btn" data-ex-cat="ui" aria-selected="false">Declarative UI</button>
             <button id="ex-cat-ffi" type="button" role="tab" class="seg-btn" data-ex-cat="ffi" aria-selected="false">Systems &amp; FFI</button>
             <button id="ex-cat-async" type="button" role="tab" class="seg-btn" data-ex-cat="async" aria-selected="false">Async &amp; HTTP</button>
@@ -303,6 +305,7 @@
             <ul>
               <li><a href="./playground.html">Playground</a></li>
               <li><a href="./examples.html">Examples</a></li>
+              <li><a href="./chop-os.html">ChopOS</a></li>
               <li><a href="./agents.html">For Agents</a></li>
               <li><a href="./verification.html">Verification</a></li>
               <li><a href="./benchmarks.html">Benchmarks</a></li>
