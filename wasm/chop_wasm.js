@@ -1,4 +1,122 @@
 /**
+ * Persistent interactive Chop REPL session running inside WebAssembly.
+ * Backed by the exact same `chop::session::Session` engine as `repl.ch` and `chop-jupyter`.
+ */
+export class ChopReplSession {
+    __destroy_into_raw() {
+        const ptr = this.__wbg_ptr;
+        this.__wbg_ptr = 0;
+        ChopReplSessionFinalization.unregister(this);
+        return ptr;
+    }
+    free() {
+        const ptr = this.__destroy_into_raw();
+        wasm.__wbg_chopreplsession_free(ptr, 0);
+    }
+    /**
+     * Run root scope RAII destructors cleanly before ending the session (`:quit` / `Ctrl-D`).
+     * @returns {string}
+     */
+    close_json() {
+        let deferred1_0;
+        let deferred1_1;
+        try {
+            const ret = wasm.chopreplsession_close_json(this.__wbg_ptr);
+            deferred1_0 = ret[0];
+            deferred1_1 = ret[1];
+            return getStringFromWasm0(ret[0], ret[1]);
+        } finally {
+            wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+        }
+    }
+    /**
+     * Return completion candidates for a token prefix (`var`, `obj.field`, or keyword).
+     * @param {string} token
+     * @returns {string}
+     */
+    complete_json(token) {
+        let deferred2_0;
+        let deferred2_1;
+        try {
+            const ptr0 = passStringToWasm0(token, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            const len0 = WASM_VECTOR_LEN;
+            const ret = wasm.chopreplsession_complete_json(this.__wbg_ptr, ptr0, len0);
+            deferred2_0 = ret[0];
+            deferred2_1 = ret[1];
+            return getStringFromWasm0(ret[0], ret[1]);
+        } finally {
+            wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
+        }
+    }
+    /**
+     * Compile and evaluate one snippet inside the persistent session.
+     * Compile-time errors roll back session compiler state without corrupting prior bindings.
+     * @param {string} source
+     * @returns {string}
+     */
+    eval_json(source) {
+        let deferred2_0;
+        let deferred2_1;
+        try {
+            const ptr0 = passStringToWasm0(source, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            const len0 = WASM_VECTOR_LEN;
+            const ret = wasm.chopreplsession_eval_json(this.__wbg_ptr, ptr0, len0);
+            deferred2_0 = ret[0];
+            deferred2_1 = ret[1];
+            return getStringFromWasm0(ret[0], ret[1]);
+        } finally {
+            wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
+        }
+    }
+    /**
+     * Create a new interactive REPL session with an optional JSON map of virtual files
+     * available to `$import`.
+     * @param {string} virtual_files_json
+     */
+    constructor(virtual_files_json) {
+        const ptr0 = passStringToWasm0(virtual_files_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.chopreplsession_new(ptr0, len0);
+        this.__wbg_ptr = ret;
+        ChopReplSessionFinalization.register(this, this.__wbg_ptr, this);
+        return this;
+    }
+    /**
+     * Run root scope RAII destructors and reset the session cleanly.
+     * @returns {string}
+     */
+    reset_json() {
+        let deferred1_0;
+        let deferred1_1;
+        try {
+            const ret = wasm.chopreplsession_reset_json(this.__wbg_ptr);
+            deferred1_0 = ret[0];
+            deferred1_1 = ret[1];
+            return getStringFromWasm0(ret[0], ret[1]);
+        } finally {
+            wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+        }
+    }
+    /**
+     * Return currently defined top-level bindings as a JSON array of `{ name, type_name, repr }`.
+     * @returns {string}
+     */
+    vars_json() {
+        let deferred1_0;
+        let deferred1_1;
+        try {
+            const ret = wasm.chopreplsession_vars_json(this.__wbg_ptr);
+            deferred1_0 = ret[0];
+            deferred1_1 = ret[1];
+            return getStringFromWasm0(ret[0], ret[1]);
+        } finally {
+            wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+        }
+    }
+}
+if (Symbol.dispose) ChopReplSession.prototype[Symbol.dispose] = ChopReplSession.prototype.free;
+
+/**
  * Return all curated milestone demo examples (with shebangs stripped) as JSON.
  * @returns {string}
  */
@@ -13,6 +131,19 @@ export function chop_examples_json() {
     } finally {
         wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
     }
+}
+
+/**
+ * Check whether a multi-line Chop REPL snippet has balanced delimiters
+ * (braces, parentheses, brackets, strings, and `//` comments).
+ * @param {string} source
+ * @returns {boolean}
+ */
+export function chop_is_input_complete(source) {
+    const ptr0 = passStringToWasm0(source, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+    const len0 = WASM_VECTOR_LEN;
+    const ret = wasm.chop_is_input_complete(ptr0, len0);
+    return ret !== 0;
 }
 
 /**
@@ -104,6 +235,10 @@ function __wbg_get_imports() {
         "./chop_wasm_bg.js": import0,
     };
 }
+
+const ChopReplSessionFinalization = (typeof FinalizationRegistry === 'undefined')
+    ? { register: () => {}, unregister: () => {} }
+    : new FinalizationRegistry(ptr => wasm.__wbg_chopreplsession_free(ptr, 1));
 
 function addToExternrefTable0(obj) {
     const idx = wasm.__externref_table_alloc();
