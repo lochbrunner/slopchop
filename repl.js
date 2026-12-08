@@ -1179,17 +1179,8 @@ Counter :+ start => {
       if (!inputEl.disabled) inputEl.focus();
     });
 
-    // Toolbar buttons — all invoke real Chop functions!
-    const helpBtn = document.getElementById("repl-help-btn");
-    const varsBtn = document.getElementById("repl-vars-btn");
-    const clearBtn = document.getElementById("repl-clear-btn");
-    const resetBtn = document.getElementById("repl-reset-btn");
+    // Copy transcript button
     const copyBtn = document.getElementById("repl-copy-btn");
-
-    if (helpBtn) helpBtn.addEventListener("click", () => { submitLine("help()", false); inputEl.focus(); });
-    if (varsBtn) varsBtn.addEventListener("click", () => { submitLine("vars()", false); inputEl.focus(); });
-    if (clearBtn) clearBtn.addEventListener("click", () => { submitLine("clear()", false); inputEl.focus(); });
-    if (resetBtn) resetBtn.addEventListener("click", () => { submitLine("reset()", false); inputEl.focus(); });
     if (copyBtn) {
       copyBtn.addEventListener("click", () => {
         if (!navigator.clipboard || !transcriptLines.length) return;
