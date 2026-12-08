@@ -6,12 +6,12 @@
   <title>Interactive REPL — Chop (Live WebAssembly Terminal)</title>
   <meta
     name="description"
-    content="Run the real Chop Interactive REPL (chop repl.ch) live in your browser via WebAssembly — stateful bindings, multi-line continuation, :vars, :type, :load, :reset with RAII destructors, tab completion, and readline keybindings."
+    content="Run the real Chop Interactive REPL (chop repl.ch) live in your browser via WebAssembly — pure Chop functions (help(), vars(), type_of(), load(), reset()), zsh-style grey inline typeahead with arrow-key cycling, multi-line continuation, and RAII destructors."
   />
   <meta property="og:title" content="Interactive REPL — Chop" />
   <meta
     property="og:description"
-    content="Authentic Chop Interactive Terminal REPL powered by Chop's real persistent Session engine compiled to WebAssembly."
+    content="Authentic Chop Interactive Terminal REPL powered by Chop's persistent Session engine in WebAssembly with zsh-style grey typeahead and pure-Chop prelude functions."
   />
   <meta property="og:type" content="website" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -123,7 +123,7 @@
         <!-- Live Session Bindings Inspector -->
         <div class="repl-side-block">
           <div class="repl-side-head">
-            <span class="pg-group-label" style="margin:0;padding:0;">Session Bindings (<code>:vars</code>)</span>
+            <span class="pg-group-label" style="margin:0;padding:0;">Session Bindings (<code>vars()</code>)</span>
             <span id="repl-var-count" class="repl-side-count">0</span>
           </div>
           <div id="repl-vars-list" class="repl-vars-list">
@@ -137,23 +137,24 @@
           <div id="repl-snippets" class="repl-snippets"></div>
         </div>
 
-        <!-- Virtual Files for :load & $import -->
+        <!-- Virtual Files for load() & $import -->
         <div class="repl-side-block">
-          <div class="pg-group-label" style="margin:0 0 6px;padding:0;">Virtual Files (<code>:load</code> / <code>$import</code>)</div>
+          <div class="pg-group-label" style="margin:0 0 6px;padding:0;">Virtual Files (<code>load()</code> / <code>$import</code>)</div>
           <div id="repl-vfiles" class="repl-vfiles"></div>
         </div>
 
-        <!-- Authentic repl.ch Keybindings -->
+        <!-- Typeahead & Terminal Keybindings -->
         <div class="repl-side-block">
-          <div class="pg-group-label" style="margin:0 0 8px;padding:0;">Terminal Keys (<code>repl.ch</code>)</div>
+          <div class="pg-group-label" style="margin:0 0 8px;padding:0;">Typeahead &amp; Keys</div>
           <dl class="repl-keys">
-            <div><dt>Enter</dt><dd>Submit / auto-continue <code>...:</code></dd></div>
-            <div><dt>Shift+Enter</dt><dd>Force continuation line</dd></div>
-            <div><dt>Tab</dt><dd>Complete var / <code>obj.</code> / 4 spaces</dd></div>
-            <div><dt>&uarr; / &darr; · ^P/^N</dt><dd>History navigation</dd></div>
-            <div><dt>^A / ^E</dt><dd>Start / end of line</dd></div>
-            <div><dt>Alt+B / F</dt><dd>Move word left / right</dd></div>
-            <div><dt>^W / ^K / ^U</dt><dd>Delete word / to end / start</dd></div>
+            <div><dt>&rarr; / End</dt><dd>Accept grey suggestion</dd></div>
+            <div><dt>Alt+&rarr;</dt><dd>Accept next word</dd></div>
+            <div><dt>&uarr; / &darr;</dt><dd>Cycle suggestions · History</dd></div>
+            <div><dt>Tab</dt><dd>Accept / list all · 4 spaces</dd></div>
+            <div><dt>Esc</dt><dd>Dismiss suggestion</dd></div>
+            <div><dt>Enter</dt><dd>Submit typed text only</dd></div>
+            <div><dt>Shift+Enter</dt><dd>Force <code>...:</code> line</dd></div>
+            <div><dt>^A / ^E · ^W / ^K / ^U</dt><dd>Readline edit keys</dd></div>
             <div><dt>^L · ^C · ^D</dt><dd>Clear · cancel · end session</dd></div>
           </dl>
         </div>
@@ -171,10 +172,10 @@
               <span id="repl-timing" class="pg-wasm-badge">Session · 0 cells</span>
             </div>
             <div class="repl-bar-actions">
-              <button id="repl-help-btn" type="button" class="icon-btn">:help</button>
-              <button id="repl-vars-btn" type="button" class="icon-btn">:vars</button>
-              <button id="repl-clear-btn" type="button" class="icon-btn" title="Clear screen (Ctrl+L)">Clear</button>
-              <button id="repl-reset-btn" type="button" class="icon-btn" title="Reset session &amp; run RAII destructors (:reset)">:reset</button>
+              <button id="repl-help-btn" type="button" class="icon-btn">help()</button>
+              <button id="repl-vars-btn" type="button" class="icon-btn">vars()</button>
+              <button id="repl-clear-btn" type="button" class="icon-btn" title="clear() / Ctrl+L">clear()</button>
+              <button id="repl-reset-btn" type="button" class="icon-btn" title="reset() — runs RAII ~ destructors">reset()</button>
               <button id="repl-copy-btn" type="button" class="icon-btn">Copy log</button>
             </div>
           </div>
@@ -185,18 +186,21 @@
 
             <div id="repl-prompt-row" class="repl-prompt-row">
               <span id="repl-active-prompt" class="repl-prompt-in">In [1]: </span>
-              <input
-                id="repl-input"
-                class="repl-input"
-                type="text"
-                spellcheck="false"
-                autocomplete="off"
-                autocapitalize="off"
-                autocorrect="off"
-                disabled
-                aria-label="Chop REPL input"
-                placeholder="Initializing Chop WebAssembly session..."
-              />
+              <div class="repl-input-wrap">
+                <div id="repl-ghost-layer" class="repl-ghost-layer" aria-hidden="true"><span id="repl-ghost-typed" class="repl-ghost-typed"></span><span id="repl-ghost-suffix" class="repl-ghost-suffix"></span><span id="repl-ghost-badge" class="repl-ghost-badge"></span></div>
+                <input
+                  id="repl-input"
+                  class="repl-input"
+                  type="text"
+                  spellcheck="false"
+                  autocomplete="off"
+                  autocapitalize="off"
+                  autocorrect="off"
+                  disabled
+                  aria-label="Chop REPL input"
+                  placeholder="Initializing Chop WebAssembly session..."
+                />
+              </div>
             </div>
 
             <div id="repl-completions" class="repl-completions" hidden aria-label="Tab completions"></div>
@@ -204,7 +208,7 @@
 
           <!-- Subtle Footer Bar inside Terminal Board -->
           <div class="repl-foot">
-            <span>Backed by real <code>chop::session::Session</code> in WebAssembly &mdash; persistent bindings, rollback on compile error &amp; RAII <code>~</code> on <code>:reset</code>.</span>
+            <span>Everything is Chop &mdash; pure-Chop prelude (<code>help()</code>, <code>vars()</code>, <code>type_of()</code>, <code>load()</code>, <code>reset()</code>) + zsh-style inline typeahead.</span>
             <a class="qs-link" href="./playground.html">Switch to Multi-File IDE &rarr;</a>
           </div>
         </div>

@@ -7598,9 +7598,46 @@ body.page-playground .pg-files-bar {
   margin-top: 2px;
 }
 
-.repl-input {
+.repl-input-wrap {
+  position: relative;
   flex: 1;
   min-width: 0;
+  overflow: hidden;
+}
+
+.repl-ghost-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  white-space: pre;
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  line-height: 1.62;
+  letter-spacing: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.repl-ghost-typed {
+  color: transparent;
+}
+
+.repl-ghost-suffix {
+  color: #6F7E95;
+}
+
+.repl-ghost-badge {
+  display: inline-block;
+  margin-left: 12px;
+  font-size: 11px;
+  color: #5C6B82;
+  letter-spacing: 0.01em;
+}
+
+.repl-input {
+  position: relative;
+  z-index: 1;
   width: 100%;
   border: none;
   outline: none;
@@ -7610,6 +7647,7 @@ body.page-playground .pg-files-bar {
   font-family: var(--font-mono);
   font-size: 13.5px;
   line-height: 1.62;
+  letter-spacing: 0;
   padding: 0;
   margin: 0;
 }
@@ -7621,7 +7659,7 @@ body.page-playground .pg-files-bar {
 .repl-completions {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 12px;
+  gap: 6px 10px;
   margin-top: 8px;
   padding: 8px 10px;
   background: rgba(255, 255, 255, 0.04);
@@ -7633,18 +7671,20 @@ body.page-playground .pg-files-bar {
 }
 
 .repl-comp-item {
-  border: none;
+  border: 1px solid transparent;
   background: transparent;
   color: #B8C4D6;
   font-family: var(--font-mono);
   font-size: 12.5px;
-  padding: 2px 6px;
+  padding: 2px 7px;
   cursor: pointer;
-  transition: background-color 120ms ease, color 120ms ease;
+  transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
 }
 
-.repl-comp-item:hover {
+.repl-comp-item:hover,
+.repl-comp-item.is-active {
   background: rgba(229, 100, 61, 0.22);
+  border-color: rgba(229, 100, 61, 0.55);
   color: #FFFFFF;
 }
 
@@ -7843,7 +7883,8 @@ body.page-playground .pg-files-bar {
     padding: 14px 12px 20px;
     font-size: 12.5px;
   }
-  .repl-input {
+  .repl-input,
+  .repl-ghost-layer {
     font-size: 12.5px;
   }
   .repl-foot {

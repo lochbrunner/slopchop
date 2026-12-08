@@ -1,14 +1,67 @@
 /* ==========================================================================
    Chop Interactive Terminal REPL (site/repl.js)
-   Mirrors `chop repl.ch` line-for-line using the real persistent
-   `chop::session::Session` engine compiled into WebAssembly (`ChopReplSession`).
+   - Everything is Chop: pure-Chop REPL prelude matching `repl.ch`
+     (`help()`, `vars()`, `type_of(expr)`, `load(file)`, `clear()`, `reset()`, `quit()`)
+   - Option A zsh-style grey inline typeahead with Up/Down suggestion cycling,
+     Right/End accept, Alt+Right next-word accept, and Tab completion strip
+   - Backed by real persistent `chop::session::Session` in WebAssembly
    ========================================================================== */
 
 (function () {
   "use strict";
 
+  const CTL_PREFIX = "__CHOP_REPL_CTL__:";
+
+  const PRELUDE_NAMES = new Set([
+    "help",
+    "type_of",
+    "vars",
+    "clear",
+    "reset",
+    "quit",
+    "load",
+  ]);
+
+  // Mirrors `REPL_PRELUDE` defined in `repl.ch` — evaluated inside the real Chop session!
+  const REPL_PRELUDE = `help := () => {
+    stdout "Chop Interactive REPL — everything is Chop:"
+    stdout "  help()          Show this help message"
+    stdout "  vars()          List your currently defined bindings"
+    stdout "  type_of(expr)   Return the runtime type of any expression"
+    stdout "  load(file)      Load and evaluate a Chop file into this session"
+    stdout "  clear()         Clear the terminal screen (same as Ctrl-L)"
+    stdout "  reset()         Reset session state (runs RAII ~ destructors)"
+    stdout "  quit()          End the REPL session (or press Ctrl-D)"
+    stdout ""
+    stdout "Typeahead & Keys:"
+    stdout "  Right / End     Accept grey continuation (Alt+Right: next word)"
+    stdout "  Up / Down       Cycle suggestions while typing · History on empty line"
+    stdout "  Tab             Accept / list all completions · 4 spaces at line start"
+    stdout "  Esc             Dismiss suggestion · Enter submits only what you typed"
+    stdout "  Ctrl-A / E      Start / end of line · Alt-B / F word navigation"
+    stdout "  Ctrl-W / K / U  Delete word / to end / to start · Ctrl-L clear · Ctrl-C cancel"
+}
+type_of := v => match v {
+    _: bool => "bool"
+    _: i32 => "i32"
+    _: f32 => "f32"
+    _: string => "string"
+    _ => {
+        meta := $v
+        match meta {
+            f: { arity: i32 } => s"function/\${f.arity}"
+            _ => "object"
+        }
+    }
+}
+vars  := () => { stdout "__CHOP_REPL_CTL__:vars" }
+clear := () => { stdout "__CHOP_REPL_CTL__:clear" }
+reset := () => { stdout "__CHOP_REPL_CTL__:reset" }
+quit  := () => { stdout "__CHOP_REPL_CTL__:quit" }
+load  := path => { stdout s"__CHOP_REPL_CTL__:load:\${path}" }`;
+
   const VIRTUAL_FILES = {
-    "math.ch": `// Virtual module — load with \`:load math.ch\` or \`m := $import ./math.ch\`
+    "math.ch": `// Virtual module — try: load("math.ch")  or  m := $import ./math.ch
 fib :+ n => {
     if n <= 1 n else fib(n - 1) + fib(n - 2)
 }
@@ -27,7 +80,7 @@ gcd :+ (a, b) => {
     }
     x + 0
 }`,
-    "shapes.ch": `// Objects & conditional geometry — try \`:load shapes.ch\`
+    "shapes.ch": `// Objects & conditional geometry — try: load("shapes.ch")
 Circle :+ r => { kind :+ "circle", r :+ r }
 Rect   :+ (w, h) => { kind :+ "rect", w :+ w, h :+ h }
 
@@ -38,7 +91,7 @@ area :+ s => {
         s.w * s.h
     }
 }`,
-    "counter.ch": `// Stateful object with RAII destructor — try \`:load counter.ch\` then \`:reset\`
+    "counter.ch": `// Stateful object with RAII destructor — try: load("counter.ch") then reset()
 Counter :+ start => {
     n := heap(start)
     inc :+ step => { n <- n + step; n + 0 }
@@ -46,6 +99,20 @@ Counter :+ start => {
     ~ :+ () => { stdout s"[Counter dropped at \${n + 0}]" }
 }`,
   };
+
+  const STD_IMPORT_PATHS = [
+    "std/text/json.ch",
+    "std/text/str.ch",
+    "std/text/html.ch",
+    "std/collections/list.ch",
+    "std/collections/dict.ch",
+    "std/core/scope.ch",
+    "std/core/bytes.ch",
+    "std/core/hash.ch",
+    "std/dev/display.ch",
+    "std/async/tasks.ch",
+    "std/net/http.ch",
+  ];
 
   const QUICK_SNIPPETS = [
     {
@@ -77,20 +144,20 @@ Counter :+ start => {
       ],
     },
     {
-      title: "Object + :type + :vars",
+      title: "Object + type_of() + vars()",
       tag: "Inspect",
       lines: [
         'pt := { alpha :+ 10, beta :+ 25, label :+ "origin" }',
-        ":type pt",
-        ":vars",
+        "type_of(pt)",
+        "vars()",
       ],
     },
     {
-      title: "RAII Destructor (~) + :reset",
+      title: "RAII Destructor (~) + reset()",
       tag: "RAII",
       lines: [
         'guard := { ~ :+ () => { stdout "RAII destructor ran!" } }',
-        ":reset",
+        "reset()",
       ],
     },
     {
@@ -111,17 +178,15 @@ Counter :+ start => {
       ],
     },
     {
-      title: "Load Module (:load)",
-      tag: ":load",
+      title: 'Load Module (load("counter.ch"))',
+      tag: "load()",
       lines: [
-        ":load counter.ch",
+        'load("counter.ch")',
         "ctr := Counter(10)",
         "ctr.inc(5)",
       ],
     },
   ];
-
-  const META_COMMANDS = [":help", ":vars", ":type", ":load", ":reset", ":clear", ":quit"];
 
   function isWordChar(ch) {
     if (!ch) return false;
@@ -149,20 +214,13 @@ Counter :+ start => {
     return p;
   }
 
-  function commonPrefix(list) {
-    if (!list.length) return "";
-    let pfx = list[0];
-    for (let i = 1; i < list.length; i++) {
-      let j = 0;
-      const cur = list[i];
-      while (j < pfx.length && j < cur.length && pfx[j] === cur[j]) j++;
-      pfx = pfx.slice(0, j);
-      if (!pfx) break;
-    }
-    return pfx;
+  function nextWordChunk(suffix) {
+    if (!suffix) return "";
+    // Consume leading non-word punctuation/whitespace + one word, or one punctuation run
+    const m = suffix.match(/^([^A-Za-z0-9_]*[A-Za-z0-9_]+|[^A-Za-z0-9_]+)/);
+    return m ? m[0] : suffix;
   }
 
-  // Fallback balanced-delimiter check if WASM isn't loaded yet
   function fallbackIsComplete(src) {
     let braces = 0, parens = 0, brackets = 0;
     let inStr = false, esc = false;
@@ -200,9 +258,12 @@ Counter :+ start => {
   function initReplPage() {
     const termEl = document.getElementById("repl-term");
     const logEl = document.getElementById("repl-log");
-    const promptRowEl = document.getElementById("repl-prompt-row");
     const activePromptEl = document.getElementById("repl-active-prompt");
     const inputEl = document.getElementById("repl-input");
+    const ghostLayerEl = document.getElementById("repl-ghost-layer");
+    const ghostTypedEl = document.getElementById("repl-ghost-typed");
+    const ghostSuffixEl = document.getElementById("repl-ghost-suffix");
+    const ghostBadgeEl = document.getElementById("repl-ghost-badge");
     const completionsEl = document.getElementById("repl-completions");
     const statusEl = document.getElementById("repl-status");
     const timingEl = document.getElementById("repl-timing");
@@ -220,8 +281,15 @@ Counter :+ start => {
     let ended = false;
     let history = [];
     let histIdx = 0;
+    let browsingHistory = false;
     let draft = "";
     let transcriptLines = [];
+
+    // Option A inline typeahead state
+    let suggestions = []; // Array<{ fullLine, suffix, label, kind }>
+    let suggIdx = 0;
+    let ghostDismissed = false;
+    let completionsOpen = false;
 
     function currentPromptText() {
       if (ended) return "(ended) ";
@@ -238,44 +306,227 @@ Counter :+ start => {
         ? "repl-prompt-cont"
         : "repl-prompt-in";
       if (ended) {
-        inputEl.placeholder = "Press Enter or type :reset to start a new session...";
+        inputEl.placeholder = "Press Enter or call reset() to start a new session...";
       } else if (pendingLines.length > 0) {
         inputEl.placeholder = "";
       } else {
-        inputEl.placeholder = cellNum === 1 ? "Type Chop code or :help..." : "";
+        inputEl.placeholder = cellNum === 1 ? "Type Chop code or help()..." : "";
       }
+      refreshTypeahead(false);
     }
 
     function scrollTermBottom() {
       termEl.scrollTop = termEl.scrollHeight;
     }
 
+    function syncGhostScroll() {
+      if (ghostLayerEl) {
+        ghostLayerEl.scrollLeft = inputEl.scrollLeft;
+      }
+    }
+
     function hideCompletions() {
+      completionsOpen = false;
       if (!completionsEl) return;
       completionsEl.hidden = true;
       completionsEl.innerHTML = "";
     }
 
-    function showCompletions(items, onPick) {
+    function renderCompletionsStrip() {
       if (!completionsEl) return;
-      if (!items.length) {
-        hideCompletions();
+      if (!completionsOpen || suggestions.length <= 1) {
+        completionsEl.hidden = true;
+        completionsEl.innerHTML = "";
         return;
       }
       completionsEl.hidden = false;
-      completionsEl.innerHTML = items
+      completionsEl.innerHTML = suggestions
         .map(
-          (item) =>
-            `<button type="button" class="repl-comp-item" data-comp="${escHtml(item)}">${escHtml(item)}</button>`
+          (item, idx) =>
+            `<button type="button" class="repl-comp-item${idx === suggIdx ? " is-active" : ""}" data-comp-idx="${idx}">${escHtml(item.label)}</button>`
         )
         .join("");
-      completionsEl.querySelectorAll("[data-comp]").forEach((btn) => {
+      completionsEl.querySelectorAll("[data-comp-idx]").forEach((btn) => {
         btn.addEventListener("mousedown", (ev) => {
           ev.preventDefault();
-          onPick(btn.getAttribute("data-comp") || "");
+          const i = Number(btn.getAttribute("data-comp-idx"));
+          if (suggestions[i]) {
+            acceptSuggestion(suggestions[i]);
+          }
         });
       });
       scrollTermBottom();
+    }
+
+    function formatPreludeCompletion(name) {
+      if (
+        name === "help" ||
+        name === "vars" ||
+        name === "clear" ||
+        name === "reset" ||
+        name === "quit"
+      ) {
+        return `${name}()`;
+      }
+      if (name === "type_of") return "type_of(";
+      return name;
+    }
+
+    function computeSuggestions(line) {
+      if (!line || !line.trim() || ended || !session) return [];
+      const out = [];
+      const seen = new Set();
+
+      function pushCand(fullLine, label, kind) {
+        if (!fullLine || !fullLine.startsWith(line) || fullLine.length <= line.length) return;
+        if (seen.has(fullLine)) return;
+        seen.add(fullLine);
+        out.push({
+          fullLine,
+          suffix: fullLine.slice(line.length),
+          label: label || fullLine,
+          kind,
+        });
+      }
+
+      // 1. Most-recent matching command history (zsh-autosuggestions priority)
+      for (let i = history.length - 1; i >= 0; i--) {
+        const h = history[i];
+        if (h.startsWith(line) && h.length > line.length) {
+          pushCand(h, h, "history");
+        }
+      }
+
+      // 2. Contextual arguments: load("...") and $import ...
+      const loadArgMatch = line.match(/^(.*load\(\s*")([^"]*)$/);
+      if (loadArgMatch) {
+        const pre = loadArgMatch[1];
+        const pfx = loadArgMatch[2];
+        Object.keys(VIRTUAL_FILES).forEach((fname) => {
+          if (fname.startsWith(pfx)) {
+            pushCand(`${pre}${fname}")`, `load("${fname}")`, "file");
+          }
+        });
+      }
+
+      const importMatch = line.match(/^(.*\$import\s+)([^\s]*)$/);
+      if (importMatch) {
+        const pre = importMatch[1];
+        const pfx = importMatch[2];
+        const allPaths = STD_IMPORT_PATHS.concat(
+          Object.keys(VIRTUAL_FILES).map((f) => `./${f}`)
+        );
+        allPaths.forEach((p) => {
+          if (p.startsWith(pfx)) {
+            pushCand(`${pre}${p}`, p, "import");
+          }
+        });
+      }
+
+      // 3. Live Chop session identifier / obj.field / prelude / keyword completions
+      const tokMatch = line.match(/([A-Za-z_$][A-Za-z0-9_.]*)$/);
+      if (tokMatch) {
+        const token = tokMatch[1];
+        const beforeTok = line.slice(0, line.length - token.length);
+        let cands = [];
+        try {
+          cands = JSON.parse(session.complete_json(token));
+        } catch (_) {
+          cands = [];
+        }
+
+        // Order: user vars & obj.fields first, then prelude helpers, then keywords
+        const userSet = new Set(getUserVars().map((v) => v.name));
+        cands.sort((a, b) => {
+          const score = (x) => {
+            if (x.includes(".")) return 0;
+            if (userSet.has(x)) return 1;
+            if (PRELUDE_NAMES.has(x)) return 2;
+            return 3;
+          };
+          const d = score(a) - score(b);
+          return d !== 0 ? d : a.localeCompare(b);
+        });
+
+        cands.forEach((c) => {
+          if (c === "load") {
+            Object.keys(VIRTUAL_FILES).forEach((fname) => {
+              pushCand(`${beforeTok}load("${fname}")`, `load("${fname}")`, "prelude");
+            });
+            return;
+          }
+          const formatted = PRELUDE_NAMES.has(c) ? formatPreludeCompletion(c) : c;
+          pushCand(`${beforeTok}${formatted}`, formatted, PRELUDE_NAMES.has(c) ? "prelude" : "symbol");
+        });
+      }
+
+      return out.slice(0, 14);
+    }
+
+    function renderGhost() {
+      if (!ghostTypedEl || !ghostSuffixEl || !ghostBadgeEl) return;
+      const val = inputEl.value;
+      const atEnd =
+        inputEl.selectionStart === val.length && inputEl.selectionEnd === val.length;
+
+      if (ghostDismissed || !atEnd || !suggestions.length || !val) {
+        ghostTypedEl.textContent = "";
+        ghostSuffixEl.textContent = "";
+        ghostBadgeEl.textContent = "";
+        return;
+      }
+
+      const active = suggestions[suggIdx] || suggestions[0];
+      ghostTypedEl.textContent = val;
+      ghostSuffixEl.textContent = active.suffix;
+      ghostBadgeEl.textContent =
+        suggestions.length > 1
+          ? `[${suggIdx + 1}/${suggestions.length} · ↑↓ · →]`
+          : "";
+      syncGhostScroll();
+    }
+
+    function refreshTypeahead(keepDismissed) {
+      if (!keepDismissed) ghostDismissed = false;
+      suggestions = computeSuggestions(inputEl.value);
+      suggIdx = 0;
+      if (suggestions.length <= 1) completionsOpen = false;
+      renderGhost();
+      renderCompletionsStrip();
+    }
+
+    function acceptSuggestion(item) {
+      if (!item) return;
+      inputEl.value = item.fullLine;
+      const len = inputEl.value.length;
+      inputEl.setSelectionRange(len, len);
+      browsingHistory = false;
+      hideCompletions();
+      refreshTypeahead(false);
+      inputEl.focus();
+    }
+
+    function acceptNextWord() {
+      if (ghostDismissed || !suggestions.length) return false;
+      const val = inputEl.value;
+      if (inputEl.selectionStart !== val.length || inputEl.selectionEnd !== val.length) {
+        return false;
+      }
+      const active = suggestions[suggIdx] || suggestions[0];
+      const chunk = nextWordChunk(active.suffix);
+      if (!chunk) return false;
+      inputEl.value = val + chunk;
+      const len = inputEl.value.length;
+      inputEl.setSelectionRange(len, len);
+      browsingHistory = false;
+      // Preserve current target suggestion index if still valid
+      const prevFull = active.fullLine;
+      suggestions = computeSuggestions(inputEl.value);
+      const keepIdx = suggestions.findIndex((s) => s.fullLine === prevFull);
+      suggIdx = keepIdx >= 0 ? keepIdx : 0;
+      renderGhost();
+      renderCompletionsStrip();
+      return true;
     }
 
     function appendLine(cls, text, prefixCls, prefixText) {
@@ -300,37 +551,25 @@ Counter :+ start => {
 
     function appendTextBlock(cls, text) {
       if (!text) return;
-      // Preserve trailing newlines faithfully while avoiding an extra empty row at the end
       const clean = text.endsWith("\n") ? text.slice(0, -1) : text;
-      const lines = clean.split("\n");
-      lines.forEach((ln) => appendLine(cls, ln));
+      clean.split("\n").forEach((ln) => appendLine(cls, ln));
     }
 
     function printBanner() {
       appendLine(
         "repl-banner",
-        "Chop Interactive REPL — type :help for commands, :quit or Ctrl-D to exit."
+        "Chop Interactive REPL — call help() for commands, quit() or Ctrl-D to exit."
       );
     }
 
-    function printHelp() {
-      const helpLines = [
-        "Commands:",
-        "  :help          Show this help message",
-        "  :vars          List currently defined bindings",
-        "  :type <expr>   Evaluate <expr> and print its type",
-        "  :load <file>   Load and execute a virtual Chop file (math.ch, shapes.ch, counter.ch)",
-        "  :reset         Reset session state (runs RAII ~ destructors)",
-        "  :clear         Clear terminal screen (same as Ctrl-L)",
-        "  :quit, :q      End the current session (runs RAII ~ destructors)",
-        "Keys:",
-        "  Up / Down      Navigate command history (Ctrl-P / Ctrl-N)",
-        "  Left / Right   Move cursor (Ctrl-Left/Right or Alt-B/F for words)",
-        "  Home / End     Jump to start / end of line (Ctrl-A / Ctrl-E)",
-        "  Tab            Complete bindings/obj.fields/:cmds or insert 4 spaces",
-        "  Ctrl-W / K / U Delete word / to end / to start · Ctrl-L clear · Ctrl-C cancel",
-      ];
-      helpLines.forEach((ln) => appendLine("repl-meta", ln));
+    function getUserVars() {
+      if (!session || ended) return [];
+      try {
+        const all = JSON.parse(session.vars_json());
+        return all.filter((v) => !(PRELUDE_NAMES.has(v.name) && v.type_name === "function"));
+      } catch (_) {
+        return [];
+      }
     }
 
     function refreshVarsSidebar() {
@@ -340,12 +579,7 @@ Counter :+ start => {
         varsListEl.innerHTML = `<div class="repl-vars-empty">${ended ? "(session ended)" : "(no bindings yet)"}</div>`;
         return;
       }
-      let vars = [];
-      try {
-        vars = JSON.parse(session.vars_json());
-      } catch (_) {
-        vars = [];
-      }
+      const vars = getUserVars();
       varCountEl.textContent = String(vars.length);
       if (!vars.length) {
         varsListEl.innerHTML = `<div class="repl-vars-empty">(no bindings yet)</div>`;
@@ -387,6 +621,13 @@ Counter :+ start => {
       }
     }
 
+    function seedPrelude() {
+      if (!session) return;
+      try {
+        session.eval_json(REPL_PRELUDE);
+      } catch (_) {}
+    }
+
     function isComplete(src) {
       if (wasmMod && typeof wasmMod.chop_is_input_complete === "function") {
         return wasmMod.chop_is_input_complete(src);
@@ -394,36 +635,14 @@ Counter :+ start => {
       return fallbackIsComplete(src);
     }
 
-    function runSnippet(code) {
-      if (!session) return false;
-      let res;
-      try {
-        res = JSON.parse(session.eval_json(code));
-      } catch (err) {
-        appendLine("repl-err", `Error: ${err && err.message ? err.message : err}`);
-        return false;
-      }
-
-      if (res.stdout) appendTextBlock("repl-stdout", res.stdout);
-      if (res.stderr) appendTextBlock("repl-stderr", res.stderr);
-
-      if (!res.ok) {
-        appendLine("repl-err", `Error: ${res.error || "evaluation failed"}`);
-        updateTimingBadge(res.elapsed_ms);
-        refreshVarsSidebar();
-        return false;
-      }
-
-      if (res.has_value) {
-        appendLine("repl-out", res.value_str, "repl-prompt-out", `Out[${cellNum}]: `);
-      }
-      cellNum += 1;
-      updateTimingBadge(res.elapsed_ms);
-      refreshVarsSidebar();
-      return true;
+    function clearScreen() {
+      logEl.innerHTML = "";
+      transcriptLines = [];
+      hideCompletions();
+      scrollTermBottom();
     }
 
-    function handleReset() {
+    function performReset() {
       if (!session) {
         startFreshSession(true);
         return;
@@ -438,6 +657,7 @@ Counter :+ start => {
       } catch (err) {
         appendLine("repl-err", `Error: ${err && err.message ? err.message : err}`);
       }
+      seedPrelude();
       ended = false;
       pendingLines = [];
       cellNum = 1;
@@ -447,7 +667,7 @@ Counter :+ start => {
       syncPrompt();
     }
 
-    function handleQuit() {
+    function performQuit() {
       if (session && !ended) {
         try {
           const res = JSON.parse(session.close_json());
@@ -459,7 +679,7 @@ Counter :+ start => {
       pendingLines = [];
       appendLine(
         "repl-meta",
-        "[Session ended — press Enter or type :reset to start a new Chop REPL session]"
+        "[Session ended — press Enter or call reset() to start a new Chop REPL session]"
       );
       refreshVarsSidebar();
       syncPrompt();
@@ -473,6 +693,7 @@ Counter :+ start => {
         } catch (_) {}
       }
       session = new wasmMod.ChopReplSession(JSON.stringify(VIRTUAL_FILES));
+      seedPrelude();
       ended = false;
       pendingLines = [];
       cellNum = 1;
@@ -484,20 +705,100 @@ Counter :+ start => {
       syncPrompt();
     }
 
-    function clearScreen() {
-      logEl.innerHTML = "";
-      transcriptLines = [];
-      hideCompletions();
-      scrollTermBottom();
+    function runSnippet(code) {
+      if (!session) return false;
+      let res;
+      try {
+        res = JSON.parse(session.eval_json(code));
+      } catch (err) {
+        appendLine("repl-err", `Error: ${err && err.message ? err.message : err}`);
+        return false;
+      }
+
+      let didReset = false;
+      let didQuit = false;
+      const pendingLoads = [];
+
+      if (res.stdout) {
+        const clean = res.stdout.endsWith("\n") ? res.stdout.slice(0, -1) : res.stdout;
+        clean.split("\n").forEach((ln) => {
+          if (ln.startsWith(CTL_PREFIX)) {
+            const cmd = ln.slice(CTL_PREFIX.length);
+            if (cmd === "vars") {
+              const uvars = getUserVars();
+              if (!uvars.length) {
+                appendLine("repl-meta", "(no bindings)");
+              } else {
+                uvars.forEach((v) => {
+                  appendLine("repl-stdout", `${v.name}: ${v.type_name} = ${v.repr}`);
+                });
+              }
+            } else if (cmd === "clear") {
+              clearScreen();
+            } else if (cmd === "reset") {
+              performReset();
+              didReset = true;
+            } else if (cmd === "quit") {
+              performQuit();
+              didQuit = true;
+            } else if (cmd.startsWith("load:")) {
+              pendingLoads.push(cmd.slice(5));
+            }
+          } else {
+            appendLine("repl-stdout", ln);
+          }
+        });
+      }
+
+      if (res.stderr) appendTextBlock("repl-stderr", res.stderr);
+
+      if (!res.ok) {
+        appendLine("repl-err", `Error: ${res.error || "evaluation failed"}`);
+        updateTimingBadge(res.elapsed_ms);
+        refreshVarsSidebar();
+        return false;
+      }
+
+      if (res.has_value) {
+        appendLine("repl-out", res.value_str, "repl-prompt-out", `Out[${cellNum}]: `);
+      }
+      if (!didReset && !didQuit) {
+        cellNum += 1;
+        updateTimingBadge(res.elapsed_ms);
+        refreshVarsSidebar();
+      }
+
+      for (const fpath of pendingLoads) {
+        const cleanName = fpath.trim().replace(/^\.\//, "");
+        if (!cleanName) {
+          appendLine(
+            "repl-meta",
+            `Available virtual files: ${Object.keys(VIRTUAL_FILES).join(", ")}`
+          );
+          continue;
+        }
+        const src = VIRTUAL_FILES[cleanName];
+        if (!src) {
+          appendLine(
+            "repl-err",
+            `Error: failed to read '${fpath}': file not found (available: ${Object.keys(VIRTUAL_FILES).join(", ")})`
+          );
+          continue;
+        }
+        runSnippet(src);
+      }
+
+      return true;
     }
 
     function submitLine(rawLine, forceContinue) {
       hideCompletions();
+      browsingHistory = false;
       const line = String(rawLine == null ? "" : rawLine);
 
       if (ended) {
         const t = line.trim();
-        if (t === "" || t === ":reset") {
+        if (t === "" || t === "reset()") {
           startFreshSession(true);
           return;
         }
@@ -516,90 +817,9 @@ Counter :+ start => {
       histIdx = history.length;
       draft = "";
 
-      if (!isCont && !forceContinue) {
-        if (trimmed.length === 0) {
-          syncPrompt();
-          return;
-        }
-        if (trimmed === ":quit" || trimmed === ":q" || trimmed === ":exit") {
-          handleQuit();
-          return;
-        }
-        if (trimmed === ":help" || trimmed === ":h") {
-          printHelp();
-          syncPrompt();
-          return;
-        }
-        if (trimmed === ":clear") {
-          clearScreen();
-          syncPrompt();
-          return;
-        }
-        if (trimmed === ":vars") {
-          let vars = [];
-          try {
-            vars = JSON.parse(session.vars_json());
-          } catch (_) {}
-          if (!vars.length) {
-            appendLine("repl-meta", "(no bindings)");
-          } else {
-            vars.forEach((v) => {
-              appendLine("repl-stdout", `${v.name}: ${v.type_name} = ${v.repr}`);
-            });
-          }
-          syncPrompt();
-          return;
-        }
-        if (trimmed === ":reset") {
-          handleReset();
-          return;
-        }
-        if (trimmed === ":type" || trimmed.startsWith(":type ")) {
-          const expr = trimmed.slice(5).trim();
-          if (!expr) {
-            appendLine("repl-err", "Usage: :type <expr>");
-            syncPrompt();
-            return;
-          }
-          try {
-            const tr = JSON.parse(session.eval_json(expr));
-            if (tr.stdout) appendTextBlock("repl-stdout", tr.stdout);
-            if (!tr.ok) {
-              appendLine("repl-err", `Error: ${tr.error}`);
-            } else {
-              appendLine("repl-stdout", tr.type_name || "void");
-            }
-            refreshVarsSidebar();
-          } catch (err) {
-            appendLine("repl-err", `Error: ${err && err.message ? err.message : err}`);
-          }
-          syncPrompt();
-          return;
-        }
-        if (trimmed === ":load" || trimmed.startsWith(":load ")) {
-          const fpath = trimmed.slice(5).trim();
-          if (!fpath) {
-            appendLine(
-              "repl-meta",
-              `Available virtual files: ${Object.keys(VIRTUAL_FILES).join(", ")}`
-            );
-            syncPrompt();
-            return;
-          }
-          const cleanName = fpath.replace(/^\.\//, "");
-          const src = VIRTUAL_FILES[cleanName];
-          if (!src) {
-            appendLine(
-              "repl-err",
-              `Error: failed to read '${fpath}': file not found (available: ${Object.keys(VIRTUAL_FILES).join(", ")})`
-            );
-            syncPrompt();
-            return;
-          }
-          runSnippet(src);
-          syncPrompt();
-          return;
-        }
+      if (!isCont && !forceContinue && trimmed.length === 0) {
+        syncPrompt();
+        return;
       }
 
       const nextBuf = isCont ? pendingLines.concat(line).join("\n") : line;
@@ -619,171 +839,196 @@ Counter :+ start => {
       inputEl.value = s.slice(0, a) + str + s.slice(b);
       const pos = a + str.length;
       inputEl.setSelectionRange(pos, pos);
-    }
-
-    function handleTabCompletion() {
-      const s = inputEl.value;
-      const cur = inputEl.selectionStart ?? s.length;
-      const before = s.slice(0, cur);
-
-      // Indent with 4 spaces if only whitespace precedes cursor (matches repl.ch)
-      if (/^\s*$/.test(before)) {
-        insertAtCursor("    ");
-        hideCompletions();
-        return;
-      }
-
-      // Meta-command or :load filename completion (only on non-continuation lines)
-      if (pendingLines.length === 0) {
-        const loadMatch = before.match(/^(\s*:load\s+)([^\s]*)$/);
-        if (loadMatch) {
-          const pfx = loadMatch[2];
-          const cands = Object.keys(VIRTUAL_FILES).filter((f) => f.startsWith(pfx));
-          applyCompletions(before.length - pfx.length, cur, cands);
-          return;
-        }
-        const metaMatch = before.match(/^\s*(:[a-z]*)$/);
-        if (metaMatch) {
-          const pfx = metaMatch[1];
-          const cands = META_COMMANDS.filter((c) => c.startsWith(pfx));
-          applyCompletions(before.length - pfx.length, cur, cands);
-          return;
-        }
-      }
-
-      // Live Chop session identifier / obj.field completion
-      const tokMatch = before.match(/([A-Za-z_$][A-Za-z0-9_.]*)$/);
-      if (!tokMatch || !session || ended) {
-        insertAtCursor("    ");
-        return;
-      }
-      const token = tokMatch[1];
-      let cands = [];
-      try {
-        cands = JSON.parse(session.complete_json(token));
-      } catch (_) {
-        cands = [];
-      }
-      if (!cands.length) {
-        hideCompletions();
-        return;
-      }
-      applyCompletions(cur - token.length, cur, cands);
-    }
-
-    function applyCompletions(tokStart, tokEnd, cands) {
-      if (!cands.length) {
-        hideCompletions();
-        return;
-      }
-      const s = inputEl.value;
-      const curTok = s.slice(tokStart, tokEnd);
-      if (cands.length === 1) {
-        const pick = cands[0];
-        inputEl.value = s.slice(0, tokStart) + pick + s.slice(tokEnd);
-        const pos = tokStart + pick.length;
-        inputEl.setSelectionRange(pos, pos);
-        hideCompletions();
-        return;
-      }
-      const lcp = commonPrefix(cands);
-      if (lcp.length > curTok.length) {
-        inputEl.value = s.slice(0, tokStart) + lcp + s.slice(tokEnd);
-        const pos = tokStart + lcp.length;
-        inputEl.setSelectionRange(pos, pos);
-      }
-      showCompletions(cands, (picked) => {
-        const latest = inputEl.value;
-        const endPos = inputEl.selectionStart ?? latest.length;
-        inputEl.value = latest.slice(0, tokStart) + picked + latest.slice(endPos);
-        const nextPos = tokStart + picked.length;
-        inputEl.setSelectionRange(nextPos, nextPos);
-        hideCompletions();
-        inputEl.focus();
-      });
+      browsingHistory = false;
+      refreshTypeahead(false);
     }
 
     function stepHistoryUp() {
       if (!history.length || histIdx <= 0) return;
-      if (histIdx === history.length) {
+      if (!browsingHistory) {
         draft = inputEl.value;
+        browsingHistory = true;
       }
       histIdx -= 1;
       inputEl.value = history[histIdx];
       const len = inputEl.value.length;
       inputEl.setSelectionRange(len, len);
+      hideCompletions();
+      refreshTypeahead(false);
     }
 
     function stepHistoryDown() {
-      if (histIdx >= history.length) return;
+      if (!browsingHistory || histIdx >= history.length) return;
       histIdx += 1;
-      inputEl.value = histIdx === history.length ? draft : history[histIdx];
+      if (histIdx === history.length) {
+        inputEl.value = draft;
+        browsingHistory = false;
+      } else {
+        inputEl.value = history[histIdx];
+      }
       const len = inputEl.value.length;
       inputEl.setSelectionRange(len, len);
+      hideCompletions();
+      refreshTypeahead(false);
     }
 
-    // Authentic repl.ch keybindings
-    inputEl.addEventListener("keydown", (e) => {
-      if (e.key !== "Tab") hideCompletions();
+    function cycleSuggestion(delta) {
+      if (suggestions.length <= 1) return false;
+      ghostDismissed = false;
+      suggIdx = (suggIdx + delta + suggestions.length) % suggestions.length;
+      renderGhost();
+      renderCompletionsStrip();
+      return true;
+    }
 
-      // Enter / Shift+Enter
+    // Input & caret movement listeners keep inline grey ghost pixel-aligned
+    inputEl.addEventListener("input", () => {
+      browsingHistory = false;
+      histIdx = history.length;
+      refreshTypeahead(false);
+    });
+    inputEl.addEventListener("scroll", syncGhostScroll);
+    inputEl.addEventListener("click", renderGhost);
+    inputEl.addEventListener("keyup", (e) => {
+      if (
+        e.key === "ArrowLeft" ||
+        e.key === "ArrowRight" ||
+        e.key === "Home" ||
+        e.key === "End"
+      ) {
+        renderGhost();
+      }
+    });
+
+    // Option A typeahead + authentic repl.ch readline keybindings
+    inputEl.addEventListener("keydown", (e) => {
+      const val = inputEl.value;
+      const cur = inputEl.selectionStart ?? val.length;
+      const atEnd = cur === val.length && (inputEl.selectionEnd ?? val.length) === val.length;
+      const hasGhost = !ghostDismissed && atEnd && suggestions.length > 0 && val.length > 0;
+
+      // Enter / Shift+Enter — NEVER auto-accepts grey ghost!
       if (e.key === "Enter") {
         e.preventDefault();
-        const val = inputEl.value;
+        const typed = inputEl.value;
         inputEl.value = "";
-        submitLine(val, e.shiftKey);
+        suggestions = [];
+        renderGhost();
+        submitLine(typed, e.shiftKey);
         return;
       }
 
-      // Tab completion / 4-space indent
-      if (e.key === "Tab") {
+      // Escape — dismiss grey ghost & completion strip cleanly
+      if (e.key === "Escape") {
+        if (hasGhost || completionsOpen) {
+          e.preventDefault();
+          ghostDismissed = true;
+          hideCompletions();
+          renderGhost();
+        }
+        return;
+      }
+
+      // Right Arrow / End at end of line — accept grey suggestion (Alt/Ctrl+Right: next word)
+      if (e.key === "ArrowRight" && hasGhost) {
+        if (e.altKey || e.ctrlKey) {
+          e.preventDefault();
+          acceptNextWord();
+          return;
+        }
+        if (!e.metaKey && !e.shiftKey) {
+          e.preventDefault();
+          acceptSuggestion(suggestions[suggIdx] || suggestions[0]);
+          return;
+        }
+      }
+      if (e.key === "End" && hasGhost && !e.shiftKey) {
         e.preventDefault();
-        handleTabCompletion();
+        acceptSuggestion(suggestions[suggIdx] || suggestions[0]);
         return;
       }
 
-      // Up / Down arrows
+      // Option A Up / Down:
+      // - While typing a prefix with >1 suggestions (and not browsing history), cycle suggestions!
+      // - Otherwise (empty line, browsing history, or <=1 suggestion), walk command history!
       if (e.key === "ArrowUp") {
         e.preventDefault();
-        stepHistoryUp();
+        if (!browsingHistory && val.length > 0 && suggestions.length > 1) {
+          cycleSuggestion(-1);
+        } else {
+          stepHistoryUp();
+        }
         return;
       }
       if (e.key === "ArrowDown") {
         e.preventDefault();
-        stepHistoryDown();
+        if (!browsingHistory && val.length > 0 && suggestions.length > 1) {
+          cycleSuggestion(1);
+        } else {
+          stepHistoryDown();
+        }
+        return;
+      }
+
+      // Tab: indent 4 spaces at leading whitespace, accept single match, or open/cycle completion strip
+      if (e.key === "Tab") {
+        e.preventDefault();
+        const before = val.slice(0, cur);
+        if (/^\s*$/.test(before)) {
+          insertAtCursor("    ");
+          hideCompletions();
+          return;
+        }
+        if (atEnd && suggestions.length === 1) {
+          acceptSuggestion(suggestions[0]);
+          return;
+        }
+        if (atEnd && suggestions.length > 1) {
+          if (!completionsOpen) {
+            ghostDismissed = false;
+            completionsOpen = true;
+            renderGhost();
+            renderCompletionsStrip();
+          } else {
+            cycleSuggestion(e.shiftKey ? -1 : 1);
+          }
+          return;
+        }
+        insertAtCursor("    ");
         return;
       }
 
       // Ctrl keybindings (exact repl.ch parity)
       if (e.ctrlKey && !e.metaKey && !e.altKey) {
         const k = e.key.toLowerCase();
-        const s = inputEl.value;
-        const cur = inputEl.selectionStart ?? s.length;
 
         if (k === "c") {
           const sel = window.getSelection();
-          if (sel && String(sel).length > 0) return; // allow browser copy
+          if (sel && String(sel).length > 0) return;
           if (inputEl.selectionStart !== inputEl.selectionEnd) return;
           e.preventDefault();
           const promptCls = pendingLines.length > 0 ? "repl-prompt-cont" : "repl-prompt-in";
-          appendLine("repl-in", s + "^C", promptCls, currentPromptText());
+          appendLine("repl-in", val + "^C", promptCls, currentPromptText());
           pendingLines = [];
           inputEl.value = "";
+          browsingHistory = false;
+          hideCompletions();
           syncPrompt();
           return;
         }
         if (k === "d") {
           e.preventDefault();
-          if (s.length === 0) {
+          if (val.length === 0) {
             if (pendingLines.length > 0) {
               const buf = pendingLines.join("\n");
               pendingLines = [];
               runSnippet(buf);
             }
-            handleQuit();
-          } else if (cur < s.length) {
-            inputEl.value = s.slice(0, cur) + s.slice(cur + 1);
+            performQuit();
+          } else if (cur < val.length) {
+            inputEl.value = val.slice(0, cur) + val.slice(cur + 1);
             inputEl.setSelectionRange(cur, cur);
+            refreshTypeahead(false);
           }
           return;
         }
@@ -794,53 +1039,77 @@ Counter :+ start => {
         }
         if (k === "p") {
           e.preventDefault();
-          stepHistoryUp();
+          if (!browsingHistory && val.length > 0 && suggestions.length > 1) {
+            cycleSuggestion(-1);
+          } else {
+            stepHistoryUp();
+          }
           return;
         }
         if (k === "n") {
           e.preventDefault();
-          stepHistoryDown();
+          if (!browsingHistory && val.length > 0 && suggestions.length > 1) {
+            cycleSuggestion(1);
+          } else {
+            stepHistoryDown();
+          }
           return;
         }
         if (k === "a") {
           e.preventDefault();
           inputEl.setSelectionRange(0, 0);
+          renderGhost();
           return;
         }
         if (k === "e") {
           e.preventDefault();
-          inputEl.setSelectionRange(s.length, s.length);
+          if (hasGhost) {
+            acceptSuggestion(suggestions[suggIdx] || suggestions[0]);
+          } else {
+            inputEl.setSelectionRange(val.length, val.length);
+            renderGhost();
+          }
           return;
         }
         if (k === "b") {
           e.preventDefault();
           const p = Math.max(0, cur - 1);
           inputEl.setSelectionRange(p, p);
+          renderGhost();
           return;
         }
         if (k === "f") {
           e.preventDefault();
-          const p = Math.min(s.length, cur + 1);
-          inputEl.setSelectionRange(p, p);
+          if (hasGhost) {
+            acceptSuggestion(suggestions[suggIdx] || suggestions[0]);
+          } else {
+            const p = Math.min(val.length, cur + 1);
+            inputEl.setSelectionRange(p, p);
+            renderGhost();
+          }
           return;
         }
         if (k === "k") {
           e.preventDefault();
-          inputEl.value = s.slice(0, cur);
+          inputEl.value = val.slice(0, cur);
           inputEl.setSelectionRange(cur, cur);
+          refreshTypeahead(false);
           return;
         }
         if (k === "u") {
           e.preventDefault();
-          inputEl.value = s.slice(cur);
+          inputEl.value = val.slice(cur);
           inputEl.setSelectionRange(0, 0);
+          browsingHistory = false;
+          refreshTypeahead(false);
           return;
         }
         if (k === "w") {
           e.preventDefault();
-          const tgt = deletePrevWsWordPos(s, cur);
-          inputEl.value = s.slice(0, tgt) + s.slice(cur);
+          const tgt = deletePrevWsWordPos(val, cur);
+          inputEl.value = val.slice(0, tgt) + val.slice(cur);
           inputEl.setSelectionRange(tgt, tgt);
+          refreshTypeahead(false);
           return;
         }
       }
@@ -848,38 +1117,44 @@ Counter :+ start => {
       // Alt word navigation / deletion (exact repl.ch parity)
       if (e.altKey && !e.ctrlKey && !e.metaKey) {
         const k = e.key.toLowerCase();
-        const s = inputEl.value;
-        const cur = inputEl.selectionStart ?? s.length;
         if (k === "b") {
           e.preventDefault();
-          const nc = moveWordLeft(s, cur);
+          const nc = moveWordLeft(val, cur);
           inputEl.setSelectionRange(nc, nc);
+          renderGhost();
           return;
         }
         if (k === "f") {
           e.preventDefault();
-          const nc = moveWordRight(s, cur);
-          inputEl.setSelectionRange(nc, nc);
+          if (hasGhost) {
+            acceptNextWord();
+          } else {
+            const nc = moveWordRight(val, cur);
+            inputEl.setSelectionRange(nc, nc);
+            renderGhost();
+          }
           return;
         }
         if (k === "d") {
           e.preventDefault();
-          const tgt = moveWordRight(s, cur);
-          inputEl.value = s.slice(0, cur) + s.slice(tgt);
+          const tgt = moveWordRight(val, cur);
+          inputEl.value = val.slice(0, cur) + val.slice(tgt);
           inputEl.setSelectionRange(cur, cur);
+          refreshTypeahead(false);
           return;
         }
         if (e.key === "Backspace") {
           e.preventDefault();
-          const tgt = deletePrevWsWordPos(s, cur);
-          inputEl.value = s.slice(0, tgt) + s.slice(cur);
+          const tgt = deletePrevWsWordPos(val, cur);
+          inputEl.value = val.slice(0, tgt) + val.slice(cur);
           inputEl.setSelectionRange(tgt, tgt);
+          refreshTypeahead(false);
           return;
         }
       }
     });
 
-    // Multi-line paste support (feeds lines sequentially just like a real TTY!)
+    // Multi-line paste support
     inputEl.addEventListener("paste", (e) => {
       const text = (e.clipboardData || window.clipboardData)?.getData("text");
       if (!text || !text.includes("\n")) return;
@@ -891,32 +1166,30 @@ Counter :+ start => {
       lines.forEach((ln, idx) => {
         const full =
           (idx === 0 ? firstPrefix : "") + ln + (idx === lines.length - 1 ? lastSuffix : "");
-        if (idx < lines.length - 1) {
-          submitLine(full, false);
-        } else if (full.length > 0) {
+        if (idx < lines.length - 1 || full.length > 0) {
           submitLine(full, false);
         }
       });
     });
 
-    // Clicking anywhere in the terminal focuses input unless user is highlighting text
+    // Clicking terminal focuses input unless selecting text
     termEl.addEventListener("mouseup", () => {
       const sel = window.getSelection();
       if (sel && String(sel).length > 0) return;
       if (!inputEl.disabled) inputEl.focus();
     });
 
-    // Toolbar buttons
+    // Toolbar buttons — all invoke real Chop functions!
     const helpBtn = document.getElementById("repl-help-btn");
     const varsBtn = document.getElementById("repl-vars-btn");
     const clearBtn = document.getElementById("repl-clear-btn");
     const resetBtn = document.getElementById("repl-reset-btn");
     const copyBtn = document.getElementById("repl-copy-btn");
 
-    if (helpBtn) helpBtn.addEventListener("click", () => { submitLine(":help", false); inputEl.focus(); });
-    if (varsBtn) varsBtn.addEventListener("click", () => { submitLine(":vars", false); inputEl.focus(); });
-    if (clearBtn) clearBtn.addEventListener("click", () => { clearScreen(); inputEl.focus(); });
-    if (resetBtn) resetBtn.addEventListener("click", () => { submitLine(":reset", false); inputEl.focus(); });
+    if (helpBtn) helpBtn.addEventListener("click", () => { submitLine("help()", false); inputEl.focus(); });
+    if (varsBtn) varsBtn.addEventListener("click", () => { submitLine("vars()", false); inputEl.focus(); });
+    if (clearBtn) clearBtn.addEventListener("click", () => { submitLine("clear()", false); inputEl.focus(); });
+    if (resetBtn) resetBtn.addEventListener("click", () => { submitLine("reset()", false); inputEl.focus(); });
     if (copyBtn) {
       copyBtn.addEventListener("click", () => {
         if (!navigator.clipboard || !transcriptLines.length) return;
@@ -932,7 +1205,7 @@ Counter :+ start => {
       });
     }
 
-    // Render sidebar Quick-Try Snippets
+    // Sidebar Quick-Try Snippets
     if (snippetsEl) {
       snippetsEl.innerHTML = QUICK_SNIPPETS.map(
         (sn, idx) => `
@@ -957,14 +1230,14 @@ Counter :+ start => {
       });
     }
 
-    // Render sidebar Virtual Files (:load)
+    // Sidebar Virtual Files
     if (vfilesEl) {
       vfilesEl.innerHTML = Object.keys(VIRTUAL_FILES)
         .map(
           (fname) => `
-          <button type="button" class="repl-vfile-btn" data-load-file="${escHtml(fname)}" title="Run :load ${escHtml(fname)}">
+          <button type="button" class="repl-vfile-btn" data-load-file="${escHtml(fname)}" title='Run load("${escHtml(fname)}")'>
             <code>${escHtml(fname)}</code>
-            <span>:load &rarr;</span>
+            <span>load() &rarr;</span>
           </button>
         `
         )
@@ -977,19 +1250,20 @@ Counter :+ start => {
           if (ended) startFreshSession(true);
           pendingLines = [];
           inputEl.value = "";
-          submitLine(`:load ${fname}`, false);
+          submitLine(`load("${fname}")`, false);
           inputEl.focus();
         });
       });
     }
 
-    // Boot WebAssembly ChopReplSession
+    // Boot WebAssembly ChopReplSession + seed pure-Chop prelude
     (async () => {
       try {
         const mod = await import("./wasm/chop_wasm.js");
         await mod.default();
         wasmMod = mod;
         session = new mod.ChopReplSession(JSON.stringify(VIRTUAL_FILES));
+        seedPrelude();
 
         if (statusEl) {
           statusEl.className = "pg-status";
