@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Async HTTP/1.1 Server — Chop Examples</title>
+  <meta
+    name="description"
+    content="Pure-Chop concurrent async HTTP/1.1 static file and JSON API server (examples/http_server/server.ch): OS poll(2) reactor, tasks.scope, per-request scratch arenas (arena.with_reset), non-blocking timers, and Lean 4-proved static path sanitization."
+  />
+  <meta property="og:title" content="Async HTTP/1.1 Server — Chop Examples" />
+  <meta
+    property="og:description"
+    content="136 lines of pure Chop: OS poll(2) async reactor, per-request scratch arenas, non-blocking /api/delay timers, and Lean 4-proved static path sanitization."
+  />
+  <meta property="og:type" content="website" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;450;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet"
+  />
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M4 5.5L13.5 3L10.5 21L4 18.5V5.5Z' fill='%230F1115'/%3E%3Cpath d='M15.2 5.2L20 7.2V16.8L12.8 19.6L15.2 5.2Z' fill='%23D44A26'/%3E%3C/svg%3E"
+  />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- Sticky Frosted-Glass Navigation -->
+  <header id="site-header" class="site-header">
+    <div class="container nav-inner">
+      <a href="./index.html" id="nav-brand" class="brand" aria-label="Chop Home">
+        <svg class="brand-mark" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M4 5.5L13.5 3L10.5 21L4 18.5V5.5Z" fill="#0F1115" />
+          <path d="M15.2 5.2L20 7.2V16.8L12.8 19.6L15.2 5.2Z" fill="#D44A26" />
+        </svg>
+        <span>Chop</span>
+      </a>
+
+      <ul class="nav-links" role="navigation" aria-label="Primary">
+        <li><a href="./playground.html">Playground</a></li>
+        <li><a href="./examples.html" class="is-active" aria-current="page">Examples</a></li>
+        <li><a href="./agents.html">For Agents</a></li>
+        <li><a href="./verification.html">Verification</a></li>
+        <li><a href="./docs.html">Docs</a></li>
+        <li><a href="./benchmarks.html">Benchmarks</a></li>
+      </ul>
+
+      <div class="nav-actions">
+        <a id="nav-get-started" class="nav-cta" href="#getting-started">Get Started</a>
+        <button
+          id="nav-toggle"
+          class="nav-toggle"
+          type="button"
+          aria-label="Toggle navigation menu"
+          aria-expanded="false"
+          aria-controls="mobile-drawer"
+        >
+          <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+            <path d="M2.5 5.5H15.5M2.5 12.5H15.5" stroke="#0F1115" stroke-width="1.5" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+    </div>
+    <a
+      id="nav-github-link"
+      class="github-corner"
+      href="https://github.com/lochbrunner/slopchop"
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="Fork Chop on GitHub"
+      title="Fork Chop on GitHub"
+    >
+      <svg viewBox="0 0 250 250" aria-hidden="true">
+        <path d="M0,0 L115,115 L130,115 L142,142 L250,250 L250,0 Z"></path>
+        <path
+          d="M128.3,109.0 C113.8,99.7 119.0,89.6 119.0,89.6 C122.0,82.7 120.5,78.6 120.5,78.6 C119.2,72.0 123.4,76.3 123.4,76.3 C127.3,80.9 125.5,87.3 125.5,87.3 C122.9,97.6 130.6,101.9 134.4,103.2"
+          fill="currentColor"
+          class="octo-arm"
+        ></path>
+        <path
+          d="M115.0,115.0 C114.9,115.1 118.7,116.5 119.8,115.4 L133.7,101.6 C136.9,99.2 139.9,98.4 142.2,98.6 C133.8,88.0 127.5,74.4 143.8,58.0 C148.5,53.4 154.0,51.2 159.7,51.0 C160.3,49.4 163.2,43.6 171.4,40.1 C171.4,40.1 176.1,42.5 178.8,56.2 C183.1,58.6 187.2,61.8 190.9,65.4 C194.5,69.0 197.7,73.2 200.1,77.6 C213.8,80.2 216.3,84.9 216.3,84.9 C212.7,93.1 206.9,96.0 205.4,96.6 C205.1,102.4 203.0,107.8 198.3,112.5 C181.9,128.9 168.3,122.5 157.7,114.1 C157.9,116.9 156.7,120.9 152.7,124.9 L141.0,136.5 C139.8,137.7 141.6,141.9 141.8,141.8 Z"
+          fill="currentColor"
+          class="octo-body"
+        ></path>
+      </svg>
+    </a>
+    <div id="scroll-progress" class="scroll-progress" aria-hidden="true"></div>
+  </header>
+
+  <!-- Mobile Frosted Drawer -->
+  <div id="mobile-drawer" class="mobile-drawer">
+    <nav aria-label="Mobile navigation">
+      <a href="./index.html">Overview</a>
+      <a href="./playground.html">Playground</a>
+      <a href="./examples.html">Examples</a>
+      <a href="./chop-os.html">ChopOS</a>
+      <a href="./agents.html">For Agents</a>
+      <a href="./verification.html">Verification</a>
+      <a href="./benchmarks.html">Benchmarks</a>
+      <a href="./docs.html">Docs</a>
+      <a href="https://github.com/lochbrunner/slopchop" target="_blank" rel="noopener noreferrer">GitHub</a>
+    </nav>
+  </div>
+
+  <main id="top">
+    <!-- Subpage Hero -->
+    <section class="subhero">
+      <div class="container">
+        <nav class="ex-breadcrumb" aria-label="Breadcrumb">
+          <a href="./examples.html">Examples</a>
+          <span class="ex-breadcrumb-sep" aria-hidden="true">/</span>
+          <span class="ex-breadcrumb-cur">Async HTTP/1.1 Server</span>
+        </nav>
+        <span class="eyebrow">Async / Await · OS poll(2) Reactor · examples/http_server/</span>
+        <h1 class="subhero-title">Async HTTP/1.1 server<span class="accent-period">.</span></h1>
+        <p class="subhero-lead">
+          A 136-line pure-Chop asynchronous HTTP/1.1 server driving concurrent client connections
+          through <code>std/async/runtime.ch</code>&rsquo;s OS <code>poll(2)</code> reactor &mdash;
+          combining structured concurrency (<code>tasks.scope</code>), bounded per-request scratch
+          arenas (<code>arena.with_reset</code> outside <code>await</code>), non-blocking timer
+          endpoints, and Lean 4-verified static path sanitization.
+        </p>
+        <div class="subhero-actions">
+          <a class="btn btn-primary" href="#getting-started">
+            <span>Getting Started</span>
+            <span class="btn-arrow" aria-hidden="true">&darr;</span>
+          </a>
+          <a class="btn btn-secondary" href="#walkthrough">
+            Code &amp; Endpoints
+          </a>
+          <a class="btn btn-secondary" href="#architecture">
+            Reactor &amp; Arena Design
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Editorial Metrics Strip -->
+    <section class="metrics-strip reveal" aria-label="Async HTTP server highlights">
+      <div class="container">
+        <div class="metrics-grid">
+          <div>
+            <div class="metric-value">poll(2)</div>
+            <p class="metric-label">Non-blocking OS I/O reactor (<code>std/async/runtime.ch</code>) parking idle sockets with zero busy-wait</p>
+          </div>
+          <div>
+            <div class="metric-value">0<span class="unit"> GC</span></div>
+            <p class="metric-label">Bounded per-request scratch allocation via <code>arena.with_reset</code> strictly outside <code>await</code></p>
+          </div>
+          <div>
+            <div class="metric-value">136<span class="unit"> LOC</span></div>
+            <p class="metric-label">Complete CLI, static file server &amp; async JSON API in pure Chop (<code>server.ch</code>)</p>
+          </div>
+          <div>
+            <div class="metric-value">Proved</div>
+            <p class="metric-label">Lean 4-verified <code>sanitize_static_path</code> blocking <code>..</code> &amp; Windows drive escapes</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Getting Started -->
+    <section id="getting-started" class="section section-divider reveal" aria-label="Getting started with the async HTTP server">
+      <div class="container">
+        <div class="section-header">
+          <span class="eyebrow">Getting Started · Interpret or Compile Native</span>
+          <h2 class="section-title">Start serving requests in one command.</h2>
+          <p class="section-lead">
+            The same <code>examples/http_server/server.ch</code> runs directly in the self-hosted
+            <code>chop</code> Hybrid VM, the Rust <code>ichop</code> interpreter, or as a
+            standalone native LLVM <code>-O2</code> binary with structured CLI flags from
+            <code>std/sys/cli.ch</code>.
+          </p>
+        </div>
+
+        <div class="gs-steps">
+          <article class="gs-step">
+            <div class="gs-step-head">
+              <div class="gs-step-title-wrap">
+                <span class="gs-step-num">01</span>
+                <h3 class="gs-step-title">Launch the server via self-hosted <code>chop</code> (or <code>ichop</code>)</h3>
+              </div>
+              <span class="gs-step-note">--port · --dir · --max-requests</span>
+            </div>
+            <p class="gs-step-desc">
+              Binds <code>127.0.0.1:8080</code> by default and serves
+              <code>examples/http_server/public/</code> plus <code>/api/hello</code> and
+              <code>/api/delay</code>. Pass <code>--help</code> for all CLI flags.
+            </p>
+            <div class="qs-terminal">
+              <pre class="qs-code"><code><span class="prompt">$</span> chop examples/http_server/server.ch -- --port 8080 --dir examples/http_server/public</code></pre>
+              <button
+                type="button"
+                class="icon-btn qs-copy-btn"
+                data-copy-code="chop examples/http_server/server.ch -- --port 8080 --dir examples/http_server/public"
+              >Copy</button>
+            </div>
+          </article>
+
+          <article class="gs-step">
+            <div class="gs-step-head">
+              <div class="gs-step-title-wrap">
+                <span class="gs-step-num">02</span>
+                <h3 class="gs-step-title">Compile to a standalone native LLVM <code>-O2</code> executable</h3>
+              </div>
+              <span class="gs-step-note">Zero runtime deps</span>
+            </div>
+            <p class="gs-step-desc">
+              Lower the entire HTTP server, <code>poll(2)</code> reactor, JSON serializer, and CLI
+              parser into a single native binary via <code>chop build.ch</code> (or
+              <code>cchop</code>).
+            </p>
+            <div class="qs-terminal">
+              <pre class="qs-code"><code><span class="prompt">$</span> chop build.ch -- examples/http_server/server.ch -o /tmp/chop_http_server
+<span class="prompt">$</span> /tmp/chop_http_server --port 8080</code></pre>
+              <button
+                type="button"
+                class="icon-btn qs-copy-btn"
+                data-copy-code="chop build.ch -- examples/http_server/server.ch -o /tmp/chop_http_server
+/tmp/chop_http_server --port 8080"
+              >Copy</button>
+            </div>
+          </article>
+
+          <article class="gs-step">
+            <div class="gs-step-head">
+              <div class="gs-step-title-wrap">
+                <span class="gs-step-num">03</span>
+                <h3 class="gs-step-title">Exercise concurrent timers, JSON routes &amp; path-traversal rejection</h3>
+              </div>
+              <span class="gs-step-note">curl</span>
+            </div>
+            <p class="gs-step-desc">
+              Fire a delayed request alongside an instant <code>/api/hello</code> call to verify
+              non-blocking concurrency, and test how Lean-proved <code>sanitize_static_path</code>
+              rejects escape attempts with <code>400 Bad Request</code>.
+            </p>
+            <div class="qs-terminal">
+              <pre class="qs-code"><code><span class="prompt">$</span> curl -s "http://127.0.0.1:8080/api/hello?name=Chop"
+<span class="prompt">$</span> curl -s "http://127.0.0.1:8080/api/delay?ms=150"
+<span class="prompt">$</span> curl -i --path-as-is "http://127.0.0.1:8080/C:/Windows/win.ini"</code></pre>
+              <button
+                type="button"
+                class="icon-btn qs-copy-btn"
+                data-copy-code='curl -s "http://127.0.0.1:8080/api/hello?name=Chop"
+curl -s "http://127.0.0.1:8080/api/delay?ms=150"
+curl -i --path-as-is "http://127.0.0.1:8080/C:/Windows/win.ini"'
+              >Copy</button>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Code Walkthrough & Endpoints -->
+    <section id="walkthrough" class="section section-divider reveal" aria-label="Async HTTP server code and endpoints">
+      <div class="container">
+        <div class="section-header">
+          <span class="eyebrow">Code Walkthrough · examples/http_server/server.ch</span>
+          <h2 class="section-title">Async handler, scratch arena &amp; verified responses.</h2>
+          <p class="section-lead">
+            Notice the disciplined boundary between suspension and scratch memory: any
+            <code>await timers.sleep_ms(ms)</code> completes <em>before</em> entering
+            <code>req_scratch.with_reset</code> so concurrent tasks never interleave inside a
+            shared thread-local arena.
+          </p>
+        </div>
+
+        <div class="llm-diag-card">
+          <div class="llm-diag-grid ex-split-code">
+            <div class="llm-diag-pane">
+              <div class="llm-diag-pane-bar">
+                <span>examples/http_server/server.ch (async handler)</span>
+                <button
+                  type="button"
+                  class="icon-btn"
+                  data-copy-code='handler := req => async {
+    req_count <- req_count + 1
+    id := req_count + 0
+
+    // Keep awaits OUTSIDE the scratch arena so concurrent async tasks never
+    // interleave while an arena is active on this thread.
+    delayed := if req.method == "GET" && req.path == "/api/delay" {
+        ms := parse_delay_ms(req.query.get_or("ms", "50"))
+        await timers.sleep_ms(ms)
+        ms
+    } else {
+        -1
+    }
+
+    resp := req_scratch.with_reset {
+        if req.method != "GET" && req.method != "HEAD" {
+            http.response(405, "Method Not Allowed", "text/plain; charset=utf-8")
+        } else if req.path == "/api/hello" {
+            who := req.query.get_or("name", "World")
+            http.json(200, {
+                message :+ s"Hello, ${who} from async Chop!"
+                request_id :+ id
+            })
+        } else if req.path == "/api/delay" {
+            http.json(200, {
+                delayed_ms :+ delayed
+                request_id :+ id
+                note :+ "Served concurrently without blocking other requests"
+            })
+        } else {
+            http.serve_static(public_dir, req.path)
+        }
+    }
+
+    process.stdout.write(s"[#${id}] ${req.method} ${req.target} -> ${resp.status}\n")
+    process.stdout.flush()
+    resp
+}'
+                >Copy</button>
+              </div>
+              <pre class="llm-diag-pre"><code>handler := req =&gt; async {
+    req_count &lt;- req_count + 1
+    id := req_count + 0
+
+    // Keep awaits OUTSIDE the scratch arena so concurrent async tasks never
+    // interleave while an arena is active on this thread.
+    delayed := if req.method == "GET" &amp;&amp; req.path == "/api/delay" {
+        ms := parse_delay_ms(req.query.get_or("ms", "50"))
+        await timers.sleep_ms(ms)
+        ms
+    } else {
+        -1
+    }
+
+    resp := req_scratch.with_reset {
+        if req.method != "GET" &amp;&amp; req.method != "HEAD" {
+            http.response(405, "Method Not Allowed", "text/plain; charset=utf-8")
+        } else if req.path == "/api/hello" {
+            who := req.query.get_or("name", "World")
+            http.json(200, {
+                message :+ s"Hello, ${who} from async Chop!"
+                request_id :+ id
+            })
+        } else if req.path == "/api/delay" {
+            http.json(200, {
+                delayed_ms :+ delayed
+                request_id :+ id
+                note :+ "Served concurrently without blocking other requests"
+            })
+        } else {
+            http.serve_static(public_dir, req.path)
+        }
+    }
+
+    process.stdout.write(s"[#${id}] ${req.method} ${req.target} -&gt; ${resp.status}\n")
+    process.stdout.flush()
+    resp
+}</code></pre>
+            </div>
+
+            <div class="llm-diag-pane">
+              <div class="llm-diag-pane-bar">
+                <span>Live Server Log &amp; Verified HTTP Responses</span>
+                <span class="llm-diag-badge is-ok">Verified Output</span>
+              </div>
+              <pre class="llm-diag-pre llm-diag-out"><code>Chop async HTTP server listening on http://127.0.0.1:8080
+Serving static files from: examples/http_server/public
+
+[#1] GET / -&gt; 200
+  Content-Type: text/html; charset=utf-8  (public/index.html)
+
+[#2] GET /api/hello?name=Chop -&gt; 200
+  {"message":"Hello, Chop from async Chop!","request_id":2}
+
+[#3] GET /api/delay?ms=150 -&gt; 200
+  {"delayed_ms":150,"request_id":3,"note":"Served concurrently without blocking other requests"}
+
+[#4] GET /C:/Windows/win.ini -&gt; 400
+  400 Bad Request (blocked by Lean-proved sanitize_static_path)
+
+[#5] POST /api/hello -&gt; 405
+  405 Method Not Allowed</code></pre>
+            </div>
+          </div>
+        </div>
+
+        <div class="os-status-table-wrap">
+          <table class="os-status-table">
+            <thead>
+              <tr>
+                <th>Route / CLI Flag</th>
+                <th>Behavior</th>
+                <th>Notes</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>GET /</code> &amp; <code>GET /style.css</code></td>
+                <td>Serves static assets from <code>public_dir</code></td>
+                <td>Maps <code>/</code> &rarr; <code>index.html</code> with MIME headers; unknown paths return <code>404</code>.</td>
+              </tr>
+              <tr>
+                <td><code>GET /api/hello?name=...</code></td>
+                <td>Returns JSON greeting + monotonic <code>request_id</code></td>
+                <td>Query string decoded safely via <code>req.query.get_or("name", "World")</code>.</td>
+              </tr>
+              <tr>
+                <td><code>GET /api/delay?ms=...</code></td>
+                <td>Sleeps non-blockingly via <code>await timers.sleep_ms(ms)</code></td>
+                <td>Clamped to <code>2000 ms</code> max; other connections continue serving concurrently.</td>
+              </tr>
+              <tr>
+                <td><code>--host</code>, <code>-p/--port</code>, <code>-d/--dir</code>, <code>-n/--max-requests</code></td>
+                <td>Parsed via declarative <code>cli.App</code> schema</td>
+                <td>Supports <code>-p 0</code> (ephemeral OS port) and <code>-n N</code> for clean CI/test shutdowns.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Architecture Pillars -->
+    <section id="architecture" class="section section-divider reveal" aria-label="Async HTTP server architecture">
+      <div class="container">
+        <div class="section-header">
+          <span class="eyebrow">Architecture · Pure Chop Stdlib</span>
+          <h2 class="section-title">Three invariants powering every request.</h2>
+          <p class="section-lead">
+            Zero external crates or C web frameworks &mdash; the HTTP parser, TCP reactor, scratch
+            arena, and path validator all live in readable pure Chop under <code>std/</code>.
+          </p>
+        </div>
+
+        <div class="pillars-grid">
+          <article class="pillar-cell">
+            <span class="pillar-num">01</span>
+            <h3 class="pillar-title">OS <code>poll(2)</code> Reactor &amp; <code>tasks.scope</code></h3>
+            <p class="pillar-desc">
+              <code>srv.serve_async(handler)</code> spawns a lightweight coroutine per TCP socket
+              inside structured <code>tasks.scope</code> and parks blocked descriptors on
+              <code>net_host.tcp_poll_wait</code> so thousands of idle sockets burn zero CPU.
+            </p>
+          </article>
+          <article class="pillar-cell">
+            <span class="pillar-num">02</span>
+            <h3 class="pillar-title">Per-Request Scratch Arenas</h3>
+            <p class="pillar-desc">
+              Temporary JSON maps, headers, and formatted response strings allocate inside
+              <code>req_scratch.with_reset { ... }</code> and bulk-reset on exit in O(1) &mdash;
+              keeping heap traffic flat with zero garbage collection pauses.
+            </p>
+          </article>
+          <article class="pillar-cell">
+            <span class="pillar-num">03</span>
+            <h3 class="pillar-title">Lean 4-Proved Path Safety</h3>
+            <p class="pillar-desc">
+              <code>http.serve_static</code> delegates to <code>sanitize_static_path</code>, whose
+              Lean 4 proof caught real traversal bugs including <code>..</code> escapes and Windows
+              drive prefixes (<code>/C:/...</code>).
+              <a class="qs-link" href="./verification.html#bugs-caught" style="display:inline-block;margin-top:6px;">Inspect proof &rarr;</a>
+            </p>
+          </article>
+        </div>
+
+        <div class="ex-mod-strip">
+          <span class="ex-modules-label">Stdlib modules:</span>
+          <a class="ex-mod-chip" href="./docs.html#library/net/http"><code>std/net/http.ch</code></a>
+          <a class="ex-mod-chip" href="./docs.html#library/async/runtime"><code>std/async/runtime.ch</code></a>
+          <a class="ex-mod-chip" href="./docs.html#library/async/timers"><code>std/async/timers.ch</code></a>
+          <a class="ex-mod-chip" href="./docs.html#library/core/arena"><code>std/core/arena.ch</code></a>
+          <a class="ex-mod-chip" href="./docs.html#library/sys/cli"><code>std/sys/cli.ch</code></a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Explore More Examples -->
+    <section class="section section-divider reveal" aria-label="Explore more Chop examples">
+      <div class="container">
+        <div class="ex-more-head">
+          <div>
+            <span class="eyebrow">Explore More Examples</span>
+            <h2 class="section-title">Continue through <code>examples/</code>.</h2>
+          </div>
+          <a class="qs-link" href="./examples.html">Back to All 5 Suites &rarr;</a>
+        </div>
+
+        <div class="ex-more-grid">
+          <a class="ex-more-card" href="./chop-os.html">
+            <div>
+              <span class="ex-more-eyebrow">Bare-Metal RISC-V 64 OS</span>
+              <div class="ex-more-title">ChopOS + Embedded REPL</div>
+            </div>
+            <span class="ex-more-link">Open guide &rarr;</span>
+          </a>
+          <a class="ex-more-card" href="./example-react-ui.html">
+            <div>
+              <span class="ex-more-eyebrow">Declarative UI</span>
+              <div class="ex-more-title">React-Style UI (.chx)</div>
+            </div>
+            <span class="ex-more-link">Open workbench &rarr;</span>
+          </a>
+          <a class="ex-more-card" href="./example-ffi-sqlite.html">
+            <div>
+              <span class="ex-more-eyebrow">Systems · C-ABI FFI</span>
+              <div class="ex-more-title">SQLite3 &amp; zlib FFI</div>
+            </div>
+            <span class="ex-more-link">Open guide &rarr;</span>
+          </a>
+          <a class="ex-more-card" href="./verification.html">
+            <div>
+              <span class="ex-more-eyebrow">Lean 4.36 · BVDecide</span>
+              <div class="ex-more-title">Formal Proof Suite</div>
+            </div>
+            <span class="ex-more-link">Open explorer &rarr;</span>
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Quiet Minimal Footer -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-inner">
+        <div class="footer-brand">
+          <a href="./index.html" class="brand">
+            <svg class="brand-mark" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M4 5.5L13.5 3L10.5 21L4 18.5V5.5Z" fill="#0F1115" />
+              <path d="M15.2 5.2L20 7.2V16.8L12.8 19.6L15.2 5.2Z" fill="#D44A26" />
+            </svg>
+            <span>Chop</span>
+          </a>
+          <p>
+            An AST-native language with a live in-memory workspace built for concurrent AI swarms
+            and humans &mdash; deterministic RAII, Lean 4 formal verification, and native LLVM speed.
+          </p>
+        </div>
+
+        <div class="footer-cols">
+          <div class="footer-col">
+            <h3>Example Suites</h3>
+            <ul>
+              <li><a href="./examples.html">All Examples</a></li>
+              <li><a href="./chop-os.html">ChopOS (RISC-V 64)</a></li>
+              <li><a href="./example-react-ui.html">React-Style UI (.chx)</a></li>
+              <li><a href="./example-http-server.html">Async HTTP/1.1 Server</a></li>
+              <li><a href="./example-ffi-sqlite.html">SQLite3 &amp; zlib FFI</a></li>
+            </ul>
+          </div>
+
+          <div class="footer-col">
+            <h3>Docs</h3>
+            <ul>
+              <li><a href="./docs.html#library/net/http">std/net/http.ch API</a></li>
+              <li><a href="./docs.html#library/async/runtime">std/async/runtime.ch API</a></li>
+              <li><a href="./docs.html#library/core/arena">std/core/arena.ch API</a></li>
+              <li><a href="./docs.html#library/sys/cli">std/sys/cli.ch API</a></li>
+            </ul>
+          </div>
+
+          <div class="footer-col">
+            <h3>Project</h3>
+            <ul>
+              <li><a href="https://github.com/lochbrunner/slopchop" target="_blank" rel="noopener noreferrer">GitHub Repository</a></li>
+              <li><a href="./playground.html">WASM Playground</a></li>
+              <li><a href="./verification.html">Verification Explorer</a></li>
+              <li><a href="./agents.html#mcp-catalog">22 MCP Tools</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>Chop &mdash; AST-Native Language &amp; In-Memory Swarm Runtime</span>
+        <span>Async poll(2) Reactor · Scratch Arenas · Lean 4 Verified</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SQLite3 &amp; zlib C-ABI FFI — Chop Examples</title>
+  <meta
+    name="description"
+    content="Zero-GC native C-ABI FFI in pure Chop (examples/ffi_sqlite/sqlite_demo.ch): dynamically load libsqlite3.so.0 and libz.so.1 with zero C glue files, invoke Chop closures from C via ffi.Callback, and roundtrip zlib buffers with deterministic RAII."
+  />
+  <meta property="og:title" content="SQLite3 &amp; zlib C-ABI FFI — Chop Examples" />
+  <meta
+    property="og:description"
+    content="Call libsqlite3.so.0 and libz.so.1 directly from pure Chop with zero C wrappers, native C-to-Chop callbacks, and RAII ffi.Buffer memory."
+  />
+  <meta property="og:type" content="website" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;450;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet"
+  />
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M4 5.5L13.5 3L10.5 21L4 18.5V5.5Z' fill='%230F1115'/%3E%3Cpath d='M15.2 5.2L20 7.2V16.8L12.8 19.6L15.2 5.2Z' fill='%23D44A26'/%3E%3C/svg%3E"
+  />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- Sticky Frosted-Glass Navigation -->
+  <header id="site-header" class="site-header">
+    <div class="container nav-inner">
+      <a href="./index.html" id="nav-brand" class="brand" aria-label="Chop Home">
+        <svg class="brand-mark" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M4 5.5L13.5 3L10.5 21L4 18.5V5.5Z" fill="#0F1115" />
+          <path d="M15.2 5.2L20 7.2V16.8L12.8 19.6L15.2 5.2Z" fill="#D44A26" />
+        </svg>
+        <span>Chop</span>
+      </a>
+
+      <ul class="nav-links" role="navigation" aria-label="Primary">
+        <li><a href="./playground.html">Playground</a></li>
+        <li><a href="./examples.html" class="is-active" aria-current="page">Examples</a></li>
+        <li><a href="./agents.html">For Agents</a></li>
+        <li><a href="./verification.html">Verification</a></li>
+        <li><a href="./docs.html">Docs</a></li>
+        <li><a href="./benchmarks.html">Benchmarks</a></li>
+      </ul>
+
+      <div class="nav-actions">
+        <a id="nav-get-started" class="nav-cta" href="#getting-started">Get Started</a>
+        <button
+          id="nav-toggle"
+          class="nav-toggle"
+          type="button"
+          aria-label="Toggle navigation menu"
+          aria-expanded="false"
+          aria-controls="mobile-drawer"
+        >
+          <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+            <path d="M2.5 5.5H15.5M2.5 12.5H15.5" stroke="#0F1115" stroke-width="1.5" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+    </div>
+    <a
+      id="nav-github-link"
+      class="github-corner"
+      href="https://github.com/lochbrunner/slopchop"
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="Fork Chop on GitHub"
+      title="Fork Chop on GitHub"
+    >
+      <svg viewBox="0 0 250 250" aria-hidden="true">
+        <path d="M0,0 L115,115 L130,115 L142,142 L250,250 L250,0 Z"></path>
+        <path
+          d="M128.3,109.0 C113.8,99.7 119.0,89.6 119.0,89.6 C122.0,82.7 120.5,78.6 120.5,78.6 C119.2,72.0 123.4,76.3 123.4,76.3 C127.3,80.9 125.5,87.3 125.5,87.3 C122.9,97.6 130.6,101.9 134.4,103.2"
+          fill="currentColor"
+          class="octo-arm"
+        ></path>
+        <path
+          d="M115.0,115.0 C114.9,115.1 118.7,116.5 119.8,115.4 L133.7,101.6 C136.9,99.2 139.9,98.4 142.2,98.6 C133.8,88.0 127.5,74.4 143.8,58.0 C148.5,53.4 154.0,51.2 159.7,51.0 C160.3,49.4 163.2,43.6 171.4,40.1 C171.4,40.1 176.1,42.5 178.8,56.2 C183.1,58.6 187.2,61.8 190.9,65.4 C194.5,69.0 197.7,73.2 200.1,77.6 C213.8,80.2 216.3,84.9 216.3,84.9 C212.7,93.1 206.9,96.0 205.4,96.6 C205.1,102.4 203.0,107.8 198.3,112.5 C181.9,128.9 168.3,122.5 157.7,114.1 C157.9,116.9 156.7,120.9 152.7,124.9 L141.0,136.5 C139.8,137.7 141.6,141.9 141.8,141.8 Z"
+          fill="currentColor"
+          class="octo-body"
+        ></path>
+      </svg>
+    </a>
+    <div id="scroll-progress" class="scroll-progress" aria-hidden="true"></div>
+  </header>
+
+  <!-- Mobile Frosted Drawer -->
+  <div id="mobile-drawer" class="mobile-drawer">
+    <nav aria-label="Mobile navigation">
+      <a href="./index.html">Overview</a>
+      <a href="./playground.html">Playground</a>
+      <a href="./examples.html">Examples</a>
+      <a href="./chop-os.html">ChopOS</a>
+      <a href="./agents.html">For Agents</a>
+      <a href="./verification.html">Verification</a>
+      <a href="./benchmarks.html">Benchmarks</a>
+      <a href="./docs.html">Docs</a>
+      <a href="https://github.com/lochbrunner/slopchop" target="_blank" rel="noopener noreferrer">GitHub</a>
+    </nav>
+  </div>
+
+  <main id="top">
+    <!-- Subpage Hero -->
+    <section class="subhero">
+      <div class="container">
+        <nav class="ex-breadcrumb" aria-label="Breadcrumb">
+          <a href="./examples.html">Examples</a>
+          <span class="ex-breadcrumb-sep" aria-hidden="true">/</span>
+          <span class="ex-breadcrumb-cur">SQLite3 &amp; zlib C-ABI FFI</span>
+        </nav>
+        <span class="eyebrow">Systems &amp; C-ABI FFI · Zero GC · examples/ffi_sqlite/</span>
+        <h1 class="subhero-title">SQLite3 &amp; zlib C-ABI FFI<span class="accent-period">.</span></h1>
+        <p class="subhero-lead">
+          Dynamically load <code>libsqlite3.so.0</code> and <code>libz.so.1</code> directly from
+          80 lines of pure Chop with zero C wrapper files, zero headers, and zero bindgen. Creates
+          an in-memory SQLite table, streams query rows back into a native Chop closure via
+          <code>ffi.Callback</code>, and round-trips <code>zlib</code> compression with
+          deterministic RAII <code>ffi.Buffer</code> memory.
+        </p>
+        <div class="subhero-actions">
+          <a class="btn btn-primary" href="#getting-started">
+            <span>Getting Started</span>
+            <span class="btn-arrow" aria-hidden="true">&darr;</span>
+          </a>
+          <a class="btn btn-secondary" href="#walkthrough">
+            Code &amp; Verified Output
+          </a>
+          <a class="btn btn-secondary" href="#architecture">
+            How Zero-GC FFI Works
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Editorial Metrics Strip -->
+    <section class="metrics-strip reveal" aria-label="C-ABI FFI highlights">
+      <div class="container">
+        <div class="metrics-grid">
+          <div>
+            <div class="metric-value">0<span class="unit"> glue</span></div>
+            <p class="metric-label">Zero C wrapper files, headers, or code generators &mdash; bind <code>.so</code> symbols directly in Chop</p>
+          </div>
+          <div>
+            <div class="metric-value">C &rarr; Chop</div>
+            <p class="metric-label">Native <code>ffi.Callback</code> lets <code>sqlite3_exec</code> invoke Chop closures for every SQL row</p>
+          </div>
+          <div>
+            <div class="metric-value">336 &rarr; 51<span class="unit"> B</span></div>
+            <p class="metric-label">Lossless <code>libz.so.1</code> <code>compress2</code> / <code>uncompress</code> roundtrip over RAII buffers</p>
+          </div>
+          <div>
+            <div class="metric-value">0<span class="unit"> GC</span></div>
+            <p class="metric-label">Dynamic libraries, C buffers &amp; callback trampolines release deterministically on scope exit</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Getting Started -->
+    <section id="getting-started" class="section section-divider reveal" aria-label="Getting started with SQLite3 and zlib FFI">
+      <div class="container">
+        <div class="section-header">
+          <span class="eyebrow">Getting Started · Interpreter, Hybrid VM &amp; Native LLVM</span>
+          <h2 class="section-title">Run against system C libraries in seconds.</h2>
+          <p class="section-lead">
+            <code>std/sys/ffi.ch</code> works identically across the Hybrid VM (<code>chop</code>),
+            the Rust interpreter (<code>ichop</code>), and native LLVM <code>-O2</code> binaries
+            (<code>chop build.ch</code> / <code>cchop</code>). Standard Linux installs already ship
+            <code>libsqlite3.so.0</code> and <code>libz.so.1</code>.
+          </p>
+        </div>
+
+        <div class="gs-steps">
+          <article class="gs-step">
+            <div class="gs-step-head">
+              <div class="gs-step-title-wrap">
+                <span class="gs-step-num">01</span>
+                <h3 class="gs-step-title">Run directly on <code>chop</code> (or <code>ichop</code>)</h3>
+              </div>
+              <span class="gs-step-note">libsqlite3.so.0 · libz.so.1</span>
+            </div>
+            <p class="gs-step-desc">
+              Opens both shared libraries via <code>dlopen</code>, creates an in-memory SQLite
+              database, runs a callback query, and verifies the <code>zlib</code> compression
+              roundtrip.
+            </p>
+            <div class="qs-terminal">
+              <pre class="qs-code"><code><span class="prompt">$</span> chop examples/ffi_sqlite/sqlite_demo.ch
+<span class="prompt">$</span> ./target/release/ichop examples/ffi_sqlite/sqlite_demo.ch</code></pre>
+              <button
+                type="button"
+                class="icon-btn qs-copy-btn"
+                data-copy-code="chop examples/ffi_sqlite/sqlite_demo.ch
+./target/release/ichop examples/ffi_sqlite/sqlite_demo.ch"
+              >Copy</button>
+            </div>
+          </article>
+
+          <article class="gs-step">
+            <div class="gs-step-head">
+              <div class="gs-step-title-wrap">
+                <span class="gs-step-num">02</span>
+                <h3 class="gs-step-title">Compile to a standalone native LLVM <code>-O2</code> binary</h3>
+              </div>
+              <span class="gs-step-note">Native C-ABI</span>
+            </div>
+            <p class="gs-step-desc">
+              Lower <code>sqlite_demo.ch</code> to native machine code using the exact same source
+              file and FFI signatures.
+            </p>
+            <div class="qs-terminal">
+              <pre class="qs-code"><code><span class="prompt">$</span> chop build.ch -- examples/ffi_sqlite/sqlite_demo.ch -o /tmp/sqlite_demo &amp;&amp; /tmp/sqlite_demo</code></pre>
+              <button
+                type="button"
+                class="icon-btn qs-copy-btn"
+                data-copy-code="chop build.ch -- examples/ffi_sqlite/sqlite_demo.ch -o /tmp/sqlite_demo && /tmp/sqlite_demo"
+              >Copy</button>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Code Walkthrough & Verified Output -->
+    <section id="walkthrough" class="section section-divider reveal" aria-label="SQLite3 and zlib FFI code walkthrough">
+      <div class="container">
+        <div class="section-header">
+          <span class="eyebrow">Code Walkthrough · examples/ffi_sqlite/sqlite_demo.ch</span>
+          <h2 class="section-title">Part 1: SQLite3 callbacks · Part 2: <code>zlib</code> RAII buffers.</h2>
+          <p class="section-lead">
+            The complete 80-line program binds seven C functions across two system shared objects
+            without a single line of C or Rust glue.
+          </p>
+        </div>
+
+        <!-- Part 1 & Part 2 side by side -->
+        <div class="llm-diag-card">
+          <div class="llm-diag-grid ex-split-equal">
+            <div class="llm-diag-pane">
+              <div class="llm-diag-pane-bar">
+                <span>Part 1 · SQLite3 + C-to-Chop Callback</span>
+                <button
+                  type="button"
+                  class="icon-btn"
+                  data-copy-code='sql := ffi.open("libsqlite3.so.0")
+sqlite3_open  := sql.fn("sqlite3_open",  "i32", "cstr", "ptr")
+sqlite3_exec  := sql.fn("sqlite3_exec",  "i32", "ptr", "cstr", "ptr", "ptr", "ptr")
+sqlite3_close := sql.fn("sqlite3_close", "i32", "ptr")
+
+db_slot := ffi.Buffer(8)
+sqlite3_open(":memory:", db_slot.ptr())
+db := db_slot.read_ptr(0)
+
+row_cb := ffi.Callback("i32", "ptr,i32,ptr,ptr", (_ud, ncols, vals_ptr, cols_ptr) => {
+    for i in 0..ncols {
+        col := ffi.read_cstr(ffi.read_ptr(cols_ptr, i * 8), 0)
+        val := ffi.read_cstr(ffi.read_ptr(vals_ptr, i * 8), 0)
+        if i > 0 { stdout s"  ${col}=${val}" } else { stdout s"row: ${col}=${val}" }
+    }
+    0
+})
+
+sqlite3_exec(db, "SELECT name, year, gc FROM langs ORDER BY year;", row_cb.ptr(), ffi.NULL, ffi.NULL)
+sqlite3_close(db)'
+                >Copy</button>
+              </div>
+              <pre class="llm-diag-pre"><code>sql := ffi.open("libsqlite3.so.0")
+sqlite3_open  := sql.fn("sqlite3_open",  "i32", "cstr", "ptr")
+sqlite3_exec  := sql.fn("sqlite3_exec",  "i32", "ptr", "cstr", "ptr", "ptr", "ptr")
+sqlite3_close := sql.fn("sqlite3_close", "i32", "ptr")
+
+db_slot := ffi.Buffer(8)
+sqlite3_open(":memory:", db_slot.ptr())
+db := db_slot.read_ptr(0)
+
+// Native C callback invoking a Chop closure for every SQLite result row
+row_cb := ffi.Callback("i32", "ptr,i32,ptr,ptr", (_ud, ncols, vals_ptr, cols_ptr) =&gt; {
+    for i in 0..ncols {
+        col := ffi.read_cstr(ffi.read_ptr(cols_ptr, i * 8), 0)
+        val := ffi.read_cstr(ffi.read_ptr(vals_ptr, i * 8), 0)
+        if i &gt; 0 { stdout s"  ${col}=${val}" } else { stdout s"row: ${col}=${val}" }
+    }
+    0
+})
+
+sqlite3_exec(db, "SELECT name, year, gc FROM langs ORDER BY year;", row_cb.ptr(), ffi.NULL, ffi.NULL)
+sqlite3_close(db)</code></pre>
+            </div>
+
+            <div class="llm-diag-pane">
+              <div class="llm-diag-pane-bar">
+                <span>Part 2 · zlib compress2 / uncompress</span>
+                <button
+                  type="button"
+                  class="icon-btn"
+                  data-copy-code='zlib := ffi.open("libz.so.1")
+z_compress_bound := zlib.fn("compressBound", "u64", "u64")
+z_compress2      := zlib.fn("compress2",     "i32", "ptr", "ptr", "ptr", "u64", "i32")
+z_uncompress     := zlib.fn("uncompress",    "i32", "ptr", "ptr", "ptr", "u64")
+
+payload := bytes_mod.ByteBuffer()
+for _ in 0..8 { payload.push_str("Chop systems programming with zero-GC FFI! ") }
+src_len := payload.len()
+bound := z_compress_bound(src_len)
+
+comp_buf := ffi.Buffer(bound)
+comp_len_slot := ffi.Buffer(8)
+comp_len_slot.write_u64(0, bound)
+z_compress2(comp_buf.ptr(), comp_len_slot.ptr(), ffi.bytes_ptr(cells.borrow(payload)), src_len, 6)
+comp_len := comp_len_slot.read_u64(0)
+
+decomp_buf := ffi.Buffer(src_len + 16)
+decomp_len_slot := ffi.Buffer(8)
+decomp_len_slot.write_u64(0, src_len + 16)
+z_uncompress(decomp_buf.ptr(), decomp_len_slot.ptr(), comp_buf.ptr(), comp_len)
+decomp_len := decomp_len_slot.read_u64(0)
+
+restored := bytes_mod.ByteBuffer()
+decomp_buf.read_into(0, decomp_len, cells.borrow(restored))
+assert(restored.to_string() == payload.to_string(), "zlib roundtrip mismatch")'
+                >Copy</button>
+              </div>
+              <pre class="llm-diag-pre"><code>zlib := ffi.open("libz.so.1")
+z_compress_bound := zlib.fn("compressBound", "u64", "u64")
+z_compress2      := zlib.fn("compress2",     "i32", "ptr", "ptr", "ptr", "u64", "i32")
+z_uncompress     := zlib.fn("uncompress",    "i32", "ptr", "ptr", "ptr", "u64")
+
+payload := bytes_mod.ByteBuffer()
+for _ in 0..8 { payload.push_str("Chop systems programming with zero-GC FFI! ") }
+src_len := payload.len()
+bound := z_compress_bound(src_len)
+
+comp_buf := ffi.Buffer(bound)
+comp_len_slot := ffi.Buffer(8)
+comp_len_slot.write_u64(0, bound)
+z_compress2(comp_buf.ptr(), comp_len_slot.ptr(), ffi.bytes_ptr(cells.borrow(payload)), src_len, 6)
+comp_len := comp_len_slot.read_u64(0)
+
+decomp_buf := ffi.Buffer(src_len + 16)
+decomp_len_slot := ffi.Buffer(8)
+decomp_len_slot.write_u64(0, src_len + 16)
+z_uncompress(decomp_buf.ptr(), decomp_len_slot.ptr(), comp_buf.ptr(), comp_len)
+decomp_len := decomp_len_slot.read_u64(0)
+
+restored := bytes_mod.ByteBuffer()
+decomp_buf.read_into(0, decomp_len, cells.borrow(restored))
+assert(restored.to_string() == payload.to_string(), "zlib roundtrip mismatch")</code></pre>
+            </div>
+          </div>
+        </div>
+
+        <!-- Verified Runtime Output -->
+        <div class="llm-diag-card" style="margin-top: 20px;">
+          <div class="llm-diag-pane-bar">
+            <span>Verified Runtime Output (<code>chop</code>, <code>ichop</code> &amp; native LLVM <code>-O2</code>)</span>
+            <span class="llm-diag-badge is-ok">Exit 0 · Exact Match</span>
+          </div>
+          <pre class="llm-diag-pre llm-diag-out"><code>row: name=C
+  year=1972
+  gc=none
+row: name=Rust
+  year=2015
+  gc=none
+row: name=Chop
+  year=2026
+  gc=none
+zlib: 336 -&gt; 51 bytes -&gt; 336 bytes (exact match)</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- Architecture Pillars -->
+    <section id="architecture" class="section section-divider reveal" aria-label="How Chop zero-GC C-ABI FFI works">
+      <div class="container">
+        <div class="section-header">
+          <span class="eyebrow">How It Works · std/sys/ffi.ch</span>
+          <h2 class="section-title">Direct C-ABI interop with deterministic RAII.</h2>
+          <p class="section-lead">
+            Every handle allocated by <code>std/sys/ffi.ch</code> is a value-owned resource backed
+            by Chop&rsquo;s deterministic destructor protocol &mdash; no manual <code>free()</code>
+            boilerplate and no GC finalizer delays.
+          </p>
+        </div>
+
+        <div class="pillars-grid">
+          <article class="pillar-cell">
+            <span class="pillar-num">01</span>
+            <h3 class="pillar-title">Inline C-ABI Signatures</h3>
+            <p class="pillar-desc">
+              <code>lib.fn("compress2", "i32", "ptr", "ptr", "ptr", "u64", "i32")</code> resolves
+              the symbol and constructs a typed C-ABI call frame directly &mdash; no build-time
+              <code>bindgen</code> pass or C shim compilation required.
+            </p>
+          </article>
+          <article class="pillar-cell">
+            <span class="pillar-num">02</span>
+            <h3 class="pillar-title">Native C-to-Chop Closures</h3>
+            <p class="pillar-desc">
+              <code>ffi.Callback("i32", "ptr,i32,ptr,ptr", fn)</code> mints a C function pointer
+              trampoline bound to a Chop closure &mdash; letting C libraries like
+              <code>sqlite3_exec</code> call straight back into Chop code with full lexical capture.
+            </p>
+          </article>
+          <article class="pillar-cell">
+            <span class="pillar-num">03</span>
+            <h3 class="pillar-title">Zero-Copy Borrows &amp; RAII Buffers</h3>
+            <p class="pillar-desc">
+              <code>ffi.bytes_ptr(cells.borrow(payload))</code> hands C a direct pointer to a
+              <code>ByteBuffer</code>&rsquo;s contiguous backing memory without copying, while
+              <code>ffi.Buffer</code> automatically frees out-parameter slots at scope exit.
+            </p>
+          </article>
+        </div>
+
+        <div class="ex-mod-strip">
+          <span class="ex-modules-label">Stdlib modules:</span>
+          <a class="ex-mod-chip" href="./docs.html#library/sys/ffi"><code>std/sys/ffi.ch</code></a>
+          <a class="ex-mod-chip" href="./docs.html#library/core/bytes"><code>std/core/bytes.ch</code></a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Explore More Examples -->
+    <section class="section section-divider reveal" aria-label="Explore more Chop examples">
+      <div class="container">
+        <div class="ex-more-head">
+          <div>
+            <span class="eyebrow">Explore More Examples</span>
+            <h2 class="section-title">Continue through <code>examples/</code>.</h2>
+          </div>
+          <a class="qs-link" href="./examples.html">Back to All 5 Suites &rarr;</a>
+        </div>
+
+        <div class="ex-more-grid">
+          <a class="ex-more-card" href="./chop-os.html">
+            <div>
+              <span class="ex-more-eyebrow">Bare-Metal RISC-V 64 OS</span>
+              <div class="ex-more-title">ChopOS + Embedded REPL</div>
+            </div>
+            <span class="ex-more-link">Open guide &rarr;</span>
+          </a>
+          <a class="ex-more-card" href="./example-react-ui.html">
+            <div>
+              <span class="ex-more-eyebrow">Declarative UI</span>
+              <div class="ex-more-title">React-Style UI (.chx)</div>
+            </div>
+            <span class="ex-more-link">Open workbench &rarr;</span>
+          </a>
+          <a class="ex-more-card" href="./example-http-server.html">
+            <div>
+              <span class="ex-more-eyebrow">Async / Await · poll(2)</span>
+              <div class="ex-more-title">Async HTTP/1.1 Server</div>
+            </div>
+            <span class="ex-more-link">Open guide &rarr;</span>
+          </a>
+          <a class="ex-more-card" href="./verification.html">
+            <div>
+              <span class="ex-more-eyebrow">Lean 4.36 · BVDecide</span>
+              <div class="ex-more-title">Formal Proof Suite</div>
+            </div>
+            <span class="ex-more-link">Open explorer &rarr;</span>
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Quiet Minimal Footer -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-inner">
+        <div class="footer-brand">
+          <a href="./index.html" class="brand">
+            <svg class="brand-mark" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M4 5.5L13.5 3L10.5 21L4 18.5V5.5Z" fill="#0F1115" />
+              <path d="M15.2 5.2L20 7.2V16.8L12.8 19.6L15.2 5.2Z" fill="#D44A26" />
+            </svg>
+            <span>Chop</span>
+          </a>
+          <p>
+            An AST-native language with a live in-memory workspace built for concurrent AI swarms
+            and humans &mdash; deterministic RAII, Lean 4 formal verification, and native LLVM speed.
+          </p>
+        </div>
+
+        <div class="footer-cols">
+          <div class="footer-col">
+            <h3>Example Suites</h3>
+            <ul>
+              <li><a href="./examples.html">All Examples</a></li>
+              <li><a href="./chop-os.html">ChopOS (RISC-V 64)</a></li>
+              <li><a href="./example-react-ui.html">React-Style UI (.chx)</a></li>
+              <li><a href="./example-http-server.html">Async HTTP/1.1 Server</a></li>
+              <li><a href="./example-ffi-sqlite.html">SQLite3 &amp; zlib FFI</a></li>
+            </ul>
+          </div>
+
+          <div class="footer-col">
+            <h3>Docs</h3>
+            <ul>
+              <li><a href="./docs.html#library/sys/ffi">std/sys/ffi.ch API</a></li>
+              <li><a href="./docs.html#library/core/bytes">std/core/bytes.ch API</a></li>
+              <li><a href="./docs.html#toolchain">Compiler Toolchain</a></li>
+              <li><a href="./docs.html#getting-started">Getting Started</a></li>
+            </ul>
+          </div>
+
+          <div class="footer-col">
+            <h3>Project</h3>
+            <ul>
+              <li><a href="https://github.com/lochbrunner/slopchop" target="_blank" rel="noopener noreferrer">GitHub Repository</a></li>
+              <li><a href="./playground.html">WASM Playground</a></li>
+              <li><a href="./verification.html">Verification Explorer</a></li>
+              <li><a href="./agents.html#mcp-catalog">22 MCP Tools</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>Chop &mdash; AST-Native Language &amp; In-Memory Swarm Runtime</span>
+        <span>Zero-GC C-ABI FFI · Native Callbacks · Deterministic RAII</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>

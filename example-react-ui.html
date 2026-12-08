@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>React-Style UI (.chx JSX vs. Native DSL) — Chop Examples</title>
+  <meta
+    name="description"
+    content="Interactive Chop React-style UI comparison: Option #2 (.chx JSX via std/dev/chx.ch ChxImporter and programmable set import) vs. Option #3 (plain .ch trailing-block DSL via std/text/html.ch) — zero core compiler edits, 100% byte-for-byte HTML parity."
+  />
+  <meta property="og:title" content="React-Style UI (.chx JSX vs. Native DSL) — Chop Examples" />
+  <meta
+    property="og:description"
+    content="Live interactive .chx JSX vs. native Chop UI DSL workbench with byte-for-byte HTML parity, scoped set/require theme context, and Lean-verified XSS escaping."
+  />
+  <meta property="og:type" content="website" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;450;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet"
+  />
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M4 5.5L13.5 3L10.5 21L4 18.5V5.5Z' fill='%230F1115'/%3E%3Cpath d='M15.2 5.2L20 7.2V16.8L12.8 19.6L15.2 5.2Z' fill='%23D44A26'/%3E%3C/svg%3E"
+  />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- Sticky Frosted-Glass Navigation -->
+  <header id="site-header" class="site-header">
+    <div class="container nav-inner">
+      <a href="./index.html" id="nav-brand" class="brand" aria-label="Chop Home">
+        <svg class="brand-mark" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M4 5.5L13.5 3L10.5 21L4 18.5V5.5Z" fill="#0F1115" />
+          <path d="M15.2 5.2L20 7.2V16.8L12.8 19.6L15.2 5.2Z" fill="#D44A26" />
+        </svg>
+        <span>Chop</span>
+      </a>
+
+      <ul class="nav-links" role="navigation" aria-label="Primary">
+        <li><a href="./playground.html">Playground</a></li>
+        <li><a href="./examples.html" class="is-active" aria-current="page">Examples</a></li>
+        <li><a href="./agents.html">For Agents</a></li>
+        <li><a href="./verification.html">Verification</a></li>
+        <li><a href="./docs.html">Docs</a></li>
+        <li><a href="./benchmarks.html">Benchmarks</a></li>
+      </ul>
+
+      <div class="nav-actions">
+        <a id="nav-get-started" class="nav-cta" href="#getting-started">Get Started</a>
+        <button
+          id="nav-toggle"
+          class="nav-toggle"
+          type="button"
+          aria-label="Toggle navigation menu"
+          aria-expanded="false"
+          aria-controls="mobile-drawer"
+        >
+          <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+            <path d="M2.5 5.5H15.5M2.5 12.5H15.5" stroke="#0F1115" stroke-width="1.5" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+    </div>
+    <a
+      id="nav-github-link"
+      class="github-corner"
+      href="https://github.com/lochbrunner/slopchop"
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="Fork Chop on GitHub"
+      title="Fork Chop on GitHub"
+    >
+      <svg viewBox="0 0 250 250" aria-hidden="true">
+        <path d="M0,0 L115,115 L130,115 L142,142 L250,250 L250,0 Z"></path>
+        <path
+          d="M128.3,109.0 C113.8,99.7 119.0,89.6 119.0,89.6 C122.0,82.7 120.5,78.6 120.5,78.6 C119.2,72.0 123.4,76.3 123.4,76.3 C127.3,80.9 125.5,87.3 125.5,87.3 C122.9,97.6 130.6,101.9 134.4,103.2"
+          fill="currentColor"
+          class="octo-arm"
+        ></path>
+        <path
+          d="M115.0,115.0 C114.9,115.1 118.7,116.5 119.8,115.4 L133.7,101.6 C136.9,99.2 139.9,98.4 142.2,98.6 C133.8,88.0 127.5,74.4 143.8,58.0 C148.5,53.4 154.0,51.2 159.7,51.0 C160.3,49.4 163.2,43.6 171.4,40.1 C171.4,40.1 176.1,42.5 178.8,56.2 C183.1,58.6 187.2,61.8 190.9,65.4 C194.5,69.0 197.7,73.2 200.1,77.6 C213.8,80.2 216.3,84.9 216.3,84.9 C212.7,93.1 206.9,96.0 205.4,96.6 C205.1,102.4 203.0,107.8 198.3,112.5 C181.9,128.9 168.3,122.5 157.7,114.1 C157.9,116.9 156.7,120.9 152.7,124.9 L141.0,136.5 C139.8,137.7 141.6,141.9 141.8,141.8 Z"
+          fill="currentColor"
+          class="octo-body"
+        ></path>
+      </svg>
+    </a>
+    <div id="scroll-progress" class="scroll-progress" aria-hidden="true"></div>
+  </header>
+
+  <!-- Mobile Frosted Drawer -->
+  <div id="mobile-drawer" class="mobile-drawer">
+    <nav aria-label="Mobile navigation">
+      <a href="./index.html">Overview</a>
+      <a href="./playground.html">Playground</a>
+      <a href="./examples.html">Examples</a>
+      <a href="./chop-os.html">ChopOS</a>
+      <a href="./agents.html">For Agents</a>
+      <a href="./verification.html">Verification</a>
+      <a href="./benchmarks.html">Benchmarks</a>
+      <a href="./docs.html">Docs</a>
+      <a href="https://github.com/lochbrunner/slopchop" target="_blank" rel="noopener noreferrer">GitHub</a>
+    </nav>
+  </div>
+
+  <main id="top">
+    <!-- Subpage Hero -->
+    <section class="subhero">
+      <div class="container">
+        <nav class="ex-breadcrumb" aria-label="Breadcrumb">
+          <a href="./examples.html">Examples</a>
+          <span class="ex-breadcrumb-sep" aria-hidden="true">/</span>
+          <span class="ex-breadcrumb-cur">React-Style UI</span>
+        </nav>
+        <span class="eyebrow">Declarative UI · Programmable set import · examples/react_ui/</span>
+        <h1 class="subhero-title">React-style UI<span class="accent-period">.</span></h1>
+        <p class="subhero-lead">
+          Two zero-compiler-change ways to write React-style components in Chop:
+          <strong>Option #2</strong> composes <code>std/dev/chx.ch</code>&rsquo;s
+          <code>ChxImporter</code> into programmable <code>set import</code> (with automatic
+          <code>.chm</code> caching), while <strong>Option #3</strong> uses plain <code>.ch</code>
+          trailing block lambdas and scoped <code>set</code>/<code>require</code> context directly.
+          Both stream byte-for-byte identical, Lean-verified XSS-safe HTML through
+          <code>std/text/html.ch</code>.
+        </p>
+        <div class="subhero-actions">
+          <a class="btn btn-primary" href="#workbench">
+            <span>Try Interactive Workbench</span>
+            <span class="btn-arrow" aria-hidden="true">&darr;</span>
+          </a>
+          <a class="btn btn-secondary" href="#getting-started">
+            Getting Started
+          </a>
+          <a class="btn btn-secondary" href="#comparison">
+            Option #2 vs. Option #3
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Editorial Metrics Strip -->
+    <section class="metrics-strip reveal" aria-label="React-style UI highlights">
+      <div class="container">
+        <div class="metrics-grid">
+          <div>
+            <div class="metric-value">2<span class="unit"> styles</span></div>
+            <p class="metric-label"><code>.chx</code> JSX via <code>ChxImporter</code> &amp; plain <code>.ch</code> native DSL sharing one renderer</p>
+          </div>
+          <div>
+            <div class="metric-value">0<span class="unit"> core edits</span></div>
+            <p class="metric-label">Zero compiler changes &mdash; <code>.chx</code> plugs cleanly into <code>set import</code> &amp; <code>.chm</code> caching</p>
+          </div>
+          <div>
+            <div class="metric-value">100<span class="unit">%</span></div>
+            <p class="metric-label">Byte-for-byte HTML parity asserted across light, dark, and empty state scenarios</p>
+          </div>
+          <div>
+            <div class="metric-value">0<span class="unit"> GC</span></div>
+            <p class="metric-label">Streams straight into one RAII byte buffer with Lean 4-proved <code>escape_html</code></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Live Workbench -->
+    <section id="workbench" class="section section-divider reveal" aria-label="Interactive React-style UI comparison in Chop">
+      <div class="container">
+        <div class="section-header">
+          <span class="eyebrow">Live Comparison · examples/react_ui/</span>
+          <h2 class="section-title"><code>.chx</code> JSX vs. native Chop DSL, side by side.</h2>
+          <p class="section-lead">
+            Switch between the <code>.chx</code> component, the native <code>.ch</code> DSL, the
+            exact lowered Chop emitted by <code>chx.compile</code>, and the 18-line
+            <code>set import</code> wiring &mdash; or toggle <code>set theme</code> and
+            <code>show_done</code> to inspect the exact HTML bytes emitted by both.
+          </p>
+        </div>
+
+        <div class="ex-workbench-bar">
+          <div id="ex-ui-code-tabs" class="segmented" role="tablist" aria-label="Switch React UI code view"></div>
+          <div class="ex-ui-live-controls" aria-label="Live preview state controls">
+            <div class="ex-ctrl-group">
+              <span class="ex-ctrl-label"><code>set theme</code></span>
+              <div id="ex-ui-theme-tabs" class="segmented ex-seg-sm" role="tablist" aria-label="Select theme">
+                <button type="button" role="tab" class="seg-btn is-active" data-ui-theme="light" aria-selected="true">Light</button>
+                <button type="button" role="tab" class="seg-btn" data-ui-theme="dark" aria-selected="false">Dark</button>
+              </div>
+            </div>
+            <div class="ex-ctrl-group">
+              <span class="ex-ctrl-label"><code>show_done</code></span>
+              <div id="ex-ui-filter-tabs" class="segmented ex-seg-sm" role="tablist" aria-label="Select filter state">
+                <button type="button" role="tab" class="seg-btn is-active" data-ui-filter="active" aria-selected="true">Active (2)</button>
+                <button type="button" role="tab" class="seg-btn" data-ui-filter="all" aria-selected="false">All (3)</button>
+                <button type="button" role="tab" class="seg-btn" data-ui-filter="empty" aria-selected="false">Empty (0)</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="ex-workbench-grid">
+          <!-- Left: Source Code Pane -->
+          <div class="llm-diag-card ex-code-shell">
+            <div class="llm-diag-pane-bar">
+              <span id="ex-ui-file-path" class="ex-mono-label">examples/react_ui/option2_jsx/todo_card.chx</span>
+              <div class="ex-pane-actions">
+                <span id="ex-ui-file-badge" class="llm-diag-badge is-ok">ChxImporter · 0 core changes</span>
+                <button id="ex-ui-copy-code" type="button" class="icon-btn">Copy</button>
+              </div>
+            </div>
+            <pre id="ex-ui-code" class="llm-diag-pre ex-code-pre"><code></code></pre>
+          </div>
+
+          <!-- Right: Live Rendered Preview + Exact Emitted HTML -->
+          <div class="llm-diag-card ex-preview-shell">
+            <div class="llm-diag-pane-bar">
+              <span>Live Rendered Preview (<code>std/text/html.ch</code>)</span>
+              <span id="ex-ui-parity-badge" class="llm-diag-badge is-ok">Option #2 == Option #3 · 402 B</span>
+            </div>
+            <div id="ex-ui-preview-stage" class="ex-preview-stage"></div>
+            <div class="ex-html-wire">
+              <div class="ex-html-wire-bar">
+                <span>Exact Emitted HTML Bytes (auto-escaped via Lean-verified <code>escape_html</code>)</span>
+                <span id="ex-ui-byte-count" class="ex-mono-muted">402 bytes</span>
+              </div>
+              <pre id="ex-ui-html-out" class="llm-diag-pre ex-html-pre"><code></code></pre>
+            </div>
+          </div>
+        </div>
+
+        <div class="ex-mod-strip">
+          <span class="ex-modules-label">Stdlib modules:</span>
+          <a class="ex-mod-chip" href="./docs.html#library/dev/chx"><code>std/dev/chx.ch</code></a>
+          <a class="ex-mod-chip" href="./docs.html#library/text/html"><code>std/text/html.ch</code></a>
+          <a class="ex-mod-chip" href="./docs.html#library/dev/importer"><code>std/dev/importer.ch</code></a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Getting Started & Parity Check -->
+    <section id="getting-started" class="section section-divider reveal" aria-label="Getting started with examples/react_ui">
+      <div class="container">
+        <div class="section-header">
+          <span class="eyebrow">Getting Started · Run &amp; Compile</span>
+          <h2 class="section-title">Run, inspect lowered Chop, or compile to native LLVM.</h2>
+          <p class="section-lead">
+            <code>examples/react_ui/run.ch</code> wires <code>ChxImporter</code> inside
+            <code>CachedImporter</code> so <code>.chx</code> files cache directly as
+            <code>.chm</code> binary AST modules &mdash; running identically on the Hybrid VM and
+            as a standalone native LLVM <code>-O2</code> binary.
+          </p>
+        </div>
+
+        <div class="gs-steps">
+          <article class="gs-step">
+            <div class="gs-step-head">
+              <div class="gs-step-title-wrap">
+                <span class="gs-step-num">01</span>
+                <h3 class="gs-step-title">Run Option #2 (<code>.chx</code>) &amp; Option #3 (native DSL) parity check</h3>
+              </div>
+              <span class="gs-step-note">Hybrid VM</span>
+            </div>
+            <p class="gs-step-desc">
+              Imports both <code>option2_jsx/todo_card.chx</code> and
+              <code>option3_dsl/todo_card.ch</code> inside <code>demo_app.ch</code> and asserts
+              exact byte-for-byte HTML equality across light, dark, and empty list states (including
+              an XSS test item with <code>&lt;script&gt;</code> and quotes).
+            </p>
+            <div class="qs-terminal">
+              <pre class="qs-code"><code><span class="prompt">$</span> chop examples/react_ui/run.ch</code></pre>
+              <button type="button" class="icon-btn qs-copy-btn" data-copy-code="chop examples/react_ui/run.ch">Copy</button>
+            </div>
+          </article>
+
+          <article class="gs-step">
+            <div class="gs-step-head">
+              <div class="gs-step-title-wrap">
+                <span class="gs-step-num">02</span>
+                <h3 class="gs-step-title">Inspect lowered <code>.chx</code> output &amp; compile to a native LLVM binary</h3>
+              </div>
+              <span class="gs-step-note">--emit-chx · --build</span>
+            </div>
+            <p class="gs-step-desc">
+              Print the pure Chop code emitted by <code>chx.compile</code>, or lower the combined
+              <code>.chx</code> + <code>.ch</code> program into a standalone zero-GC native binary.
+            </p>
+            <div class="qs-terminal">
+              <pre class="qs-code"><code><span class="prompt">$</span> chop examples/react_ui/run.ch -- --emit-chx
+<span class="prompt">$</span> chop examples/react_ui/run.ch -- --build /tmp/react_ui_demo &amp;&amp; /tmp/react_ui_demo</code></pre>
+              <button
+                type="button"
+                class="icon-btn qs-copy-btn"
+                data-copy-code="chop examples/react_ui/run.ch -- --emit-chx
+chop examples/react_ui/run.ch -- --build /tmp/react_ui_demo && /tmp/react_ui_demo"
+              >Copy</button>
+            </div>
+          </article>
+
+          <article class="gs-step">
+            <div class="gs-step-head">
+              <div class="gs-step-title-wrap">
+                <span class="gs-step-num">03</span>
+                <h3 class="gs-step-title">Run Option #3 standalone with zero custom importer</h3>
+              </div>
+              <span class="gs-step-note">Plain .ch</span>
+            </div>
+            <p class="gs-step-desc">
+              Because Option #3 is standard Chop, it runs directly under <code>ichop</code>,
+              <code>cchop</code>, or <code>chop</code> with no build script or syntax transform.
+            </p>
+            <div class="qs-terminal">
+              <pre class="qs-code"><code><span class="prompt">$</span> ./target/release/ichop examples/react_ui/option3_dsl/standalone.ch
+<span class="prompt">$</span> ./target/release/cchop examples/react_ui/option3_dsl/standalone.ch -o /tmp/dsl_demo &amp;&amp; /tmp/dsl_demo</code></pre>
+              <button
+                type="button"
+                class="icon-btn qs-copy-btn"
+                data-copy-code="./target/release/ichop examples/react_ui/option3_dsl/standalone.ch
+./target/release/cchop examples/react_ui/option3_dsl/standalone.ch -o /tmp/dsl_demo && /tmp/dsl_demo"
+              >Copy</button>
+            </div>
+          </article>
+        </div>
+
+        <div class="llm-diag-card" style="margin-top: 24px;">
+          <div class="llm-diag-grid ex-split-equal">
+            <div class="llm-diag-pane">
+              <div class="llm-diag-pane-bar">
+                <span>examples/react_ui/demo_app.ch</span>
+                <button
+                  type="button"
+                  class="icon-btn"
+                  data-copy-code='html   := $import ../../std/text/html.ch
+jsx_ui := $import ./option2_jsx/todo_card.chx
+dsl_ui := $import ./option3_dsl/todo_card.ch
+
+out_jsx := html.render {
+    set theme := data.dark_theme()
+    jsx_ui.TodoCard("Sprint Backlog", todos, true)
+}
+out_dsl := html.render {
+    set theme := data.dark_theme()
+    dsl_ui.TodoCard("Sprint Backlog", todos, true)
+}
+assert(out_jsx == out_dsl, "Option #2 and Option #3 must match byte-for-byte")'
+                >Copy</button>
+              </div>
+              <pre class="llm-diag-pre"><code>html   := $import ../../std/text/html.ch
+jsx_ui := $import ./option2_jsx/todo_card.chx
+dsl_ui := $import ./option3_dsl/todo_card.ch
+
+out_jsx := html.render {
+    set theme := data.dark_theme()
+    jsx_ui.TodoCard("Sprint Backlog", todos, true)
+}
+out_dsl := html.render {
+    set theme := data.dark_theme()
+    dsl_ui.TodoCard("Sprint Backlog", todos, true)
+}
+assert(out_jsx == out_dsl, "Option #2 and Option #3 must match byte-for-byte")</code></pre>
+            </div>
+            <div class="llm-diag-pane">
+              <div class="llm-diag-pane-bar">
+                <span>Verified Parity Output (Hybrid VM &amp; LLVM -O2)</span>
+                <span class="llm-diag-badge is-ok">Exact Byte Match</span>
+              </div>
+              <pre class="llm-diag-pre llm-diag-out"><code>=== Light theme · active items only (Option #2 == Option #3: exact byte match, 402 bytes) ===
+=== Dark theme · all items (incl. done) (Option #2 == Option #3: exact byte match, 470 bytes) ===
+=== Empty list · fallback state (Option #2 == Option #3: exact byte match, 266 bytes) ===
+
+PASS: Option #2 (.chx via std/dev/chx.ch ChxImporter) and Option #3 (std/text/html.ch DSL)
+produced identical XSS-safe HTML across all 3 scenarios!</code></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Option #2 vs Option #3 Architecture Comparison -->
+    <section id="comparison" class="section section-divider reveal" aria-label="Comparison between .chx JSX and Native Chop DSL">
+      <div class="container">
+        <div class="section-header">
+          <span class="eyebrow">Design Tradeoffs</span>
+          <h2 class="section-title">When to pick <code>.chx</code> vs. the native Chop DSL.</h2>
+          <p class="section-lead">
+            Both share identical runtime performance (streaming directly into one RAII byte buffer
+            with zero intermediate virtual DOM trees) and scoped <code>set</code>/<code>require</code>
+            theming. The difference is purely authoring ergonomics vs. direct tooling integration.
+          </p>
+        </div>
+
+        <div class="os-status-table-wrap">
+          <table class="os-status-table">
+            <thead>
+              <tr>
+                <th>Dimension</th>
+                <th>Option #2 &mdash; <code>.chx</code> JSX (<code>ChxImporter</code>)</th>
+                <th>Option #3 &mdash; Native DSL (<code>std/text/html.ch</code>)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Syntax</strong></td>
+                <td>Familiar JSX tags, fragments <code>&lt;&gt;...&lt;/&gt;</code>, spread <code>{..props}</code>, <code>&lt;Card&gt;</code> slots, and <code>{if ...}</code>/<code>{for ...}</code> expressions.</td>
+                <td>100% plain <code>.ch</code> using trailing blocks (<code>html.section({ class :+ "card" }) { ... }</code>) and space calls (<code>html.h2 title</code>).</td>
+              </tr>
+              <tr>
+                <td><strong>Build Wiring</strong></td>
+                <td>2 lines in a build script: compose <code>chx.ChxImporter</code> inside <code>CachedImporter</code> via <code>set import</code>.</td>
+                <td>None &mdash; runs directly with <code>chop</code>, <code>ichop</code>, or <code>cchop</code> out of the box.</td>
+              </tr>
+              <tr>
+                <td><strong>Tooling &amp; MCP</strong></td>
+                <td>Preprocessed at import time and cached in <code>.chm</code>; ideal for frontend teams bringing existing JSX habits.</td>
+                <td>Native AST in <code>chop fmt</code>, LSP, <code>chop mcp.ch</code> live patching, and <code>chop verify.ch</code> with zero transform step.</td>
+              </tr>
+              <tr>
+                <td><strong>Context &amp; Safety</strong></td>
+                <td colspan="2">Shared: <code>set theme := ...</code> / <code>require theme</code> replaces React <code>useContext</code> + <code>&lt;Provider&gt;</code>; every text node &amp; attribute passes through Lean 4-proved <code>escape_html</code>.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Explore More Examples -->
+    <section class="section section-divider reveal" aria-label="Explore more Chop examples">
+      <div class="container">
+        <div class="ex-more-head">
+          <div>
+            <span class="eyebrow">Explore More Examples</span>
+            <h2 class="section-title">Continue through <code>examples/</code>.</h2>
+          </div>
+          <a class="qs-link" href="./examples.html">Back to All 5 Suites &rarr;</a>
+        </div>
+
+        <div class="ex-more-grid">
+          <a class="ex-more-card" href="./chop-os.html">
+            <div>
+              <span class="ex-more-eyebrow">Bare-Metal RISC-V 64 OS</span>
+              <div class="ex-more-title">ChopOS + Embedded REPL</div>
+            </div>
+            <span class="ex-more-link">Open guide &rarr;</span>
+          </a>
+          <a class="ex-more-card" href="./example-http-server.html">
+            <div>
+              <span class="ex-more-eyebrow">Async / Await · poll(2)</span>
+              <div class="ex-more-title">Async HTTP/1.1 Server</div>
+            </div>
+            <span class="ex-more-link">Open guide &rarr;</span>
+          </a>
+          <a class="ex-more-card" href="./example-ffi-sqlite.html">
+            <div>
+              <span class="ex-more-eyebrow">Systems · C-ABI FFI</span>
+              <div class="ex-more-title">SQLite3 &amp; zlib FFI</div>
+            </div>
+            <span class="ex-more-link">Open guide &rarr;</span>
+          </a>
+          <a class="ex-more-card" href="./verification.html">
+            <div>
+              <span class="ex-more-eyebrow">Lean 4.36 · BVDecide</span>
+              <div class="ex-more-title">Formal Proof Suite</div>
+            </div>
+            <span class="ex-more-link">Open explorer &rarr;</span>
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Quiet Minimal Footer -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-inner">
+        <div class="footer-brand">
+          <a href="./index.html" class="brand">
+            <svg class="brand-mark" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M4 5.5L13.5 3L10.5 21L4 18.5V5.5Z" fill="#0F1115" />
+              <path d="M15.2 5.2L20 7.2V16.8L12.8 19.6L15.2 5.2Z" fill="#D44A26" />
+            </svg>
+            <span>Chop</span>
+          </a>
+          <p>
+            An AST-native language with a live in-memory workspace built for concurrent AI swarms
+            and humans &mdash; deterministic RAII, Lean 4 formal verification, and native LLVM speed.
+          </p>
+        </div>
+
+        <div class="footer-cols">
+          <div class="footer-col">
+            <h3>Example Suites</h3>
+            <ul>
+              <li><a href="./examples.html">All Examples</a></li>
+              <li><a href="./chop-os.html">ChopOS (RISC-V 64)</a></li>
+              <li><a href="./example-react-ui.html">React-Style UI (.chx)</a></li>
+              <li><a href="./example-http-server.html">Async HTTP/1.1 Server</a></li>
+              <li><a href="./example-ffi-sqlite.html">SQLite3 &amp; zlib FFI</a></li>
+            </ul>
+          </div>
+
+          <div class="footer-col">
+            <h3>Docs</h3>
+            <ul>
+              <li><a href="./docs.html#library/dev/chx">std/dev/chx.ch API</a></li>
+              <li><a href="./docs.html#library/text/html">std/text/html.ch API</a></li>
+              <li><a href="./docs.html#library/dev/importer">std/dev/importer.ch API</a></li>
+              <li><a href="./docs.html#language">Language Reference</a></li>
+            </ul>
+          </div>
+
+          <div class="footer-col">
+            <h3>Project</h3>
+            <ul>
+              <li><a href="https://github.com/lochbrunner/slopchop" target="_blank" rel="noopener noreferrer">GitHub Repository</a></li>
+              <li><a href="./playground.html">WASM Playground</a></li>
+              <li><a href="./verification.html">Verification Explorer</a></li>
+              <li><a href="./agents.html#mcp-catalog">22 MCP Tools</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>Chop &mdash; AST-Native Language &amp; In-Memory Swarm Runtime</span>
+        <span>Programmable Importers · Zero-GC HTML · Lean 4 Verified</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="./examples.js" defer></script>
+  <script src="./app.js" defer></script>
+</body>
+</html>

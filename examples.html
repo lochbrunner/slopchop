@@ -6,12 +6,12 @@
   <title>Notable Examples — Chop</title>
   <meta
     name="description"
-    content="Explore real end-to-end Chop programs: a 100% pure-Chop bare-metal RISC-V 64 OS (ChopOS) with built-in Chop interpreter &amp; REPL, React-style .chx JSX vs. native Chop UI DSL, zero-GC SQLite3 &amp; zlib FFI, async poll(2) HTTP/1.1 server, and Lean 4 BVDecide formal verification."
+    content="Explore five end-to-end Chop example suites with dedicated guides: a 100% pure-Chop bare-metal RISC-V 64 OS (ChopOS) with built-in Chop REPL, React-style .chx JSX vs. native Chop UI DSL, async poll(2) HTTP/1.1 server, zero-GC SQLite3 &amp; zlib C-ABI FFI, and Lean 4 formal proofs."
   />
   <meta property="og:title" content="Notable Examples — Chop" />
   <meta
     property="og:description"
-    content="100% pure-Chop bare-metal RISC-V 64 OS with built-in Chop REPL, React-style .chx vs. native Chop UI DSL, zero-GC SQLite3 + zlib FFI, async HTTP/1.1 server, and Lean 4 formal proofs."
+    content="Five end-to-end Chop suites with dedicated guides: ChopOS bare-metal RISC-V 64 OS, interactive React-style .chx vs. native DSL workbench, async HTTP/1.1 server, SQLite3 &amp; zlib FFI, and Lean 4 formal proofs."
   />
   <meta property="og:type" content="website" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -96,6 +96,7 @@
       <a href="./index.html">Overview</a>
       <a href="./playground.html">Playground</a>
       <a href="./examples.html">Examples</a>
+      <a href="./chop-os.html">ChopOS</a>
       <a href="./agents.html">For Agents</a>
       <a href="./verification.html">Verification</a>
       <a href="./benchmarks.html">Benchmarks</a>
@@ -114,22 +115,20 @@
         <span class="eyebrow">Real Programs · Zero GC · Bare-Metal to Web</span>
         <h1 class="subhero-title">Notable examples<span class="accent-period">.</span></h1>
         <p class="subhero-lead">
-          Five end-to-end programs straight from <code>examples/</code> &mdash; a 100% pure-Chop
-          bare-metal RISC-V 64 OS (<code>ChopOS</code>) with an embedded self-hosted Chop
-          interpreter &amp; REPL, React-style <code>.chx</code> JSX via programmable
-          <code>set import</code> alongside a native Chop UI DSL, zero-GC SQLite3 &amp; zlib C-ABI
-          FFI, a concurrent <code>poll(2)</code> async HTTP/1.1 server, and bit-exact Lean 4 formal
-          proofs.
+          Five end-to-end projects straight from <code>examples/</code> &mdash; each with its own
+          dedicated walkthrough, copyable Getting Started commands, architecture notes, and verified
+          outputs spanning bare-metal RISC-V 64 OS kernels, declarative UI, async networking,
+          native C-ABI FFI, and Lean 4 formal proofs.
         </p>
         <div class="subhero-actions">
           <a class="btn btn-primary" href="./chop-os.html">
-            <span>ChopOS Guide &amp; Getting Started</span>
+            <span>Explore ChopOS</span>
             <span class="btn-arrow" aria-hidden="true">&rarr;</span>
           </a>
-          <a class="btn btn-secondary" href="#react-ui">
-            Compare .chx JSX vs. Native DSL
+          <a class="btn btn-secondary" href="./example-react-ui.html">
+            Interactive React UI Workbench
           </a>
-          <a class="btn btn-secondary" href="#catalog">
+          <a class="btn btn-secondary" href="#hub">
             Browse All 5 Suites
           </a>
         </div>
@@ -142,141 +141,48 @@
         <div class="metrics-grid">
           <div>
             <div class="metric-value">5<span class="unit"> suites</span></div>
-            <p class="metric-label">End-to-end projects under <code>examples/</code> (Bare-Metal OS, UI, FFI, Async HTTP, Lean 4)</p>
+            <p class="metric-label">Dedicated deep-dive guides for Bare-Metal OS, Declarative UI, Async HTTP, C-ABI FFI &amp; Lean 4</p>
           </div>
           <div>
             <div class="metric-value">0<span class="unit"> C/Rust</span></div>
-            <p class="metric-label"><code>ChopOS</code> boots on RISC-V 64 QEMU with zero C, C++, Rust, libc, or external <code>.S</code></p>
+            <p class="metric-label"><code>ChopOS</code> boots on RISC-V 64 QEMU with zero C, C++, Rust, <code>libc</code>, or external <code>.S</code></p>
           </div>
           <div>
             <div class="metric-value">100<span class="unit">%</span></div>
-            <p class="metric-label">Byte-for-byte HTML parity between <code>.chx</code> JSX &amp; native Chop DSL</p>
+            <p class="metric-label">Byte-for-byte HTML parity between <code>.chx</code> JSX &amp; native Chop DSL (<code>std/text/html.ch</code>)</p>
           </div>
           <div>
             <div class="metric-value">0<span class="unit"> sorry</span></div>
-            <p class="metric-label">Lean 4 proofs covering PMM frames, RAMFS paths, HTML escaping &amp; settlement</p>
+            <p class="metric-label">Lean 4 proofs covering PMM frames, RAMFS paths, HTTP static paths, HTML escaping &amp; settlement</p>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Featured Interactive Workbench: React-Style Declarative UI -->
-    <section id="react-ui" class="section section-divider reveal" aria-label="Interactive React-style UI comparison in Chop">
+    <!-- Categorized Examples Hub -->
+    <section id="hub" class="section section-divider reveal" aria-label="Notable examples directory">
       <div class="container">
         <div class="section-header">
-          <span class="eyebrow">Featured · examples/react_ui/</span>
-          <h2 class="section-title">React-style UI: <code>.chx</code> JSX vs. native Chop DSL.</h2>
+          <span class="eyebrow">End-to-End Suites · examples/</span>
+          <h2 class="section-title">Pick a project to explore.</h2>
           <p class="section-lead">
-            Neither approach changes the core Chop compiler. Option #2 composes
-            <code>std/dev/chx.ch</code>&rsquo;s <code>ChxImporter</code> into
-            <code>set import</code> (with automatic <code>.chm</code> caching), while Option #3 uses
-            Chop&rsquo;s trailing block lambdas, space calls, and scoped
-            <code>set</code>/<code>require</code> environments directly in plain <code>.ch</code>.
-            Both share <code>std/text/html.ch</code> and stream byte-for-byte identical, XSS-safe HTML.
-          </p>
-        </div>
-
-        <div class="ex-workbench-bar">
-          <div id="ex-ui-code-tabs" class="segmented" role="tablist" aria-label="Switch React UI code view"></div>
-          <div class="ex-ui-live-controls" aria-label="Live preview state controls">
-            <div class="ex-ctrl-group">
-              <span class="ex-ctrl-label"><code>set theme</code></span>
-              <div id="ex-ui-theme-tabs" class="segmented ex-seg-sm" role="tablist" aria-label="Select theme">
-                <button type="button" role="tab" class="seg-btn is-active" data-ui-theme="light" aria-selected="true">Light</button>
-                <button type="button" role="tab" class="seg-btn" data-ui-theme="dark" aria-selected="false">Dark</button>
-              </div>
-            </div>
-            <div class="ex-ctrl-group">
-              <span class="ex-ctrl-label"><code>show_done</code></span>
-              <div id="ex-ui-filter-tabs" class="segmented ex-seg-sm" role="tablist" aria-label="Select filter state">
-                <button type="button" role="tab" class="seg-btn is-active" data-ui-filter="active" aria-selected="true">Active (2)</button>
-                <button type="button" role="tab" class="seg-btn" data-ui-filter="all" aria-selected="false">All (3)</button>
-                <button type="button" role="tab" class="seg-btn" data-ui-filter="empty" aria-selected="false">Empty (0)</button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="ex-workbench-grid">
-          <!-- Left: Source Code Pane -->
-          <div class="llm-diag-card ex-code-shell">
-            <div class="llm-diag-pane-bar">
-              <span id="ex-ui-file-path" class="ex-mono-label">examples/react_ui/option2_jsx/todo_card.chx</span>
-              <div class="ex-pane-actions">
-                <span id="ex-ui-file-badge" class="llm-diag-badge is-ok">ChxImporter · 0 core changes</span>
-                <button id="ex-ui-copy-code" type="button" class="icon-btn">Copy</button>
-              </div>
-            </div>
-            <pre id="ex-ui-code" class="llm-diag-pre ex-code-pre"><code></code></pre>
-          </div>
-
-          <!-- Right: Live Rendered Preview + Exact Emitted HTML -->
-          <div class="llm-diag-card ex-preview-shell">
-            <div class="llm-diag-pane-bar">
-              <span>Live Rendered Preview (<code>std/text/html.ch</code>)</span>
-              <span id="ex-ui-parity-badge" class="llm-diag-badge is-ok">Option #2 == Option #3 · 402 B</span>
-            </div>
-            <div id="ex-ui-preview-stage" class="ex-preview-stage"></div>
-            <div class="ex-html-wire">
-              <div class="ex-html-wire-bar">
-                <span>Exact Emitted HTML Bytes (auto-escaped via Lean-verified <code>escape_html</code>)</span>
-                <span id="ex-ui-byte-count" class="ex-mono-muted">402 bytes</span>
-              </div>
-              <pre id="ex-ui-html-out" class="llm-diag-pre ex-html-pre"><code></code></pre>
-            </div>
-          </div>
-        </div>
-
-        <div class="vc-repro-box">
-          <div class="vc-repro-row">
-            <div>
-              <span class="vc-repro-label">Run Option #2 (<code>.chx</code>) &amp; Option #3 (native DSL) side-by-side parity check</span>
-              <code class="vc-repro-cmd">$ chop examples/react_ui/run.ch</code>
-            </div>
-            <button type="button" class="icon-btn" data-copy-code="chop examples/react_ui/run.ch">Copy</button>
-          </div>
-          <div class="vc-repro-row">
-            <div>
-              <span class="vc-repro-label">Inspect lowered Chop emitted by <code>std/dev/chx.ch</code> or compile to a native LLVM binary</span>
-              <code class="vc-repro-cmd">$ chop examples/react_ui/run.ch -- --emit-chx &amp;&amp; chop examples/react_ui/run.ch -- --build /tmp/react_ui_demo</code>
-            </div>
-            <button type="button" class="icon-btn" data-copy-code="chop examples/react_ui/run.ch -- --emit-chx && chop examples/react_ui/run.ch -- --build /tmp/react_ui_demo">Copy</button>
-          </div>
-          <div class="vc-repro-row">
-            <div>
-              <span class="vc-repro-label">Run Option #3 standalone (plain <code>.ch</code>, zero custom importer)</span>
-              <code class="vc-repro-cmd">$ ichop examples/react_ui/option3_dsl/standalone.ch</code>
-            </div>
-            <button type="button" class="icon-btn" data-copy-code="ichop examples/react_ui/option3_dsl/standalone.ch">Copy</button>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Full Notable Examples Catalog -->
-    <section id="catalog" class="section section-divider reveal" aria-label="Full catalog of notable Chop examples">
-      <div class="container">
-        <div class="section-header">
-          <span class="eyebrow">End-to-End Suites</span>
-          <h2 class="section-title">From a bare-metal RISC-V 64 OS to C-ABI FFI, async HTTP &amp; Lean 4.</h2>
-          <p class="section-lead">
-            Filter by domain to inspect real code excerpts, verified serial &amp; runtime outputs,
-            deterministic RAII patterns, and exact modules powering each project.
+            Filter by domain or jump straight into any example&rsquo;s dedicated page for full
+            source walkthroughs, interactive demos, Getting Started steps, and verified runtime
+            transcripts.
           </p>
         </div>
 
         <div class="ex-filter-bar">
           <div id="ex-cat-tabs" class="segmented" role="tablist" aria-label="Filter notable examples by category">
             <button id="ex-cat-all" type="button" role="tab" class="seg-btn is-active" data-ex-cat="all" aria-selected="true">All (5)</button>
-            <button id="ex-cat-os" type="button" role="tab" class="seg-btn" data-ex-cat="os" aria-selected="false">Bare-Metal OS</button>
+            <button id="ex-cat-systems" type="button" role="tab" class="seg-btn" data-ex-cat="systems" aria-selected="false">Bare-Metal &amp; Systems (2)</button>
             <button id="ex-cat-ui" type="button" role="tab" class="seg-btn" data-ex-cat="ui" aria-selected="false">Declarative UI</button>
-            <button id="ex-cat-ffi" type="button" role="tab" class="seg-btn" data-ex-cat="ffi" aria-selected="false">Systems &amp; FFI</button>
             <button id="ex-cat-async" type="button" role="tab" class="seg-btn" data-ex-cat="async" aria-selected="false">Async &amp; HTTP</button>
             <button id="ex-cat-verify" type="button" role="tab" class="seg-btn" data-ex-cat="verify" aria-selected="false">Lean 4 Proofs</button>
           </div>
         </div>
 
-        <div id="ex-catalog-list" class="ex-catalog-list"></div>
+        <div id="ex-hub-grid" class="ex-hub-grid"></div>
       </div>
     </section>
   </main>
@@ -301,24 +207,23 @@
 
         <div class="footer-cols">
           <div class="footer-col">
-            <h3>Explore</h3>
+            <h3>Example Suites</h3>
             <ul>
-              <li><a href="./playground.html">Playground</a></li>
-              <li><a href="./examples.html">Examples</a></li>
-              <li><a href="./chop-os.html">ChopOS</a></li>
-              <li><a href="./agents.html">For Agents</a></li>
-              <li><a href="./verification.html">Verification</a></li>
-              <li><a href="./benchmarks.html">Benchmarks</a></li>
+              <li><a href="./chop-os.html">ChopOS (RISC-V 64)</a></li>
+              <li><a href="./example-react-ui.html">React-Style UI (.chx)</a></li>
+              <li><a href="./example-http-server.html">Async HTTP/1.1 Server</a></li>
+              <li><a href="./example-ffi-sqlite.html">SQLite3 &amp; zlib FFI</a></li>
+              <li><a href="./verification.html">Lean 4 Formal Proofs</a></li>
             </ul>
           </div>
 
           <div class="footer-col">
-            <h3>Docs</h3>
+            <h3>Explore</h3>
             <ul>
-              <li><a href="./docs.html#getting-started">Getting Started</a></li>
-              <li><a href="./docs.html#language">Language</a></li>
-              <li><a href="./docs.html#toolchain">Toolchain</a></li>
-              <li><a href="./docs.html#library">Library</a></li>
+              <li><a href="./playground.html">Playground</a></li>
+              <li><a href="./agents.html">For Agents</a></li>
+              <li><a href="./docs.html">Docs</a></li>
+              <li><a href="./benchmarks.html">Benchmarks</a></li>
             </ul>
           </div>
 
@@ -326,8 +231,8 @@
             <h3>Project</h3>
             <ul>
               <li><a href="https://github.com/lochbrunner/slopchop" target="_blank" rel="noopener noreferrer">GitHub Repository</a></li>
-              <li><a href="./docs.html#library/dev/chx">std/dev/chx.ch API</a></li>
-              <li><a href="./docs.html#library/text/html">std/text/html.ch API</a></li>
+              <li><a href="./docs.html#getting-started">Getting Started</a></li>
+              <li><a href="./docs.html#library">Standard Library</a></li>
               <li><a href="./agents.html#mcp-catalog">22 MCP Tools</a></li>
             </ul>
           </div>
